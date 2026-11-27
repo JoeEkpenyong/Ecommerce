@@ -1,1 +1,643 @@
-<!-- product.html: page scaffold. Implementation will be added during development. -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore the One Life Graphic T-Shirt. Choose your preferred colour and size, and discover customer reviews at SHOP.CO.">
+
+    <title>One Life Graphic T-Shirt | SHOP.CO</title>
+
+    <!-- Product page stylesheets -->
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/storefront.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+
+<body>
+
+    <!-- ==================================================
+         PRODUCT PAGE: ANNOUNCEMENT BAR
+    =================================================== -->
+    <div class="announcement-bar">
+        <p>
+            Sign up and get 20% off to your first order.
+            <a href="register.html">Sign Up Now</a>
+        </p>
+        <button type="button" class="announcement-close" aria-label="Close announcement">
+            &times;
+        </button>
+    </div>
+
+    <!-- ==================================================
+         PRODUCT PAGE: SITE HEADER AND MAIN NAVIGATION
+    =================================================== -->
+    <header class="site-header">
+        <div class="header-inner">
+
+            <a href="index.html" class="site-logo" aria-label="SHOP.CO homepage">
+                SHOP.CO
+            </a>
+
+            <nav class="main-navigation" aria-label="Main navigation">
+                <ul>
+                    <li>
+                        <details class="navigation-dropdown">
+                            <summary>Shop</summary>
+                            <ul>
+                                <li><a href="shop.html">All Products</a></li>
+                                <li><a href="shop.html?category=casual">Casual</a></li>
+                                <li><a href="shop.html?category=formal">Formal</a></li>
+                            </ul>
+                        </details>
+                    </li>
+                    <li><a href="shop.html?filter=sale">On Sale</a></li>
+                    <li><a href="shop.html?sort=newest">New Arrivals</a></li>
+                    <li><a href="shop.html?view=brands">Brands</a></li>
+                </ul>
+            </nav>
+
+            <form class="header-search" action="shop.html" method="get" role="search">
+                <label for="site-search" class="visually-hidden">Search for products</label>
+                <input
+                    type="search"
+                    id="site-search"
+                    name="q"
+                    placeholder="Search for products..."
+                >
+                <button type="submit" aria-label="Search">Search</button>
+            </form>
+
+            <div class="header-actions">
+                <a href="cart.html" aria-label="Shopping cart">Cart</a>
+                <a href="account/dashboard.html" aria-label="My account">Account</a>
+            </div>
+
+        </div>
+    </header>
+
+    <main class="product-page">
+
+        <!-- ==================================================
+             PRODUCT SECTION: BREADCRUMB NAVIGATION
+        =================================================== -->
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="shop.html">Shop</a></li>
+                <li><a href="shop.html?category=men">Men</a></li>
+                <li><a href="shop.html?category=t-shirts">T-shirts</a></li>
+                <li aria-current="page">One Life Graphic T-Shirt</li>
+            </ol>
+        </nav>
+
+        <!-- ==================================================
+             PRODUCT SECTION: GALLERY AND PRODUCT INFORMATION
+        =================================================== -->
+        <section class="product-overview" aria-labelledby="product-title">
+
+            <div class="product-gallery">
+
+                <div class="product-thumbnails" aria-label="Product image thumbnails">
+                    <button
+                        type="button"
+                        class="product-thumbnail is-active"
+                        aria-label="View front of One Life Graphic T-Shirt"
+                        aria-pressed="true"
+                    >
+                        <img src="assets/images/product-one-life-front.jpg" alt="">
+                    </button>
+
+                    <button
+                        type="button"
+                        class="product-thumbnail"
+                        aria-label="View back of One Life Graphic T-Shirt"
+                        aria-pressed="false"
+                    >
+                        <img src="assets/images/product-one-life-back.jpg" alt="">
+                    </button>
+
+                    <button
+                        type="button"
+                        class="product-thumbnail"
+                        aria-label="View One Life Graphic T-Shirt being worn"
+                        aria-pressed="false"
+                    >
+                        <img src="assets/images/product-one-life-model.jpg" alt="">
+                    </button>
+                </div>
+
+                <div class="product-main-image">
+                    <img
+                        src="assets/images/product-one-life-front.jpg"
+                        alt="Front view of the olive One Life Graphic T-Shirt"
+                        id="main-product-image"
+                    >
+                </div>
+
+            </div>
+
+            <div class="product-information">
+
+                <h1 id="product-title">One Life Graphic T-Shirt</h1>
+
+                <div class="product-rating-summary">
+                    <span class="rating-stars" aria-label="4.5 out of 5 stars">★★★★★</span>
+                    <span class="rating-score">4.5/5</span>
+                </div>
+
+                <div class="product-price">
+                    <span class="current-price">₦260,000</span>
+                    <del class="original-price">₦300,000</del>
+                    <span class="discount">-40%</span>
+                </div>
+
+                <p class="product-description">
+                    This graphic T-shirt is perfect for any occasion. Crafted from a soft
+                    and breathable fabric, it offers superior comfort and style.
+                </p>
+
+                <form class="product-options" action="#" method="post">
+
+                    <!-- PRODUCT COLOUR OPTIONS -->
+                    <fieldset class="product-colour-options">
+                        <legend>Select Colors</legend>
+
+                        <div class="colour-options">
+                            <label class="colour-option">
+                                <input
+                                    type="radio"
+                                    name="product-colour"
+                                    value="olive"
+                                    aria-label="Olive"
+                                    checked
+                                >
+                                <span class="colour-swatch colour-olive" aria-hidden="true"></span>
+                            </label>
+
+                            <label class="colour-option">
+                                <input
+                                    type="radio"
+                                    name="product-colour"
+                                    value="dark-green"
+                                    aria-label="Dark green"
+                                >
+                                <span class="colour-swatch colour-dark-green" aria-hidden="true"></span>
+                            </label>
+
+                            <label class="colour-option">
+                                <input
+                                    type="radio"
+                                    name="product-colour"
+                                    value="navy"
+                                    aria-label="Navy blue"
+                                >
+                                <span class="colour-swatch colour-navy" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <!-- PRODUCT SIZE OPTIONS -->
+                    <fieldset class="product-size-options">
+                        <legend>Choose Size</legend>
+
+                        <div class="size-options">
+                            <label class="size-option">
+                                <input type="radio" name="product-size" value="small">
+                                <span>Small</span>
+                            </label>
+
+                            <label class="size-option">
+                                <input type="radio" name="product-size" value="medium">
+                                <span>Medium</span>
+                            </label>
+
+                            <label class="size-option">
+                                <input type="radio" name="product-size" value="large" checked>
+                                <span>Large</span>
+                            </label>
+
+                            <label class="size-option">
+                                <input type="radio" name="product-size" value="x-large">
+                                <span>X-Large</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <!-- PRODUCT QUANTITY AND CART ACTIONS -->
+                    <div class="product-purchase-actions">
+
+                        <div class="quantity-selector">
+                            <button type="button" class="quantity-decrease" aria-label="Decrease quantity">
+                                &minus;
+                            </button>
+
+                            <label for="product-quantity" class="visually-hidden">Quantity</label>
+                            <input
+                                type="number"
+                                id="product-quantity"
+                                name="quantity"
+                                value="1"
+                                min="1"
+                                max="99"
+                            >
+
+                            <button type="button" class="quantity-increase" aria-label="Increase quantity">
+                                &plus;
+                            </button>
+                        </div>
+
+                        <button type="submit" class="button button-primary add-to-cart">
+                            Add to Cart
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        <!-- ==================================================
+             PRODUCT SECTION: DETAILS, REVIEWS AND FAQ TABS
+        =================================================== -->
+        <section class="product-content" aria-label="Product information and customer feedback">
+
+            <div class="product-tabs" role="tablist" aria-label="Product information tabs">
+                <button
+                    type="button"
+                    class="product-tab"
+                    id="details-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="details-panel"
+                >
+                    Product Details
+                </button>
+
+                <button
+                    type="button"
+                    class="product-tab is-active"
+                    id="reviews-tab"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="reviews-panel"
+                >
+                    Rating &amp; Reviews
+                </button>
+
+                <button
+                    type="button"
+                    class="product-tab"
+                    id="faqs-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="faqs-panel"
+                >
+                    FAQs
+                </button>
+            </div>
+
+            <!-- PRODUCT DETAILS TAB PANEL -->
+            <div
+                class="product-tab-panel"
+                id="details-panel"
+                role="tabpanel"
+                aria-labelledby="details-tab"
+                hidden
+            >
+                <h2>Product Details</h2>
+                <p>
+                    The One Life Graphic T-Shirt combines everyday comfort with a distinctive
+                    graphic design. It is made for easy styling and casual wear.
+                </p>
+                <ul>
+                    <li>Soft, breathable fabric.</li>
+                    <li>Graphic print on the front.</li>
+                    <li>Comfortable everyday fit.</li>
+                    <li>Available in selected colours and sizes.</li>
+                </ul>
+            </div>
+
+            <!-- CUSTOMER REVIEWS TAB PANEL -->
+            <div
+                class="product-tab-panel reviews-panel"
+                id="reviews-panel"
+                role="tabpanel"
+                aria-labelledby="reviews-tab"
+            >
+
+                <div class="reviews-heading">
+                    <h2>All Reviews <span>(451)</span></h2>
+
+                    <div class="reviews-actions">
+                        <button type="button" class="review-filter-button" aria-label="Filter reviews">
+                            Filter
+                        </button>
+
+                        <label for="review-sort" class="visually-hidden">Sort reviews</label>
+                        <select id="review-sort" name="review-sort">
+                            <option value="latest">Latest</option>
+                            <option value="highest">Highest Rating</option>
+                            <option value="lowest">Lowest Rating</option>
+                        </select>
+
+                        <button type="button" class="button button-primary write-review-button">
+                            Write a Review
+                        </button>
+                    </div>
+                </div>
+
+                <div class="review-grid">
+
+                    <article class="review-card">
+                        <div class="review-card-heading">
+                            <p class="review-stars" aria-label="5 out of 5 stars">★★★★★</p>
+                            <button type="button" class="review-menu" aria-label="More options for Samantha's review">
+                                &hellip;
+                            </button>
+                        </div>
+                        <h3>Samantha D. <span class="verified-review" aria-label="Verified purchase">✓</span></h3>
+                        <p class="review-text">
+                            "I absolutely love this t-shirt! The design is unique and the fabric
+                            feels so comfortable. As a fellow designer, I appreciate the attention
+                            to detail. It's become my favorite go-to shirt."
+                        </p>
+                        <p class="review-date">Posted on August 14, 2023</p>
+                    </article>
+
+                    <article class="review-card">
+                        <div class="review-card-heading">
+                            <p class="review-stars" aria-label="4 out of 5 stars">★★★★</p>
+                            <button type="button" class="review-menu" aria-label="More options for Alex's review">
+                                &hellip;
+                            </button>
+                        </div>
+                        <h3>Alex M. <span class="verified-review" aria-label="Verified purchase">✓</span></h3>
+                        <p class="review-text">
+                            "The t-shirt exceeded my expectations! The colors are vibrant and
+                            the print quality is top-notch. Being a UI/UX designer myself,
+                            I'm quite picky about aesthetics, and this t-shirt definitely gets a thumbs up from me."
+                        </p>
+                        <p class="review-date">Posted on August 15, 2023</p>
+                    </article>
+
+                    <article class="review-card">
+                        <div class="review-card-heading">
+                            <p class="review-stars" aria-label="4.5 out of 5 stars">★★★★½</p>
+                            <button type="button" class="review-menu" aria-label="More options for Ethan's review">
+                                &hellip;
+                            </button>
+                        </div>
+                        <h3>Ethan R. <span class="verified-review" aria-label="Verified purchase">✓</span></h3>
+                        <p class="review-text">
+                            "This t-shirt is a must-have for anyone who appreciates good design.
+                            The minimalistic yet stylish pattern caught my eye, and the fit is
+                            perfect. I can see the designer's touch in every aspect of this shirt."
+                        </p>
+                        <p class="review-date">Posted on August 16, 2023</p>
+                    </article>
+
+                    <article class="review-card">
+                        <div class="review-card-heading">
+                            <p class="review-stars" aria-label="5 out of 5 stars">★★★★★</p>
+                            <button type="button" class="review-menu" aria-label="More options for Olivia's review">
+                                &hellip;
+                            </button>
+                        </div>
+                        <h3>Olivia P. <span class="verified-review" aria-label="Verified purchase">✓</span></h3>
+                        <p class="review-text">
+                            "As a UI/UX enthusiast, I value simplicity and functionality.
+                            This t-shirt not only represents those principles but also feels
+                            great to wear. It's evident that the designer poured their creativity
+                            into making this t-shirt stand out."
+                        </p>
+                        <p class="review-date">Posted on August 17, 2023</p>
+                    </article>
+
+                    <article class="review-card">
+                        <div class="review-card-heading">
+                            <p class="review-stars" aria-label="5 out of 5 stars">★★★★★</p>
+                            <button type="button" class="review-menu" aria-label="More options for Liam's review">
+                                &hellip;
+                            </button>
+                        </div>
+                        <h3>Liam K. <span class="verified-review" aria-label="Verified purchase">✓</span></h3>
+                        <p class="review-text">
+                            "This t-shirt is a fusion of comfort and creativity. The fabric is
+                            soft, and the design speaks volumes about the designer's skill.
+                            It's like wearing a piece of art that reflects my passion for both design and fashion."
+                        </p>
+                        <p class="review-date">Posted on August 18, 2023</p>
+                    </article>
+
+                    <article class="review-card">
+                        <div class="review-card-heading">
+                            <p class="review-stars" aria-label="4.5 out of 5 stars">★★★★½</p>
+                            <button type="button" class="review-menu" aria-label="More options for Ava's review">
+                                &hellip;
+                            </button>
+                        </div>
+                        <h3>Ava H. <span class="verified-review" aria-label="Verified purchase">✓</span></h3>
+                        <p class="review-text">
+                            "Not just wearing a t-shirt; I'm wearing a piece of design philosophy.
+                            The intricate details and thoughtful layout of the design make this
+                            shirt a conversation starter."
+                        </p>
+                        <p class="review-date">Posted on August 19, 2023</p>
+                    </article>
+
+                </div>
+
+                <button type="button" class="button button-secondary load-more-reviews">
+                    Load More Reviews
+                </button>
+
+            </div>
+
+            <!-- FAQ TAB PANEL -->
+            <div
+                class="product-tab-panel"
+                id="faqs-panel"
+                role="tabpanel"
+                aria-labelledby="faqs-tab"
+                hidden
+            >
+                <h2>Frequently Asked Questions</h2>
+
+                <details class="product-faq">
+                    <summary>What sizes are available?</summary>
+                    <p>This T-shirt is available in Small, Medium, Large and X-Large.</p>
+                </details>
+
+                <details class="product-faq">
+                    <summary>How should I care for this T-shirt?</summary>
+                    <p>Follow the garment care instructions on the product label.</p>
+                </details>
+
+                <details class="product-faq">
+                    <summary>Can I return this product?</summary>
+                    <p>Please review our returns policy for information about eligible returns.</p>
+                </details>
+            </div>
+
+        </section>
+
+        <!-- ==================================================
+             PRODUCT SECTION: RELATED PRODUCTS
+        =================================================== -->
+        <section class="related-products" aria-labelledby="related-products-heading">
+
+            <h2 id="related-products-heading">You Might Also Like</h2>
+
+            <div class="related-product-grid">
+
+                <article class="related-product-card">
+                    <a href="product.html" class="related-product-image">
+                        <img src="assets/images/related-polo-contrast.jpg" alt="Blue polo shirt with contrast trims">
+                    </a>
+                    <h3><a href="product.html">Polo with Contrast Trims</a></h3>
+                    <p class="product-rating" aria-label="4 out of 5 stars">★★★★ <span>4.0/5</span></p>
+                    <p class="product-price">
+                        ₦212,000 <del>₦242,000</del> <span class="discount">-20%</span>
+                    </p>
+                </article>
+
+                <article class="related-product-card">
+                    <a href="product.html" class="related-product-image">
+                        <img src="assets/images/related-gradient-graphic.jpg" alt="White gradient graphic T-shirt">
+                    </a>
+                    <h3><a href="product.html">Gradient Graphic T-shirt</a></h3>
+                    <p class="product-rating" aria-label="3.5 out of 5 stars">★★★★ <span>3.5/5</span></p>
+                    <p class="product-price">₦145,000</p>
+                </article>
+
+                <article class="related-product-card">
+                    <a href="product.html" class="related-product-image">
+                        <img src="assets/images/related-polo-tipping.jpg" alt="Rose polo shirt with tipping details">
+                    </a>
+                    <h3><a href="product.html">Polo with Tipping Details</a></h3>
+                    <p class="product-rating" aria-label="4.5 out of 5 stars">★★★★★ <span>4.5/5</span></p>
+                    <p class="product-price">₦180,000</p>
+                </article>
+
+                <article class="related-product-card">
+                    <a href="product.html" class="related-product-image">
+                        <img src="assets/images/related-black-striped.jpg" alt="Black and white striped T-shirt">
+                    </a>
+                    <h3><a href="product.html">Black Striped T-shirt</a></h3>
+                    <p class="product-rating" aria-label="5 out of 5 stars">★★★★★ <span>5.0/5</span></p>
+                    <p class="product-price">
+                        ₦120,000 <del>₦150,000</del> <span class="discount">-30%</span>
+                    </p>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- ==================================================
+             PRODUCT PAGE: NEWSLETTER SUBSCRIPTION
+        =================================================== -->
+        <section class="newsletter-section" aria-labelledby="newsletter-heading">
+            <div class="newsletter-content">
+                <h2 id="newsletter-heading">Stay Up to Date About Our Latest Offers</h2>
+
+                <form class="newsletter-form" action="#" method="post">
+                    <label for="newsletter-email" class="visually-hidden">Enter your email address</label>
+                    <input
+                        type="email"
+                        id="newsletter-email"
+                        name="email"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required
+                    >
+                    <button type="submit">Subscribe to Newsletter</button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================================================
+         PRODUCT PAGE: SITE FOOTER
+    =================================================== -->
+    <footer class="site-footer">
+
+        <div class="footer-main">
+
+            <div class="footer-about">
+                <a href="index.html" class="site-logo">SHOP.CO</a>
+                <p>
+                    We have clothes that suit your style and which you're proud to wear.
+                    From women to men.
+                </p>
+
+                <ul class="social-links" aria-label="Social media links">
+                    <li><a href="#" aria-label="Twitter">Twitter</a></li>
+                    <li><a href="#" aria-label="Facebook">Facebook</a></li>
+                    <li><a href="#" aria-label="Instagram">Instagram</a></li>
+                    <li><a href="#" aria-label="GitHub">GitHub</a></li>
+                </ul>
+            </div>
+
+            <nav class="footer-navigation" aria-label="Company links">
+                <h2>Company</h2>
+                <ul>
+                    <li><a href="about.html">About</a></li>
+                    <li><a href="about.html">Features</a></li>
+                    <li><a href="about.html">Works</a></li>
+                    <li><a href="contact.html">Career</a></li>
+                </ul>
+            </nav>
+
+            <nav class="footer-navigation" aria-label="Help links">
+                <h2>Help</h2>
+                <ul>
+                    <li><a href="contact.html">Customer Support</a></li>
+                    <li><a href="contact.html">Delivery Details</a></li>
+                    <li><a href="about.html">Terms &amp; Conditions</a></li>
+                    <li><a href="about.html">Privacy Policy</a></li>
+                </ul>
+            </nav>
+
+            <nav class="footer-navigation" aria-label="Frequently asked questions">
+                <h2>FAQ</h2>
+                <ul>
+                    <li><a href="account/dashboard.html">Account</a></li>
+                    <li><a href="account/orders.html">Manage Deliveries</a></li>
+                    <li><a href="account/orders.html">Orders</a></li>
+                    <li><a href="contact.html">Payments</a></li>
+                </ul>
+            </nav>
+
+            <nav class="footer-navigation" aria-label="Resources">
+                <h2>Resources</h2>
+                <ul>
+                    <li><a href="#">Free eBooks</a></li>
+                    <li><a href="#">Development Tutorial</a></li>
+                    <li><a href="#">How-to Blog</a></li>
+                    <li><a href="#">YouTube Playlist</a></li>
+                </ul>
+            </nav>
+
+        </div>
+
+        <div class="footer-bottom">
+            <p>&copy; 2026 SHOP.CO. All rights reserved.</p>
+
+            <ul class="payment-methods" aria-label="Accepted payment methods">
+                <li>Visa</li>
+                <li>Mastercard</li>
+                <li>PayPal</li>
+                <li>Apple Pay</li>
+                <li>Google Pay</li>
+            </ul>
+        </div>
+
+    </footer>
+
+</body>
+</html>
