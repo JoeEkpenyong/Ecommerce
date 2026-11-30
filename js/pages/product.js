@@ -83,6 +83,19 @@ document.addEventListener("DOMContentLoaded", () => {
     window.setTimeout(() => { button.textContent = originalText; }, 1600);
   });
 
+  document.querySelector("#review-sort")?.addEventListener("change", (event) => {
+    const grid = document.querySelector(".review-grid");
+    const cards = [...(grid?.querySelectorAll(".review-card") || [])];
+    const rating = (card) => {
+      const stars = card.querySelector(".review-stars")?.textContent || "";
+      return (stars.match(/★/g) || []).length + (stars.includes("½") ? 0.5 : 0);
+    };
+    if (event.target.value === "highest") cards.sort((a, b) => rating(b) - rating(a));
+    if (event.target.value === "lowest") cards.sort((a, b) => rating(a) - rating(b));
+    if (event.target.value === "latest") cards.reverse();
+    cards.forEach((card) => grid.append(card));
+  });
+
   document.querySelector(".load-more-reviews")?.addEventListener("click", (event) => {
     event.currentTarget.textContent = "No more reviews to show";
     event.currentTarget.disabled = true;
@@ -124,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     cards.forEach((card) => {
       const starText = card.querySelector(".review-stars")?.textContent || "";
-      const score = starText.replace("½", ".5").length;
+      const score = (starText.match(/★/g) || []).length + (starText.includes("½") ? 0.5 : 0);
       card.hidden = minimum > 0 && score < minimum;
     });
   });
