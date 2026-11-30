@@ -819,3 +819,52 @@ summary:focus-visible {
         animation-iteration-count: 1 !important;
     }
 }
+
+
+/* ==================================================
+   HOMEPAGE DESIGN REFINEMENTS
+   Aligns the page more closely with the supplied SHOP.CO reference.
+================================================== */
+.header-inner { gap: 28px; min-height: 76px; }
+.site-logo { font-size: 30px; letter-spacing: -1.8px; }
+.header-actions a { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 0; }
+.header-actions a::before { font-size: 18px; line-height: 1; }
+.header-actions a[href="cart.html"]::before { content: "🛒"; }
+.header-actions a[href="account/dashboard.html"]::before { content: "◎"; font-size: 21px; }
+.hero-section { min-height: 500px; }
+.hero-content h1 { max-width: 560px; font-size: clamp(42px, 4.8vw, 62px); }
+.hero-image { position: relative; }
+.hero-image::before,
+.hero-image::after { position: absolute; z-index: 1; color: #000; content: "✦"; pointer-events: none; }
+.hero-image::before { top: 12%; right: 2%; font-size: 76px; }
+.hero-image::after { top: 47%; left: 2%; font-size: 34px; }
+.brand-partners { padding-block: 25px; }
+.brand-list li { font-family: Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -1px; text-transform: uppercase; }
+.product-section { padding-block: 68px 56px; }
+.product-section .section-heading { justify-content: center; margin-bottom: 38px; }
+.product-section .section-heading h2,
+.dress-styles > h2,
+.testimonials h2 { font-size: clamp(30px, 3.3vw, 40px); }
+.product-image { aspect-ratio: 1 / 1; }
+.product-image img { object-fit: contain; mix-blend-mode: multiply; }
+.dress-styles { padding: 56px; }
+.dress-style-grid { grid-template-columns: 0.8fr 1.2fr; grid-template-rows: 220px 220px; grid-auto-rows: auto; }
+.dress-style-card:nth-child(2), .dress-style-card:nth-child(3) { grid-column: span 1; }
+.dress-style-card img { object-position: center; }
+.testimonials { overflow: hidden; }
+.testimonial-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.testimonial-card { min-height: 190px; }
+.newsletter-section { grid-template-columns: 1.15fr 0.85fr; }
+@media (max-width: 760px) {
+  .header-inner { gap: 16px 14px; }
+  .hero-section { min-height: 0; }
+  .hero-image::before { right: 8%; font-size: 56px; }
+  .brand-partners { padding-block: 22px; }
+  .dress-styles { padding: 34px 22px; }
+  .dress-style-grid { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, 170px); }
+  .newsletter-section { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .product-section .section-heading { margin-bottom: 26px; }
+  .dress-style-grid { grid-template-rows: repeat(2, 135px); }
+}
