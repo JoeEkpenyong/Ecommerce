@@ -113,3 +113,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
   .hero-image { height: 220px; }
   .dress-style-grid { grid-template-rows: 130px 130px; }
 }
+
+
+/* Hero image uses the full supplied banner: models on the right, clear copy space on the left. */
+.hero-section{position:relative}
+.hero-inner{position:relative;display:block;min-height:560px}
+.hero-content{position:relative;z-index:2;width:54%;padding:58px 0}
+.hero-image{position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block;overflow:hidden}
+.hero-image img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:center center}
+.hero-star-large{right:1%;top:10%}
+.hero-star-small{left:52%;top:49%}
