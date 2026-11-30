@@ -868,3 +868,22 @@ summary:focus-visible {
   .product-section .section-heading { margin-bottom: 26px; }
   .dress-style-grid { grid-template-rows: repeat(2, 135px); }
 }
+
+
+/* Horizontal testimonial track, matching the reference carousel. */
+.testimonial-list {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 2px 1px 10px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+.testimonial-list::-webkit-scrollbar { display: none; }
+.testimonial-card {
+    flex: 0 0 calc((100% - 32px) / 3);
+    scroll-snap-align: start;
+}
+@media (max-width: 760px) {
+    .testimonial-card { flex-basis: min(82%, 340px); }
+}
