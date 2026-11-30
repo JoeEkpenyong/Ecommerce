@@ -1,414 +1,137 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Discover clothing that matches your style at SHOP.CO. Explore new arrivals, best sellers and more.">
-
-    <title>SHOP.CO | Find Clothes That Match Your Style</title>
-
-    <!-- Homepage stylesheets -->
-    <link rel="stylesheet" href="css/main.css">
-    <link rel="stylesheet" href="css/responsive.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Find clothes that match your style at SHOP.CO. Explore new arrivals, best sellers and everyday fashion.">
+  <title>SHOP.CO | Find Clothes That Match Your Style</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/responsive.css">
 </head>
-
 <body>
+  <div class="announcement-bar">
+    <p>Sign up and get 20% off to your first order. <a href="register.html">Sign Up Now</a></p>
+    <button class="announcement-close" type="button" aria-label="Close announcement">&times;</button>
+  </div>
 
-    <!-- ==================================================
-         HOMEPAGE: ANNOUNCEMENT BAR
-         This promotional bar appears above the main header.
-    =================================================== -->
-    <div class="announcement-bar">
-        <p>
-            Sign up and get 20% off to your first order.
-            <a href="register.html">Sign Up Now</a>
-        </p>
-        <button type="button" class="announcement-close" aria-label="Close announcement">
-            &times;
-        </button>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-logo" href="index.html" aria-label="SHOP.CO home">SHOP.CO</a>
+      <nav class="main-navigation" aria-label="Main navigation">
+        <ul>
+          <li><details class="navigation-dropdown"><summary>Shop</summary><ul>
+            <li><a href="shop.html">All Products</a></li>
+            <li><a href="shop.html?category=casual">Casual</a></li>
+            <li><a href="shop.html?category=formal">Formal</a></li>
+          </ul></details></li>
+          <li><a href="shop.html?filter=sale">On Sale</a></li>
+          <li><a href="shop.html?sort=newest">New Arrivals</a></li>
+          <li><a href="shop.html?view=brands">Brands</a></li>
+        </ul>
+      </nav>
+      <form class="header-search" action="shop.html" method="get" role="search">
+        <label class="visually-hidden" for="site-search">Search products</label>
+        <span aria-hidden="true" class="search-symbol">⌕</span>
+        <input id="site-search" type="search" name="q" placeholder="Search for products...">
+      </form>
+      <div class="header-actions">
+        <a href="cart.html" aria-label="Shopping cart" class="icon-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></a>
+        <a href="account/dashboard.html" aria-label="My account" class="icon-link"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/><circle cx="12" cy="12" r="10"/></svg></a>
+      </div>
     </div>
+  </header>
 
-    <!-- ==================================================
-         HOMEPAGE: SITE HEADER AND MAIN NAVIGATION
-    =================================================== -->
-    <header class="site-header">
-        <div class="header-inner">
-
-            <a href="index.html" class="site-logo" aria-label="SHOP.CO homepage">
-                SHOP.CO
-            </a>
-
-            <nav class="main-navigation" aria-label="Main navigation">
-                <ul>
-                    <li>
-                        <details class="navigation-dropdown">
-                            <summary>Shop</summary>
-                            <ul>
-                                <li><a href="shop.html">All Products</a></li>
-                                <li><a href="shop.html?category=casual">Casual</a></li>
-                                <li><a href="shop.html?category=formal">Formal</a></li>
-                            </ul>
-                        </details>
-                    </li>
-                    <li><a href="shop.html?filter=sale">On Sale</a></li>
-                    <li><a href="shop.html?sort=newest">New Arrivals</a></li>
-                    <li><a href="shop.html?view=brands">Brands</a></li>
-                </ul>
-            </nav>
-
-            <form class="header-search" action="shop.html" method="get" role="search">
-                <label for="site-search" class="visually-hidden">Search for products</label>
-                <input
-                    type="search"
-                    id="site-search"
-                    name="q"
-                    placeholder="Search for products..."
-                >
-                <button type="submit" aria-label="Search">Search</button>
-            </form>
-
-            <div class="header-actions">
-                <a href="cart.html" aria-label="Shopping cart">Cart</a>
-                <a href="account/dashboard.html" aria-label="My account">Account</a>
-            </div>
-
+  <main>
+    <section class="hero-section" aria-labelledby="hero-heading">
+      <div class="hero-inner page-container">
+        <div class="hero-content">
+          <h1 id="hero-heading">Find Clothes<br>That Matches<br>Your Style</h1>
+          <p>Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style.</p>
+          <a class="button button-primary" href="shop.html">Shop Now</a>
+          <div class="hero-statistics">
+            <div class="statistic"><strong>200+</strong><span>International Brands</span></div>
+            <div class="statistic"><strong>2,000+</strong><span>High-Quality Products</span></div>
+            <div class="statistic"><strong>30,000+</strong><span>Happy Customers</span></div>
+          </div>
         </div>
-    </header>
-
-    <!-- ==================================================
-         HOMEPAGE CONTENT
-    =================================================== -->
-    <main class="homepage">
-
-        <!-- HOMEPAGE SECTION 1: HERO -->
-        <section class="hero-section" aria-labelledby="hero-heading">
-            <div class="hero-content">
-                <h1 id="hero-heading">Find Clothes That Matches Your Style</h1>
-
-                <p>
-                    Browse through our diverse range of meticulously crafted garments,
-                    designed to bring out your individuality and cater to your sense of style.
-                </p>
-
-                <a href="shop.html" class="button button-primary">Shop Now</a>
-
-                <div class="hero-statistics" aria-label="Our store statistics">
-                    <div class="statistic">
-                        <strong>200+</strong>
-                        <span>International Brands</span>
-                    </div>
-
-                    <div class="statistic">
-                        <strong>2,000+</strong>
-                        <span>High-Quality Products</span>
-                    </div>
-
-                    <div class="statistic">
-                        <strong>30,000+</strong>
-                        <span>Happy Customers</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="hero-image">
-                <img
-                    src="images/Rectangle%202.png"
-                    alt="Two fashion models wearing contemporary SHOP.CO outfits"
-                >
-            </div>
-        </section>
-
-        <!-- HOMEPAGE SECTION 2: BRAND PARTNERS -->
-        <section class="brand-partners" aria-label="Featured brands">
-            <ul class="brand-list">
-                <li>Versace</li>
-                <li>Zara</li>
-                <li>Gucci</li>
-                <li>Prada</li>
-                <li>Calvin Klein</li>
-            </ul>
-        </section>
-
-        <!-- HOMEPAGE SECTION 3: NEW ARRIVALS -->
-        <section class="product-section new-arrivals" aria-labelledby="new-arrivals-heading">
-            <div class="section-heading">
-                <h2 id="new-arrivals-heading">New Arrivals</h2>
-            </div>
-
-            <div class="product-grid">
-
-                <article class="product-card">
-                    <a href="product.html" class="product-image">
-                        <img src="images/image%207.png" alt="Black T-shirt with tape details">
-                    </a>
-                    <h3><a href="product.html">T-shirt with Tape Details</a></h3>
-                    <p class="product-rating" aria-label="Rated 4.5 out of 5 stars">★★★★★ <span>4.5/5</span></p>
-                    <p class="product-price">₦120</p>
-                </article>
-
-                <article class="product-card">
-                    <a href="product.html" class="product-image">
-                        <img src="images/image%208.png" alt="Blue skinny fit jeans">
-                    </a>
-                    <h3><a href="product.html">Skinny Fit Jeans</a></h3>
-                    <p class="product-rating" aria-label="Rated 3.5 out of 5 stars">★★★★★ <span>3.5/5</span></p>
-                    <p class="product-price">
-                        ₦240 <del>₦260</del> <span class="discount">-20%</span>
-                    </p>
-                </article>
-
-                <article class="product-card">
-                    <a href="product.html" class="product-image">
-                        <img src="images/image%209.png" alt="Red and blue checkered shirt">
-                    </a>
-                    <h3><a href="product.html">Checkered Shirt</a></h3>
-                    <p class="product-rating" aria-label="Rated 4.5 out of 5 stars">★★★★★ <span>4.5/5</span></p>
-                    <p class="product-price">₦180</p>
-                </article>
-
-                <article class="product-card">
-                    <a href="product.html" class="product-image">
-                        <img src="images/image%2010.png" alt="Black and orange sleeve striped T-shirt">
-                    </a>
-                    <h3><a href="product.html">Sleeve Striped T-shirt</a></h3>
-                    <p class="product-rating" aria-label="Rated 4.5 out of 5 stars">★★★★★ <span>4.5/5</span></p>
-                    <p class="product-price">
-                        ₦130 <del>₦160</del> <span class="discount">-30%</span>
-                    </p>
-                </article>
-
-            </div>
-
-            <a href="shop.html?sort=newest" class="button button-secondary">View All</a>
-        </section>
-
-        <!-- HOMEPAGE SECTION 4: TOP SELLING PRODUCTS -->
-        <section class="product-section top-selling" aria-labelledby="top-selling-heading">
-            <div class="section-heading">
-                <h2 id="top-selling-heading">Top Selling</h2>
-            </div>
-
-            <div class="product-grid">
-
-                <article class="product-card">
-                    <a href="product.html" class="product-image">
-                        <img src="images/image%207-1.png" alt="Green vertical striped shirt">
-                    </a>
-                    <h3><a href="product.html">Vertical Striped Shirt</a></h3>
-                    <p class="product-rating" aria-label="Rated 5 out of 5 stars">★★★★★ <span>5.0/5</span></p>
-                    <p class="product-price">
-                        ₦212 <del>₦232</del> <span class="discount">-20%</span>
-                    </p>
-                </article>
-
-                <article class="product-card">
-                    <a href="product.html" class="product-image">
-                        <img src="images/image%208-1.png" alt="Orange Courage graphic T-shirt">
-                    </a>
-                    <h3><a href="product.html">Courage Graphic T-shirt</a></h3>
-                    <p class="product-rating" aria-label="Rated 4 out of 5 stars">★★★★★ <span>4.0/5</span></p>
-                    <p class="product-price">₦145</p>
-                </article>
-
-                <article class="product-card">
-                    <a href="product.html" class="product-image">
-                        <img src="images/image%209-1.png" alt="Blue loose fit Bermuda shorts">
-                    </a>
-                    <h3><a href="product.html">Loose Fit Bermuda Shorts</a></h3>
-                    <p class="product-rating" aria-label="Rated 3 out of 5 stars">★★★★★ <span>3.0/5</span></p>
-                    <p class="product-price">₦80</p>
-                </article>
-
-                <article class="product-card">
-                    <a href="product.html" class="product-image">
-                        <img src="images/image%2010-1.png" alt="Black faded skinny jeans">
-                    </a>
-                    <h3><a href="product.html">Faded Skinny Jeans</a></h3>
-                    <p class="product-rating" aria-label="Rated 4.5 out of 5 stars">★★★★★ <span>4.5/5</span></p>
-                    <p class="product-price">₦210</p>
-                </article>
-
-            </div>
-
-            <a href="shop.html?sort=popular" class="button button-secondary">View All</a>
-        </section>
-
-        <!-- HOMEPAGE SECTION 5: BROWSE BY DRESS STYLE -->
-        <section class="dress-styles" aria-labelledby="dress-styles-heading">
-            <h2 id="dress-styles-heading">Browse by Dress Style</h2>
-
-            <div class="dress-style-grid">
-
-                <a href="shop.html?category=casual" class="dress-style-card">
-                    <img src="images/image%207.png" alt="Casual everyday clothing style">
-                    <h3>Casual</h3>
-                </a>
-
-                <a href="shop.html?category=formal" class="dress-style-card">
-                    <img src="images/image%207-1.png" alt="Formal smart-casual clothing style">
-                    <h3>Formal</h3>
-                </a>
-
-                <a href="shop.html?category=party" class="dress-style-card">
-                    <img src="images/image%209.png" alt="Party-ready clothing style">
-                    <h3>Party</h3>
-                </a>
-
-                <a href="shop.html?category=gym" class="dress-style-card">
-                    <img src="images/image%208-1.png" alt="Gym and activewear style">
-                    <h3>Gym</h3>
-                </a>
-
-            </div>
-        </section>
-
-        <!-- HOMEPAGE SECTION 6: CUSTOMER TESTIMONIALS -->
-        <section class="testimonials" aria-labelledby="testimonials-heading">
-            <div class="section-heading">
-                <h2 id="testimonials-heading">Our Happy Customers</h2>
-
-                <div class="testimonial-controls" aria-label="Testimonial controls">
-                    <button type="button" aria-label="Previous testimonials">Previous</button>
-                    <button type="button" aria-label="Next testimonials">Next</button>
-                </div>
-            </div>
-
-            <div class="testimonial-list">
-
-                <article class="testimonial-card">
-                    <p class="customer-rating" aria-label="5 out of 5 stars">★★★★★</p>
-                    <h3>Sarah M. <span aria-label="Verified customer">✓</span></h3>
-                    <p>
-                        "I'm blown away by the quality and style of the clothes I received
-                        from Shop.co. From casual wear to elegant dresses, every piece I've
-                        bought has exceeded my expectations."
-                    </p>
-                </article>
-
-                <article class="testimonial-card">
-                    <p class="customer-rating" aria-label="5 out of 5 stars">★★★★★</p>
-                    <h3>Alex K. <span aria-label="Verified customer">✓</span></h3>
-                    <p>
-                        "Finding clothes that align with my personal style used to be a
-                        challenge until I discovered Shop.co. The range of options they
-                        offer is truly remarkable."
-                    </p>
-                </article>
-
-                <article class="testimonial-card">
-                    <p class="customer-rating" aria-label="5 out of 5 stars">★★★★★</p>
-                    <h3>James L. <span aria-label="Verified customer">✓</span></h3>
-                    <p>
-                        "As someone who's always on the lookout for unique fashion pieces,
-                        I'm thrilled to have stumbled upon Shop.co. The selection of
-                        clothes is not only diverse but also on-point with the latest trends."
-                    </p>
-                </article>
-
-            </div>
-        </section>
-
-        <!-- HOMEPAGE SECTION 7: NEWSLETTER SUBSCRIPTION -->
-        <section class="newsletter-section" aria-labelledby="newsletter-heading">
-            <div class="newsletter-content">
-                <h2 id="newsletter-heading">Stay Up to Date About Our Latest Offers</h2>
-
-                <form class="newsletter-form" action="#" method="post">
-                    <label for="newsletter-email" class="visually-hidden">Enter your email address</label>
-                    <input
-                        type="email"
-                        id="newsletter-email"
-                        name="email"
-                        placeholder="Enter your email address"
-                        autocomplete="email"
-                        required
-                    >
-                    <button type="submit">Subscribe to Newsletter</button>
-                </form>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- ==================================================
-         HOMEPAGE: SITE FOOTER
-    =================================================== -->
-    <footer class="site-footer">
-
-        <div class="footer-main">
-
-            <div class="footer-about">
-                <a href="index.html" class="site-logo">SHOP.CO</a>
-                <p>
-                    We have clothes that suit your style and which you're proud to wear.
-                    From women to men.
-                </p>
-
-                <ul class="social-links" aria-label="Social media links">
-                    <li><a href="#" aria-label="Twitter">Twitter</a></li>
-                    <li><a href="#" aria-label="Facebook">Facebook</a></li>
-                    <li><a href="#" aria-label="Instagram">Instagram</a></li>
-                    <li><a href="#" aria-label="GitHub">GitHub</a></li>
-                </ul>
-            </div>
-
-            <nav class="footer-navigation" aria-label="Company links">
-                <h2>Company</h2>
-                <ul>
-                    <li><a href="about.html">About</a></li>
-                    <li><a href="about.html">Features</a></li>
-                    <li><a href="about.html">Works</a></li>
-                    <li><a href="contact.html">Career</a></li>
-                </ul>
-            </nav>
-
-            <nav class="footer-navigation" aria-label="Help links">
-                <h2>Help</h2>
-                <ul>
-                    <li><a href="contact.html">Customer Support</a></li>
-                    <li><a href="contact.html">Delivery Details</a></li>
-                    <li><a href="about.html">Terms &amp; Conditions</a></li>
-                    <li><a href="about.html">Privacy Policy</a></li>
-                </ul>
-            </nav>
-
-            <nav class="footer-navigation" aria-label="Frequently asked questions">
-                <h2>FAQ</h2>
-                <ul>
-                    <li><a href="account/dashboard.html">Account</a></li>
-                    <li><a href="account/orders.html">Manage Deliveries</a></li>
-                    <li><a href="account/orders.html">Orders</a></li>
-                    <li><a href="contact.html">Payments</a></li>
-                </ul>
-            </nav>
-
-            <nav class="footer-navigation" aria-label="Resources">
-                <h2>Resources</h2>
-                <ul>
-                    <li><a href="#">Free eBooks</a></li>
-                    <li><a href="#">Development Tutorial</a></li>
-                    <li><a href="#">How-to Blog</a></li>
-                    <li><a href="#">YouTube Playlist</a></li>
-                </ul>
-            </nav>
-
+        <div class="hero-image">
+          <span class="hero-star hero-star-large" aria-hidden="true">✦</span>
+          <span class="hero-star hero-star-small" aria-hidden="true">✦</span>
+          <img src="images/Rectangle%202.png" alt="Two models wearing contemporary black and neutral outfits">
         </div>
+      </div>
+    </section>
 
-        <div class="footer-bottom">
-            <p>&copy; 2026 SHOP.CO. All rights reserved.</p>
+    <section class="brand-partners" aria-label="Featured fashion brands">
+      <ul class="brand-list page-container"><li>VERSACE</li><li>ZARA</li><li>GUCCI</li><li>PRADA</li><li>Calvin Klein</li></ul>
+    </section>
 
-            <ul class="payment-methods" aria-label="Accepted payment methods">
-                <li>Visa</li>
-                <li>Mastercard</li>
-                <li>PayPal</li>
-                <li>Apple Pay</li>
-                <li>Google Pay</li>
-            </ul>
+    <div class="page-container">
+      <section class="product-section" aria-labelledby="new-arrivals-heading">
+        <h2 id="new-arrivals-heading" class="section-title">New Arrivals</h2>
+        <div class="product-grid">
+          <article class="product-card"><a class="product-image" href="product.html"><img src="images/image%207.png" alt="Black T-shirt with tape details"></a><h3><a href="product.html">T-shirt with Tape Details</a></h3><p class="product-rating"><span aria-label="4.5 out of 5 stars">★★★★★</span> <small>4.5/5</small></p><p class="product-price">$120</p></article>
+          <article class="product-card"><a class="product-image" href="product.html"><img src="images/image%208.png" alt="Blue skinny fit jeans"></a><h3><a href="product.html">Skinny Fit Jeans</a></h3><p class="product-rating"><span aria-label="3.5 out of 5 stars">★★★★★</span> <small>3.5/5</small></p><p class="product-price">$240 <del>$260</del><span class="discount">-20%</span></p></article>
+          <article class="product-card"><a class="product-image" href="product.html"><img src="images/image%209.png" alt="Red and blue checkered shirt"></a><h3><a href="product.html">Checkered Shirt</a></h3><p class="product-rating"><span aria-label="4.5 out of 5 stars">★★★★★</span> <small>4.5/5</small></p><p class="product-price">$180</p></article>
+          <article class="product-card"><a class="product-image" href="product.html"><img src="images/image%2010.png" alt="Black and orange striped T-shirt"></a><h3><a href="product.html">Sleeve Striped T-shirt</a></h3><p class="product-rating"><span aria-label="4.5 out of 5 stars">★★★★★</span> <small>4.5/5</small></p><p class="product-price">$130 <del>$160</del><span class="discount">-30%</span></p></article>
         </div>
+        <a href="shop.html?sort=newest" class="button button-outline view-all">View All</a>
+      </section>
 
-    </footer>
+      <section class="product-section top-selling" aria-labelledby="top-selling-heading">
+        <h2 id="top-selling-heading" class="section-title">Top Selling</h2>
+        <div class="product-grid">
+          <article class="product-card"><a class="product-image" href="product.html"><img src="images/image%207-1.png" alt="Green vertical striped shirt"></a><h3><a href="product.html">Vertical Striped Shirt</a></h3><p class="product-rating"><span aria-label="5 out of 5 stars">★★★★★</span> <small>5.0/5</small></p><p class="product-price">$212 <del>$232</del><span class="discount">-20%</span></p></article>
+          <article class="product-card"><a class="product-image" href="product.html"><img src="images/image%208-1.png" alt="Orange graphic T-shirt"></a><h3><a href="product.html">Courage Graphic T-shirt</a></h3><p class="product-rating"><span aria-label="4 out of 5 stars">★★★★★</span> <small>4.0/5</small></p><p class="product-price">$145</p></article>
+          <article class="product-card"><a class="product-image" href="product.html"><img src="images/image%209-1.png" alt="Blue loose fit Bermuda shorts"></a><h3><a href="product.html">Loose Fit Bermuda Shorts</a></h3><p class="product-rating"><span aria-label="3 out of 5 stars">★★★★★</span> <small>3.0/5</small></p><p class="product-price">$80</p></article>
+          <article class="product-card"><a class="product-image" href="product.html"><img src="images/image%2010-1.png" alt="Black faded skinny jeans"></a><h3><a href="product.html">Faded Skinny Jeans</a></h3><p class="product-rating"><span aria-label="4.5 out of 5 stars">★★★★★</span> <small>4.5/5</small></p><p class="product-price">$210</p></article>
+        </div>
+        <a href="shop.html?sort=popular" class="button button-outline view-all">View All</a>
+      </section>
 
-    <script type="module" src="js/pages/home.js"></script>
+      <section class="dress-styles" aria-labelledby="dress-styles-heading">
+        <h2 id="dress-styles-heading" class="section-title">Browse by Dress Style</h2>
+        <div class="dress-style-grid">
+          <a href="shop.html?category=casual" class="dress-style-card style-casual"><img src="images/image%207.png" alt=""><span>Casual</span></a>
+          <a href="shop.html?category=formal" class="dress-style-card style-formal"><img src="images/image%207-1.png" alt=""><span>Formal</span></a>
+          <a href="shop.html?category=party" class="dress-style-card style-party"><img src="images/image%209.png" alt=""><span>Party</span></a>
+          <a href="shop.html?category=gym" class="dress-style-card style-gym"><img src="images/image%208-1.png" alt=""><span>Gym</span></a>
+        </div>
+      </section>
+
+      <section class="testimonials" aria-labelledby="testimonials-heading">
+        <div class="testimonials-heading"><h2 id="testimonials-heading" class="section-title">Our Happy Customers</h2><div class="testimonial-controls"><button type="button" data-direction="prev" aria-label="Previous testimonials">←</button><button type="button" data-direction="next" aria-label="Next testimonials">→</button></div></div>
+        <div class="testimonial-viewport"><div class="testimonial-list">
+          <article class="testimonial-card"><p class="customer-stars">★★★★★</p><h3>Sarah M. <span>✓</span></h3><p>“I'm blown away by the quality and style of the clothes I received from Shop.co. Every piece I've bought has exceeded my expectations.”</p></article>
+          <article class="testimonial-card"><p class="customer-stars">★★★★★</p><h3>Alex K. <span>✓</span></h3><p>“Finding clothes that align with my personal style used to be a challenge until I discovered Shop.co. The range of options is remarkable.”</p></article>
+          <article class="testimonial-card"><p class="customer-stars">★★★★★</p><h3>James L. <span>✓</span></h3><p>“The selection of clothes is diverse and on-point with the latest trends. I am thrilled with my shopping experience.”</p></article>
+          <article class="testimonial-card"><p class="customer-stars">★★★★★</p><h3>Emily R. <span>✓</span></h3><p>“Great quality, comfortable fits and a simple shopping experience. I found exactly what I was looking for.”</p></article>
+          <article class="testimonial-card"><p class="customer-stars">★★★★★</p><h3>Michael B. <span>✓</span></h3><p>“The styles are easy to mix and match. My order arrived just as expected and I will definitely shop again.”</p></article>
+        </div></div>
+      </section>
+
+      <section class="newsletter-section" aria-labelledby="newsletter-heading">
+        <h2 id="newsletter-heading">Stay Up to Date About<br>Our Latest Offers</h2>
+        <form class="newsletter-form">
+          <label class="visually-hidden" for="newsletter-email">Enter your email address</label>
+          <input id="newsletter-email" type="email" name="email" placeholder="✉  Enter your email address" autocomplete="email" required>
+          <button type="submit">Subscribe to Newsletter</button>
+          <p class="newsletter-message" aria-live="polite"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-main page-container">
+      <div class="footer-about"><a href="index.html" class="site-logo">SHOP.CO</a><p>We have clothes that suit your style and which you're proud to wear. From women to men.</p><div class="social-links"><a href="#" aria-label="Twitter">𝕏</a><a href="#" aria-label="Facebook">f</a><a href="#" aria-label="Instagram">◎</a><a href="#" aria-label="Pinterest">p</a></div></div>
+      <nav class="footer-navigation"><h2>Company</h2><ul><li><a href="about.html">About</a></li><li><a href="about.html">Features</a></li><li><a href="about.html">Works</a></li><li><a href="contact.html">Career</a></li></ul></nav>
+      <nav class="footer-navigation"><h2>Help</h2><ul><li><a href="contact.html">Customer Support</a></li><li><a href="contact.html">Delivery Details</a></li><li><a href="about.html">Terms &amp; Conditions</a></li><li><a href="about.html">Privacy Policy</a></li></ul></nav>
+      <nav class="footer-navigation"><h2>FAQ</h2><ul><li><a href="account/dashboard.html">Account</a></li><li><a href="account/orders.html">Manage Deliveries</a></li><li><a href="account/orders.html">Orders</a></li><li><a href="contact.html">Payments</a></li></ul></nav>
+      <nav class="footer-navigation"><h2>Resources</h2><ul><li><a href="#">Free eBooks</a></li><li><a href="#">Development Tutorial</a></li><li><a href="#">How-to Blog</a></li><li><a href="#">YouTube Playlist</a></li></ul></nav>
+    </div>
+    <div class="footer-bottom page-container"><p>SHOP.CO © 2000–2026, All Rights Reserved</p><ul class="payment-methods"><li>VISA</li><li>●●</li><li>PayPal</li><li> Pay</li><li>G Pay</li></ul></div>
+  </footer>
+  <script type="module" src="js/pages/home.js"></script>
 </body>
 </html>
