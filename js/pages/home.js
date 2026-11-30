@@ -1,34 +1,24 @@
-// Homepage-only interactions for SHOP.CO.
-// This file does not control the shop or category pages.
-
-const announcementCloseButton = document.querySelector(".announcement-close");
-const announcementBar = document.querySelector(".announcement-bar");
-
-announcementCloseButton?.addEventListener("click", () => {
-    announcementBar?.remove();
+// Interactions used only by the SHOP.CO homepage.
+const announcementClose = document.querySelector(".announcement-close");
+announcementClose?.addEventListener("click", () => {
+  document.querySelector(".announcement-bar")?.remove();
 });
 
-const testimonialList = document.querySelector(".testimonial-list");
-const testimonialButtons = document.querySelectorAll(".testimonial-controls button");
-
-testimonialButtons[0]?.addEventListener("click", () => {
-    testimonialList?.scrollBy({ left: -320, behavior: "smooth" });
-});
-
-testimonialButtons[1]?.addEventListener("click", () => {
-    testimonialList?.scrollBy({ left: 320, behavior: "smooth" });
+const testimonialTrack = document.querySelector(".testimonial-list");
+document.querySelectorAll(".testimonial-controls button").forEach((button) => {
+  button.addEventListener("click", () => {
+    const direction = button.dataset.direction === "next" ? 1 : -1;
+    testimonialTrack?.scrollBy({ left: direction * 310, behavior: "smooth" });
+  });
 });
 
 const newsletterForm = document.querySelector(".newsletter-form");
-
+const newsletterMessage = document.querySelector(".newsletter-message");
 newsletterForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const emailInput = newsletterForm.querySelector('input[type="email"]');
-
-    if (emailInput?.checkValidity()) {
-        alert("Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.");
-        newsletterForm.reset();
-    } else {
-        emailInput?.reportValidity();
-    }
+  event.preventDefault();
+  if (!newsletterForm.reportValidity()) return;
+  if (newsletterMessage) {
+    newsletterMessage.textContent = "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
+  }
+  newsletterForm.reset();
 });
