@@ -2,7 +2,7 @@
 @media(max-width:1050px){
  :root{--gutter:28px}
  .header-inner{gap:18px}.main-navigation>ul{gap:15px}.main-navigation a,.navigation-dropdown summary{font-size:12px}
- .hero-inner{min-height:440px}.hero-content h1{font-size:clamp(40px,5.4vw,56px)}
+ .hero-inner{min-height:520px}.hero-image{height:520px}.hero-content h1{font-size:clamp(40px,5.4vw,56px)}
  .hero-statistics{gap:18px}.statistic strong{font-size:25px}
  .dress-styles{padding:42px}.dress-style-grid{grid-template-rows:190px 190px}
  .footer-main{grid-template-columns:1.4fr repeat(2,1fr);row-gap:30px}
@@ -18,7 +18,7 @@
  .hero-content{padding:0}.hero-content h1{font-size:clamp(39px,8vw,56px);letter-spacing:-1.8px}
  .hero-content>p{font-size:13px;max-width:550px}.hero-statistics{gap:18px 25px;margin-top:25px}
  .statistic strong{font-size:23px}.statistic span{font-size:9px}
- .hero-image{min-height:270px;margin-inline:-10px}.hero-image img{max-height:330px}
+ .hero-image{height:420px;min-height:0;margin-inline:-10px}.hero-image img{width:100%;max-height:none}
  .hero-star-large{right:7%;top:8%;font-size:58px}.hero-star-small{left:8%;top:43%;font-size:28px}
  .brand-list{min-height:80px;justify-content:center;flex-wrap:wrap;gap:13px 25px;padding-block:17px}
  .brand-list li{font-size:21px}
@@ -44,7 +44,7 @@
  .main-navigation a,.navigation-dropdown summary{font-size:11px}
  .hero-inner{padding-top:31px}.hero-content h1{font-size:38px;letter-spacing:-1.6px}
  .hero-content>p{font-size:12px}.hero-statistics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:22px}
- .statistic strong{font-size:22px}.hero-image{min-height:220px}
+ .statistic strong{font-size:22px}.hero-image{height:300px;min-height:0}
  .brand-list{gap:12px 18px}.brand-list li{font-size:17px}
  .product-section{padding-block:42px 36px}.section-title{font-size:26px}
  .product-grid{gap:22px 10px}.product-card h3{font-size:11px}.product-rating span{font-size:12px}.product-rating small{font-size:9px}
