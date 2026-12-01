@@ -1,7 +1,148 @@
-const CART_KEY="shopco-cart";const money=(value,currency="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency,maximumFractionDigits:0}).format(Number(value||0));const readCart=()=>{try{return JSON.parse(localStorage.getItem(CART_KEY)||"[]");}catch{return[];}};let discountRate=0;const itemsNode=document.querySelector("#cart-items");
-function saveCart(cart){localStorage.setItem(CART_KEY,JSON.stringify(cart));renderCart();}
-function renderCart(){const cart=readCart();const empty=cart.length===0;const currency=cart[0]?.currency||"USD";const productImages={"tape-tee":"images/image%207.png","skinny-jeans":"images/image%208.png","checkered-shirt":"images/image%209.png","striped-tee":"images/image%2010%202.png","vertical-shirt":"images/image%207%203.png","courage-tee":"images/image%208%205.png","bermuda-shorts":"images/image%209%205.png","faded-jeans":"images/image%2010-1.png"};document.querySelector("#cart-empty").hidden=!empty;itemsNode.hidden=empty;itemsNode.innerHTML=cart.map((item,index)=>'<article class="cart-item" data-index="'+index+'"><a class="cart-item-image" href="product.html"><img src="'+(item.image||productImages[item.id]||"images/image%201.png")+'" alt="'+(item.name||"Product")+'" loading="lazy" decoding="async"></a><div class="cart-item-info"><h2>'+escapeHtml(item.name||"SHOP.CO Product")+'</h2><p>Colour: '+escapeHtml(item.colour||"Olive")+'</p><p>Size: '+escapeHtml(item.size||"Large")+'</p><strong>'+money(item.price,item.currency||currency)+'</strong></div><div class="cart-item-actions"><button type="button" class="remove-item" aria-label="Remove '+escapeHtml(item.name||"item")+'">×</button><div class="cart-quantity"><button type="button" data-change="-1" aria-label="Decrease quantity">−</button><span>'+Math.max(1,Number(item.quantity||1))+'</span><button type="button" data-change="1" aria-label="Increase quantity">+</button></div></div></article>').join("");const subtotal=cart.reduce((sum,item)=>sum+Number(item.price||0)*Math.max(1,Number(item.quantity||1)),0);const discount=subtotal*discountRate;const delivery=empty?0:(currency==="NGN"?5000:10);document.querySelector("#cart-subtotal").textContent=money(subtotal,currency);document.querySelector("#cart-discount").textContent="-"+money(discount,currency);document.querySelector("#delivery-fee").textContent=money(delivery,currency);document.querySelector("#cart-total").textContent=money(subtotal-discount+delivery,currency);document.querySelector("#checkout-button").disabled=empty;}
-function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
-itemsNode.addEventListener("click",event=>{const card=event.target.closest(".cart-item");if(!card)return;const index=Number(card.dataset.index);const cart=readCart();if(event.target.closest(".remove-item")){cart.splice(index,1);saveCart(cart);return;}const change=event.target.closest("[data-change]");if(change){cart[index].quantity=Math.max(1,Number(cart[index].quantity||1)+Number(change.dataset.change));saveCart(cart);}});
-document.querySelector("#promo-form").addEventListener("submit",event=>{event.preventDefault();const code=document.querySelector("#promo-code").value.trim().toUpperCase();const message=document.querySelector("#promo-message");if(code==="SHOP20"){discountRate=.2;sessionStorage.setItem("shopco-discount",String(readCart().reduce((sum,item)=>sum+Number(item.price||0)*Math.max(1,Number(item.quantity||1)),0)*discountRate));message.textContent="Promo code applied — 20% off your order.";}else{discountRate=0;sessionStorage.removeItem("shopco-discount");message.textContent="That promo code is not valid.";}renderCart();});
-document.querySelector("#checkout-button").addEventListener("click",()=>{if(readCart().length)window.location.href="checkout.html";});document.querySelector(".announcement-close")?.addEventListener("click",()=>document.querySelector(".announcement-bar")?.remove());renderCart();
+const CART_KEY = "shopco-cart";
+const PROMO_KEY = "shopco-promo-code";
+const money = (value, currency = "USD") => new Intl.NumberFormat("en-US", {
+  style: "currency", currency, maximumFractionDigits: 0
+}).format(Number(value || 0));
+
+function readCart() {
+  try {
+    const value = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+function productURL(item) {
+  return item.id && item.id !== "one-life-graphic-tshirt"
+    ? "product.html?product=" + encodeURIComponent(item.id)
+    : "product.html";
+}
+
+function saveCart(cart) {
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  renderCart();
+}
+
+const itemsNode = document.querySelector("#cart-items");
+
+function renderCart() {
+  const cart = readCart();
+  const isEmpty = cart.length === 0;
+  const currency = cart[0]?.currency || "USD";
+  const productImages = {
+    "tape-tee": "images/image%207.png",
+    "skinny-jeans": "images/image%208.png",
+    "checkered-shirt": "images/image%209.png",
+    "striped-tee": "images/image%2010%202.png",
+    "vertical-shirt": "images/image%207%203.png",
+    "courage-tee": "images/image%208%205.png",
+    "bermuda-shorts": "images/image%209%205.png",
+    "faded-jeans": "images/image%2010-1.png"
+  };
+
+  document.querySelector("#cart-empty").hidden = !isEmpty;
+  itemsNode.hidden = isEmpty;
+  itemsNode.innerHTML = cart.map((item, index) => {
+    const image = typeof item.image === "string" && item.image.startsWith("images/")
+      ? item.image
+      : (productImages[item.id] || "images/image%201.png");
+    const quantity = Math.max(1, Number(item.quantity || 1));
+    const name = item.name || "SHOP.CO Product";
+
+    return `
+      <article class="cart-item" data-index="${index}">
+        <a class="cart-item-image" href="${productURL(item)}">
+          <img src="${escapeHTML(image)}" alt="${escapeHTML(name)}" loading="lazy" decoding="async">
+        </a>
+        <div class="cart-item-info">
+          <h2>${escapeHTML(name)}</h2>
+          <p>Colour: ${escapeHTML(item.colour || "Not selected")}</p>
+          <p>Size: ${escapeHTML(item.size || "Not selected")}</p>
+          <strong>${money(item.price, item.currency || currency)}</strong>
+        </div>
+        <div class="cart-item-actions">
+          <button type="button" class="remove-item" aria-label="Remove ${escapeHTML(name)}">×</button>
+          <div class="cart-quantity">
+            <button type="button" data-change="-1" aria-label="Decrease quantity">−</button>
+            <span>${quantity}</span>
+            <button type="button" data-change="1" aria-label="Increase quantity">+</button>
+          </div>
+        </div>
+      </article>`;
+  }).join("");
+
+  const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Math.max(1, Number(item.quantity || 1)), 0);
+  const promoCode = sessionStorage.getItem(PROMO_KEY) || "";
+  const discountRate = promoCode === "SHOP20" ? 0.2 : 0;
+  const discount = subtotal * discountRate;
+  const delivery = isEmpty ? 0 : (currency === "NGN" ? 5000 : 10);
+
+  if (discountRate) {
+    sessionStorage.setItem("shopco-discount", String(discount));
+  } else {
+    sessionStorage.removeItem("shopco-discount");
+  }
+
+  document.querySelector("#cart-subtotal").textContent = money(subtotal, currency);
+  document.querySelector("#cart-discount").textContent = "-" + money(discount, currency);
+  document.querySelector("#delivery-fee").textContent = money(delivery, currency);
+  document.querySelector("#cart-total").textContent = money(subtotal - discount + delivery, currency);
+  document.querySelector("#checkout-button").disabled = isEmpty;
+
+  const promoMessage = document.querySelector("#promo-message");
+  if (promoMessage && promoCode === "SHOP20") promoMessage.textContent = "SHOP20 is applied — you save 20%.";
+}
+
+itemsNode.addEventListener("click", (event) => {
+  const card = event.target.closest(".cart-item");
+  if (!card) return;
+
+  const index = Number(card.dataset.index);
+  const cart = readCart();
+
+  if (event.target.closest(".remove-item")) {
+    cart.splice(index, 1);
+    saveCart(cart);
+    return;
+  }
+
+  const change = event.target.closest("[data-change]");
+  if (change) {
+    cart[index].quantity = Math.max(1, Number(cart[index].quantity || 1) + Number(change.dataset.change));
+    saveCart(cart);
+  }
+});
+
+document.querySelector("#promo-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const code = document.querySelector("#promo-code").value.trim().toUpperCase();
+  const message = document.querySelector("#promo-message");
+
+  if (code === "SHOP20") {
+    sessionStorage.setItem(PROMO_KEY, code);
+    message.textContent = "Promo code applied — 20% off your order.";
+  } else {
+    sessionStorage.removeItem(PROMO_KEY);
+    sessionStorage.removeItem("shopco-discount");
+    message.textContent = "That promo code is not valid.";
+  }
+
+  renderCart();
+});
+
+document.querySelector("#checkout-button").addEventListener("click", () => {
+  if (readCart().length) window.location.href = "checkout.html";
+});
+
+document.querySelector(".announcement-close")?.addEventListener("click", () => {
+  document.querySelector(".announcement-bar")?.remove();
+});
+
+renderCart();
