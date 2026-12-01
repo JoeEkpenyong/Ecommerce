@@ -1078,3 +1078,8 @@ window.ShopCoUI = Object.freeze({
 
 document.addEventListener("DOMContentLoaded", initReusableInterface);
 document.addEventListener("DOMContentLoaded", initStorefrontNavigation);
+document.addEventListener("DOMContentLoaded", () => {
+  if (new URLSearchParams(window.location.search).get("access") === "denied") {
+    showToast("Your account does not have administrator permission.", "error");
+  }
+});
