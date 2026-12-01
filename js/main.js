@@ -519,6 +519,10 @@ function initAdminPage(root) {
             updateRecord(key, item.id, { evidenceRequests, status: "Waiting for customer" });
             draw();
           } });
+          if (page === "disputes" && (item.evidenceResponses || []).length) actions.push({ label: "Review customer evidence", onClick: () => {
+            const responses = item.evidenceResponses.map((response, index) => (index + 1) + ". " + response.message + " (" + new Date(response.submittedAt).toLocaleString() + ")").join("\n\n");
+            window.alert(responses || "No customer evidence has been submitted.");
+          } });
           if (page === "disputes") actions.push({ label: "Add resolution note", onClick: () => {
             const note = promptValue("Resolution / review note:", item.resolutionNote || "");
             if (note !== null) { updateRecord(key, item.id, { resolutionNote: note }); draw(); }
