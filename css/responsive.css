@@ -402,3 +402,30 @@
     height: 300px;
   }
 }
+
+
+/* Shared responsive rules for account and administration workspaces. */
+@media (max-width: 900px) {
+  .account-layout,
+  .admin-layout { grid-template-columns: 1fr; }
+  .account-sidebar,
+  .admin-sidebar { position: static; width: 100%; }
+  .account-nav,
+  .admin-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  .account-nav a,
+  .admin-nav a { flex: 1 1 150px; }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .account-shell,
+  .admin-shell { width: min(100% - 24px, 1200px); margin-block: 22px 48px; }
+  .page-heading { align-items: stretch; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; }
+  .panel-grid,
+  .form-grid { grid-template-columns: 1fr; }
+  .form-field.full-width { grid-column: auto; }
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card { padding: 14px; }
+  .toolbar { align-items: stretch; flex-direction: column; }
+  .list-row { align-items: flex-start; flex-direction: column; gap: 12px; }
+}
