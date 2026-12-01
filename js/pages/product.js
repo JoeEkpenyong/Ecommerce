@@ -222,7 +222,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (cart.some((entry) => (entry.currency || product.currency) !== product.currency)) {
-      button.textContent = "Cart uses another currency";
+      document.querySelector(".add-to-cart").textContent = "Cart uses another currency";
       return;
     }
 
