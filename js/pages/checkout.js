@@ -20,6 +20,7 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character
 
 const cart = readCart();
 const currency = cart[0]?.currency || "NGN";
+const mixedCurrencies = new Set(cart.map((item) => item.currency || currency)).size > 1;
 const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Math.max(1, Number(item.quantity || 1)), 0);
 const promoCode = sessionStorage.getItem(PROMO_KEY) || "";
 const discountRate = promoCode === "SHOP20" ? 0.2 : 0;
@@ -83,6 +84,10 @@ function renderCheckout() {
   }).join("");
 
   updateTotals();
+  if (mixedCurrencies) {
+    error.textContent = "Your cart contains different currencies. Return to your cart and remove items until only one currency remains.";
+    form.querySelectorAll("input, select, textarea, button").forEach((element) => { element.disabled = true; });
+  }
 }
 
 document.querySelectorAll('input[name="delivery"]').forEach((input) => {
