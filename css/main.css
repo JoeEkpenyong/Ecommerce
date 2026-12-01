@@ -72,7 +72,7 @@ h1,h2,h3,p{margin-top:0}
 .testimonials{padding:4px 0 72px}
 .testimonials-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}
 .testimonials-heading .section-title{margin:0}
-.testimonial-controls{display:flex;gap:10px}.testimonial-controls button{width:30px;height:30px;border:0;background:transparent;border-radius:50%;font-size:21px}
+.testimonial-controls{display:flex;align-items:center;gap:14px}.testimonial-controls button{display:grid;place-items:center;width:30px;height:30px;padding:3px;border:0;background:transparent;border-radius:50%;color:#000;transition:opacity .2s}.testimonial-controls button:hover{opacity:.55}.testimonial-controls button svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .testimonial-viewport{overflow:hidden}
 .testimonial-list{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 1px 8px}
 .testimonial-list::-webkit-scrollbar{display:none}
