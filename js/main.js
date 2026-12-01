@@ -100,6 +100,12 @@ function showPageMessage(message, isError = false) {
   }
 }
 
+function notifyLocal({ id, title, text, type = "info", sourceId = null }) {
+  import("./api/notifications.js")
+    .then(({ createNotification }) => createNotification({ id, title, text, type, sourceId }))
+    .catch((error) => console.warn("Notification could not be created:", error));
+}
+
 async function loadSupabaseBrowserClient() {
   if (!window.SHOPCO_SUPABASE_URL || !window.SHOPCO_SUPABASE_ANON_KEY) return false;
   if (window.supabase?.createClient) return true;
@@ -314,6 +320,13 @@ function initAccountPage(root) {
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
       const record = { ...values, id: (page === "returns" ? "RET-" : "DSP-") + Date.now(), status: page === "returns" ? "Requested" : "Open", evidenceRequests: [], evidenceResponses: [], createdAt: new Date().toISOString() };
       writeStorage(key, [...readStorage(key, []), record]);
+      notifyLocal({
+        id: page + "-submitted-" + record.id,
+        title: page === "returns" ? "Return request received" : "Dispute submitted",
+        text: "We have recorded your " + (page === "returns" ? "return request" : "dispute") + " for order " + (record.orderId || "—") + ".",
+        type: page,
+        sourceId: record.id
+      });
       showPageMessage("Your " + (page === "returns" ? "return request" : "dispute") + " has been saved in this browser.");
       event.currentTarget.reset();
       drawRequests();
@@ -654,7 +667,14 @@ async function initAdminPage(root) {
             if (!next || !statuses.includes(next.trim())) { if (next) window.alert("That is not a valid order status."); return; }
             const now = new Date().toISOString();
             const history = [...(item.statusHistory || []), { status: next.trim(), note: "Status updated by administrator.", at: now, actor: "admin" }];
-            updateRecord(key, item.id, { status: next.trim(), statusHistory: history });
+            updateRecord(key, item.id, { status: next.trim(), statusHistory: history, updatedAt: now });
+            notifyLocal({
+              id: "admin-order-" + item.id + "-" + next.trim().toLowerCase().replace(/\\s+/g, "-"),
+              title: "Order status updated",
+              text: "Order " + (item.orderNumber || item.id) + " is now " + next.trim() + ".",
+              type: "order",
+              sourceId: item.id
+            });
             draw();
           } });
           actions.push({ label: "Shipping details", onClick: () => {
@@ -685,6 +705,7 @@ async function initAdminPage(root) {
             if (!order || ["Cancelled", "Refunded"].includes(order.status)) { window.alert("This request is not eligible based on the local order record."); return; }
             if (!window.confirm("Mark this refund as processed in the demo? No money will be transferred.")) return;
             updateRecord(key, item.id, { status: "Processed", processedAt: new Date().toISOString(), demoOnly: true });
+            notifyLocal({ id: "refund-processed-" + item.id, title: "Refund request updated", text: "Your refund request for order " + item.orderId + " has been marked as processed in the demo.", type: "refund", sourceId: item.id });
             draw();
           } });
         } else if (page === "reviews") {
@@ -693,13 +714,18 @@ async function initAdminPage(root) {
         } else if (["returns", "disputes"].includes(page)) {
           actions.push({ label: "Update status", onClick: () => {
             const next = promptValue("New status:", item.status || "Pending");
-            if (next) { updateRecord(key, item.id, { status: next.trim() }); draw(); }
+            if (next) {
+              updateRecord(key, item.id, { status: next.trim(), updatedAt: new Date().toISOString() });
+              notifyLocal({ id: page + "-status-" + item.id + "-" + next.trim().toLowerCase().replace(/\\s+/g, "-"), title: page === "returns" ? "Return request updated" : "Dispute updated", text: "Your " + (page === "returns" ? "return request" : "dispute") + " is now " + next.trim() + ".", type: page, sourceId: item.id });
+              draw();
+            }
           } });
           if (page === "disputes") actions.push({ label: "Request evidence", onClick: () => {
             const request = promptValue("Describe the additional evidence needed from the customer:", "");
             if (request === null || !request.trim()) return;
             const evidenceRequests = [...(item.evidenceRequests || []), { message: request.trim(), requestedAt: new Date().toISOString(), status: "Awaiting customer" }];
-            updateRecord(key, item.id, { evidenceRequests, status: "Waiting for customer" });
+            updateRecord(key, item.id, { evidenceRequests, status: "Waiting for customer", updatedAt: new Date().toISOString() });
+            notifyLocal({ id: "dispute-evidence-" + item.id + "-" + evidenceRequests.length, title: "Additional evidence requested", text: "Support has requested more information for dispute " + item.id + ".", type: "dispute", sourceId: item.id });
             draw();
           } });
           if (page === "disputes" && (item.evidenceResponses || []).length) actions.push({ label: "Review customer evidence", onClick: () => {
