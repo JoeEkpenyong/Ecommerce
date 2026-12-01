@@ -33,8 +33,16 @@ async function loadSupabaseLibrary() {
       document.head.append(script);
     });
   }
-  await clientPromise;
-  if (!window.supabase?.createClient) throw new Error("The Supabase browser library did not initialize.");
+  try {
+    await clientPromise;
+  } catch (error) {
+    clientPromise = null;
+    throw error;
+  }
+  if (!window.supabase?.createClient) {
+    clientPromise = null;
+    throw new Error("The Supabase browser library did not initialize.");
+  }
 }
 
 export async function getSupabaseClient() {
@@ -43,6 +51,7 @@ export async function getSupabaseClient() {
   }
   if (supabase) return supabase;
   await loadSupabaseLibrary();
+  if (supabase) return supabase;
   supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
