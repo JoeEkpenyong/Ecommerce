@@ -489,9 +489,11 @@ function initAdminPage(root) {
     const saved = readStorage(key, {});
     const title = root.querySelector('[name="title"]');
     const value = root.querySelector('[name="value"]');
-    if (title && saved.title) title.value = saved.title;
-    if (value && saved.value) value.value = saved.value;
-    const draw = () => renderList(container, saved.title || saved.value ? [saved] : [], "No saved settings yet.", (item) => createRecordRow(item.title, item.value, item.updatedAt || ""));
+    Object.entries(saved).forEach(([field, fieldValue]) => {
+      const input = root.querySelector('[name="' + field + '"]');
+      if (input && fieldValue != null) input.value = fieldValue;
+    });
+    const draw = () => renderList(container, saved.title || saved.value ? [saved] : [], "No saved settings yet.", (item) => createRecordRow(item.title, item.value, [item.image, item.link, item.currency, item.timezone].filter(Boolean).join(" · ") || item.updatedAt || ""));
     draw();
     root.querySelector("#record-form")?.addEventListener("submit", (event) => {
       event.preventDefault();
