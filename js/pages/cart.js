@@ -37,6 +37,7 @@ function renderCart() {
   const cart = readCart();
   const isEmpty = cart.length === 0;
   const currency = cart[0]?.currency || "USD";
+  const mixedCurrencies = new Set(cart.map((item) => item.currency || currency)).size > 1;
   const productImages = {
     "tape-tee": "images/image%207.png",
     "skinny-jeans": "images/image%208.png",
@@ -95,10 +96,15 @@ function renderCart() {
   document.querySelector("#cart-discount").textContent = "-" + money(discount, currency);
   document.querySelector("#delivery-fee").textContent = money(delivery, currency);
   document.querySelector("#cart-total").textContent = money(subtotal - discount + delivery, currency);
-  document.querySelector("#checkout-button").disabled = isEmpty;
+  document.querySelector("#checkout-button").disabled = isEmpty || mixedCurrencies;
 
   const promoMessage = document.querySelector("#promo-message");
-  if (promoMessage && promoCode === "SHOP20") promoMessage.textContent = "SHOP20 is applied — you save 20%.";
+  if (promoMessage) {
+    promoMessage.classList.toggle("is-warning", mixedCurrencies);
+    if (mixedCurrencies) promoMessage.textContent = "Your cart contains different currencies. Remove items until only one currency remains before checkout.";
+    else if (promoCode === "SHOP20") promoMessage.textContent = "SHOP20 is applied — you save 20%.";
+    else if (promoMessage.textContent.includes("different currencies")) promoMessage.textContent = "";
+  }
 }
 
 itemsNode.addEventListener("click", (event) => {
