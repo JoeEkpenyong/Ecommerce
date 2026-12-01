@@ -504,12 +504,13 @@ document.addEventListener("DOMContentLoaded", () => {
         window.alert("Only customers with a delivered or completed order containing this product can submit a verified-purchase review.");
         return;
       }
-      const existingReviews = storedReviews;
-      if (existingReviews.some((review) => review.productId === product.id && eligibleOrders.some((order) => order.id === review.orderId))) {
-        window.alert("A review has already been submitted for this purchase.");
+      const purchase = eligibleOrders.find((order) =>
+        !storedReviews.some((review) => review.productId === product.id && review.orderId === order.id)
+      );
+      if (!purchase) {
+        window.alert("A review has already been submitted for each eligible purchase.");
         return;
       }
-      const purchase = eligibleOrders[0];
       const name = window.prompt("What name should appear on your review?");
       if (!name || !name.trim()) return;
       const comment = window.prompt("Write your review:");
