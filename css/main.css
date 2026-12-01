@@ -144,3 +144,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .hero-star-small{left:52%;top:49%}
 
 /* Footer social and payment logos are rendered as sharp inline vectors/text. */
+
+
+.cart-count{display:inline-grid;place-items:center;min-width:17px;height:17px;margin-left:4px;padding:0 4px;border-radius:20px;background:#e33b4b;color:#fff;font-size:9px;font-weight:700;line-height:1;vertical-align:middle}
+.cart-count[hidden]{display:none}
