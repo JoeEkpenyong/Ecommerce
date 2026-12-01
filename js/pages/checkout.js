@@ -42,9 +42,40 @@ const subtotal = cart.reduce(
     sum + Number(item.price || 0) * Math.max(1, Number(item.quantity || 1)),
   0,
 );
-const promoCode = sessionStorage.getItem(PROMO_KEY) || "";
-const discountRate = promoCode === "SHOP20" ? 0.2 : 0;
-const discount = Math.min(subtotal, subtotal * discountRate);
+let promoCode = sessionStorage.getItem(PROMO_KEY) || "";
+let appliedCoupon = null;
+let discount = 0;
+
+function validateCoupon(code) {
+  const coupons = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("shopco-coupons") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  })();
+  const coupon = coupons.find((item) => item.name === String(code || "").trim().toUpperCase());
+  if (!coupon || coupon.active === false) throw new Error("This coupon is invalid or inactive.");
+  const now = new Date();
+  if (coupon.startsAt && now < new Date(coupon.startsAt + "T00:00:00")) throw new Error("This coupon is not active yet.");
+  if (coupon.expiresAt && now > new Date(coupon.expiresAt + "T23:59:59")) throw new Error("This coupon has expired.");
+  if (Number(coupon.usageLimit || 0) > 0 && Number(coupon.usageCount || 0) >= Number(coupon.usageLimit)) throw new Error("This coupon has reached its usage limit.");
+  if (subtotal < Number(coupon.minimumOrder || 0)) throw new Error("Your order does not meet this coupon's minimum spend.");
+  if (coupon.scope === "category" && coupon.targetId && !cart.some((item) => item.category === coupon.targetId)) throw new Error("This coupon does not apply to items in your cart.");
+  if (coupon.scope === "product" && coupon.targetId && !cart.some((item) => item.id === coupon.targetId)) throw new Error("This coupon does not apply to items in your cart.");
+  let amount = coupon.type === "fixed" ? Number(coupon.discount) : subtotal * Number(coupon.discount) / 100;
+  if (Number(coupon.maximumDiscount) > 0) amount = Math.min(amount, Number(coupon.maximumDiscount));
+  return { ...coupon, calculatedDiscount: Math.min(subtotal, Math.max(0, amount)) };
+}
+
+if (promoCode) {
+  try {
+    appliedCoupon = validateCoupon(promoCode);
+    discount = appliedCoupon.calculatedDiscount;
+  } catch {
+    promoCode = "";
+    sessionStorage.removeItem(PROMO_KEY);
+  }
+}
 const deliveryFees =
   currency === "NGN"
     ? { standard: 5000, express: 10000 }
@@ -92,7 +123,30 @@ function updateTotals() {
     Math.max(0, subtotal - discount) + fee,
     currency,
   );
+  const couponMessage = document.querySelector("#checkout-coupon-message");
+  if (couponMessage && appliedCoupon) couponMessage.textContent = "Coupon " + appliedCoupon.name + " applied successfully.";
 }
+
+document.querySelector("#checkout-coupon-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = event.currentTarget.querySelector("[name='couponCode']");
+  const message = document.querySelector("#checkout-coupon-message");
+  try {
+    appliedCoupon = validateCoupon(input.value);
+    promoCode = appliedCoupon.name;
+    discount = appliedCoupon.calculatedDiscount;
+    sessionStorage.setItem(PROMO_KEY, promoCode);
+    if (message) message.textContent = "Coupon applied. You save " + money(discount, currency) + ".";
+    updateTotals();
+  } catch (couponError) {
+    appliedCoupon = null;
+    promoCode = "";
+    discount = 0;
+    sessionStorage.removeItem(PROMO_KEY);
+    if (message) message.textContent = couponError.message;
+    updateTotals();
+  }
+});
 
 function renderCheckout() {
   if (!cart.length) {
@@ -304,6 +358,12 @@ form.addEventListener("submit", async (event) => {
       total
     });
 
+    if (appliedCoupon) {
+      const savedCoupons = JSON.parse(localStorage.getItem("shopco-coupons") || "[]");
+      localStorage.setItem("shopco-coupons", JSON.stringify(savedCoupons.map((coupon) =>
+        coupon.id === appliedCoupon.id ? { ...coupon, usageCount: Number(coupon.usageCount || 0) + 1 } : coupon
+      )));
+    }
     localStorage.removeItem(CART_KEY);
     sessionStorage.removeItem(GUEST_DRAFT_KEY);
     sessionStorage.removeItem(PROMO_KEY);
