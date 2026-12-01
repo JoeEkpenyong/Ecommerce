@@ -46,6 +46,7 @@ function getProductURL(item) {
 
 function renderWishlist() {
   const items = readStorage(WISHLIST_KEY);
+  const catalogue = readStorage("shopco-products");
   count.textContent =
     items.length + " saved " + (items.length === 1 ? "product" : "products");
   empty.hidden = items.length > 0;
@@ -55,6 +56,9 @@ function renderWishlist() {
         typeof item.image === "string" && item.image.startsWith("images/")
           ? item.image
           : "images/image%201.png";
+      const liveProduct = catalogue.find((product) => product.id === item.id);
+      const stock = liveProduct ? Number(liveProduct.stock || 0) : Number(item.stock ?? 0);
+      const available = (!liveProduct || liveProduct.status !== "archived") && stock > 0;
       const currency = item.currency === "NGN" ? "NGN" : "USD";
       const amount = new Intl.NumberFormat("en-US", {
         style: "currency",
@@ -69,8 +73,9 @@ function renderWishlist() {
         </a>
         <h2>${escapeHTML(item.name || "SHOP.CO product")}</h2>
         <p class="wishlist-price">${amount}</p>
+        <p class="wishlist-availability">${available ? stock + " in stock" : "Currently unavailable"}</p>
         <div class="wishlist-card-actions">
-          <button class="wishlist-add" type="button" data-add="${escapeHTML(item.id)}">Add to Cart</button>
+          <button class="wishlist-add" type="button" data-add="${escapeHTML(item.id)}" ${available ? "" : "disabled"}>${available ? "Add to Cart" : "Unavailable"}</button>
           <button class="wishlist-remove" type="button" data-remove="${escapeHTML(item.id)}">Remove</button>
         </div>
       </article>`;
@@ -96,6 +101,14 @@ grid.addEventListener("click", (event) => {
   );
   if (!product) return;
 
+  const liveProduct = readStorage("shopco-products").find((item) => item.id === product.id);
+  const stock = Number(liveProduct?.stock ?? product.stock ?? 0);
+  if (liveProduct?.status === "archived" || stock <= 0) {
+    addButton.textContent = "Unavailable";
+    addButton.disabled = true;
+    return;
+  }
+
   const cart = readStorage(CART_KEY);
   const size =
     Array.isArray(product.sizes) && product.sizes.includes("M")
@@ -120,9 +133,13 @@ grid.addEventListener("click", (event) => {
       item.id === product.id && item.colour === colour && item.size === size,
   );
 
+  if (Number(existing?.quantity || 0) >= stock) {
+    addButton.textContent = "Stock limit reached";
+    return;
+  }
   if (existing)
     existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
-  else cart.push({ ...product, quantity: 1, size, colour });
+  else cart.push({ ...product, stock, quantity: 1, size, colour });
 
   if (writeStorage(CART_KEY, cart)) {
     addButton.textContent = "Added ✓";
