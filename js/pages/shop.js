@@ -68,6 +68,8 @@ function getFilteredProducts() {
   const categories = selectedValues("category");
   const colours = selectedValues("colour");
   const sizes = selectedValues("size");
+  const availability = selectedValues("availability");
+  const ratings = selectedValues("rating");
   const search = (params.get("q") || "").trim().toLowerCase();
 
   if (categoryParam === "casual") {
@@ -84,6 +86,8 @@ function getFilteredProducts() {
   if (categories.length) list = list.filter((product) => categories.includes(product.category));
   if (colours.length) list = list.filter((product) => colours.includes(product.colour));
   if (sizes.length) list = list.filter((product) => sizes.some((size) => product.sizes.includes(size)));
+  if (availability.length) list = list.filter((product) => availability.includes("in-stock"));
+  if (ratings.length) list = list.filter((product) => ratings.some((minimum) => product.rating >= Number(minimum)));
   if (range) list = list.filter((product) => product.price <= Number(range.value));
   if (search) list = list.filter((product) => product.name.toLowerCase().includes(search));
 
@@ -140,6 +144,39 @@ grid.addEventListener("click", (event) => {
   } catch {
     button.textContent = "Unavailable";
     button.disabled = true;
+  }
+});
+
+grid.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-add-cart]");
+  if (!button) return;
+
+  const product = products.find((item) => item.id === button.dataset.addCart);
+  if (!product) return;
+
+  let cart = [];
+  try {
+    const stored = JSON.parse(localStorage.getItem("shopco-cart") || "[]");
+    cart = Array.isArray(stored) ? stored : [];
+  } catch {
+    cart = [];
+  }
+
+  const size = product.sizes.includes("M") ? "M" : product.sizes[0];
+  const existing = cart.find((item) => item.id === product.id && item.colour === product.colour && item.size === size);
+  if (existing) existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
+  else cart.push({ ...product, currency: "USD", quantity: 1, size });
+
+  try {
+    localStorage.setItem("shopco-cart", JSON.stringify(cart));
+    button.textContent = "Added ✓";
+    button.disabled = true;
+    window.setTimeout(() => {
+      button.textContent = "Add to cart";
+      button.disabled = false;
+    }, 1200);
+  } catch {
+    button.textContent = "Try again";
   }
 });
 
