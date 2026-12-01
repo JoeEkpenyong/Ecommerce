@@ -221,6 +221,11 @@ document.addEventListener("DOMContentLoaded", () => {
       cart = [];
     }
 
+    if (cart.some((entry) => (entry.currency || product.currency) !== product.currency)) {
+      button.textContent = "Cart uses another currency";
+      return;
+    }
+
     const existing = cart.find((entry) => entry.id === item.id && entry.colour === colour && entry.size === size);
     if (existing) existing.quantity = Number(existing.quantity || 0) + quantity;
     else cart.push(item);
