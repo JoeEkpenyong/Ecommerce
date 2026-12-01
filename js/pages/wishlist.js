@@ -16,6 +16,7 @@ function readStorage(key) {
 function writeStorage(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    if (key === CART_KEY) window.dispatchEvent(new Event("cart:updated"));
     return true;
   } catch {
     return false;
