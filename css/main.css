@@ -87,7 +87,23 @@ h1,h2,h3,p{margin-top:0}
 .site-footer{background:#f0f0f0;padding:120px 0 24px}
 .footer-main{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:28px;padding-bottom:38px}
 .footer-about .site-logo{display:inline-block;margin-bottom:18px}.footer-about>p{max-width:230px;font-size:11px;line-height:1.6;color:#777;margin:0 0 18px}
-.social-links{display:flex;gap:8px}.social-links a{display:grid;place-items:center;width:27px;height:27px;border:1px solid #ccc;border-radius:50%;background:#fff;font-size:12px;font-weight:700}
+.social-links{display:flex;gap:8px}.social-links a{display:grid;place-items:center;width:27px;height:27px;border:1px solid #ccc;border-radius:50%;background:#fff;color:#000}
+.social-links .social-icon svg{display:block;width:14px;height:14px;fill:currentColor;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.social-links .social-icon:nth-child(3) svg{fill:none}
+.social-links .social-icon:nth-child(3) .instagram-dot{fill:currentColor;stroke:none}
+.social-links .facebook-icon svg{width:16px;height:16px}
+.payment-methods{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.payment-methods .payment-logo{width:56px;height:34px;min-width:56px;padding:4px 6px;display:flex;align-items:center;justify-content:center;border:1px solid #d8d8d8;border-radius:6px;background:#fff;color:#111;overflow:hidden}
+.visa-logo{font-family:Arial,sans-serif;font-size:16px;font-style:italic;font-weight:900;letter-spacing:-1px;color:#1434a4!important}
+.mastercard-logo{position:relative}
+.mastercard-logo span{width:17px;height:17px;border-radius:50%;display:block}
+.mastercard-logo span:first-child{background:#eb001b;margin-right:-6px}
+.mastercard-logo span:last-child{background:#f79e1b;mix-blend-mode:multiply}
+.paypal-logo{gap:2px;color:#003087!important;font-family:Arial,sans-serif;font-size:10px;font-style:italic}
+.paypal-logo strong{font-size:19px;font-weight:900;color:#0070e0;text-shadow:2px 1px 0 #003087}
+.applepay-logo svg{width:43px;height:25px;display:block}
+.googlepay-logo{gap:3px;font-family:Arial,sans-serif;font-size:12px;font-weight:600}
+.googlepay-logo .google-g{font-size:18px;font-weight:800;color:#4285f4}
 .footer-navigation h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;margin:4px 0 17px}
 .footer-navigation ul{display:grid;gap:11px}.footer-navigation a{font-size:11px;color:#777}.footer-navigation a:hover{color:#000}
 .footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px;border-top:1px solid #ddd}
@@ -124,9 +140,4 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .hero-star-large{right:1%;top:10%}
 .hero-star-small{left:52%;top:49%}
 
-/* Use the uploaded social and payment brand assets in the footer. */
-.social-links a{overflow:hidden}
-.social-links a img{width:14px;height:14px;object-fit:contain}
-.payment-methods{align-items:center;flex-wrap:wrap}
-.payment-methods li{width:52px;height:31px;min-width:52px;padding:4px 6px;display:grid;place-items:center}
-.payment-methods li img{width:100%;height:100%;max-width:42px;object-fit:contain}
+/* Footer social and payment logos are rendered as sharp inline vectors/text. */
