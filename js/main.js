@@ -138,7 +138,22 @@ function seedDemoProducts() {
   ]);
 }
 
-function initAccountPage(root) {
+async function initAccountPage(root) {
+  if (window.SHOPCO_SUPABASE_URL && window.SHOPCO_SUPABASE_ANON_KEY) {
+    try {
+      await loadSupabaseBrowserClient();
+      const { getSession } = await import("./api/auth.js");
+      const session = await getSession();
+      if (!session) {
+        const page = window.location.pathname.split("/").pop() || "dashboard.html";
+        window.location.replace("../login.html?redirect=" + encodeURIComponent("account/" + page));
+        return;
+      }
+    } catch (error) {
+      showPageMessage(error.message || "Your session could not be verified. Please sign in again.", true);
+      return;
+    }
+  }
   const page = root.dataset.page;
   const orders = readStorage("shopco-orders", []);
   const returns = readStorage("shopco-returns", []);
@@ -852,7 +867,9 @@ window.addEventListener("pageshow", updateCartCount);
 document.addEventListener("DOMContentLoaded", () => {
   const accountRoot = document.querySelector('[data-area="account"]');
   const adminRoot = document.querySelector('[data-area="admin"]');
-  if (accountRoot) initAccountPage(accountRoot);
+  if (accountRoot) initAccountPage(accountRoot).catch((error) => {
+    showPageMessage(error.message || "The account page could not be initialized.", true);
+  });
   if (adminRoot) initAdminPage(adminRoot).catch((error) => {
     showPageMessage(error.message || "The administration page could not be initialized.", true);
   });
