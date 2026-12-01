@@ -85,6 +85,11 @@
         ><span>›</span><span aria-current="page">Checkout</span>
       </nav>
       <h1>CHECKOUT</h1>
+      <div class="guest-checkout-notice">
+        <strong>Checking out as a guest</strong>
+        <p>You do not need an account to continue. Enter your contact and delivery details below.</p>
+        <a href="login.html?redirect=checkout.html">Already have an account? Sign in (optional)</a>
+      </div>
       <div class="checkout-layout">
         <form class="checkout-form" id="checkout-form" novalidate>
           <section class="checkout-section">
@@ -236,7 +241,7 @@
               <a href="about.html">terms and conditions</a>.</span
             ></label
           >
-          <p class="checkout-error" id="checkout-error" role="alert"></p>
+          <p class="checkout-error" id="checkout-error" role="alert" aria-live="polite"></p>
           <button
             class="button button-primary place-order-button"
             type="submit"
