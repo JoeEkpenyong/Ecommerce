@@ -76,10 +76,19 @@ if (promoCode) {
     sessionStorage.removeItem(PROMO_KEY);
   }
 }
-const deliveryFees =
-  currency === "NGN"
-    ? { standard: 5000, express: 10000 }
-    : { standard: 10, express: 20 };
+const shippingSettings = (() => {
+  try { return JSON.parse(localStorage.getItem("shopco-settings") || "{}"); }
+  catch { return {}; }
+})();
+const deliveryFees = currency === "NGN"
+  ? {
+      standard: Math.max(0, Number(shippingSettings.standardShippingNGN ?? 5000)),
+      express: Math.max(0, Number(shippingSettings.expressShippingNGN ?? 10000))
+    }
+  : {
+      standard: Math.max(0, Number(shippingSettings.standardShippingOther ?? 10)),
+      express: Math.max(0, Number(shippingSettings.expressShippingOther ?? 20))
+    };
 const fallbackImages = {
   "tape-tee": "images/image%207.png",
   "skinny-jeans": "images/image%208.png",
@@ -99,7 +108,9 @@ function updateTotals() {
   const method =
     document.querySelector('input[name="delivery"]:checked')?.value ||
     "standard";
-  const fee = deliveryFees[method] || deliveryFees.standard;
+  let fee = deliveryFees[method] ?? deliveryFees.standard;
+  const freeThreshold = Number(shippingSettings.freeShippingThreshold || 0);
+  if (freeThreshold > 0 && subtotal >= freeThreshold) fee = 0;
 
   document.querySelector("#standard-delivery-price").textContent = money(
     deliveryFees.standard,
@@ -330,7 +341,9 @@ form.addEventListener("submit", async (event) => {
     });
     const delivery = String(formData.get("delivery") || "standard");
     const paymentMethod = String(formData.get("payment") || "card");
-    const deliveryFee = deliveryFees[delivery] || deliveryFees.standard;
+    let deliveryFee = deliveryFees[delivery] ?? deliveryFees.standard;
+    const freeThreshold = Number(shippingSettings.freeShippingThreshold || 0);
+    if (freeThreshold > 0 && subtotal >= freeThreshold) deliveryFee = 0;
     const total = Math.max(0, subtotal - discount) + deliveryFee;
 
     const order = await createOrder({
