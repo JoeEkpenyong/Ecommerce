@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="View and update your contact details.">
+  <meta name="description" content="Manage your personal information and delivery addresses.">
   <title>Personal information | SHOP.CO</title>
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
@@ -11,20 +11,123 @@
   <link rel="stylesheet" href="../css/responsive.css">
 </head>
 <body>
-  <header class="site-header"><div class="header-inner"><a class="site-logo" href="../index.html">SHOP.CO</a><nav aria-label="Main navigation"><a href="../shop.html">Continue shopping</a></nav><a class="icon-link" href="../cart.html">Cart</a></div></header>
-  <main class="account-shell" data-area="account" data-page="profile">
-    <div class="page-heading"><div><p><a href="../index.html">Home</a> / My account</p><h1>Personal information</h1><p>View and update your contact details.</p></div><a class="secondary-action" href="../index.html">Back to store</a></div>
-    <div class="account-layout">
-      <aside class="account-sidebar"><h2>My account</h2><nav class="account-nav" aria-label="Account navigation"><a href="dashboard.html" >Overview</a>
-<a href="profile.html" aria-current="page" >Personal information</a>
-<a href="orders.html" >My orders</a>
-<a href="returns.html" >Returns</a>
-<a href="disputes.html" >Disputes</a>
-<a href="notifications.html" >Notifications</a>
-<a href="wishlist.html" >Wishlist</a></nav><button class="action-button" id="account-signout" type="button">Sign out</button></aside>
-      <div class="account-content"><section class="panel"><h2>Contact details</h2><form id="account-form" class="form-grid"><div class="form-field"><label for="full-name">Full name</label><input id="full-name" name="name" autocomplete="name" required></div><div class="form-field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required></div><div class="form-field"><label for="phone">Phone number</label><input id="phone" name="phone" autocomplete="tel"></div><div class="form-field"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2"></div><div class="form-field full-width"><button class="primary-action" type="submit">Save changes</button><p class="inline-message" id="page-message" aria-live="polite"></p></div></form></section></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-logo" href="../index.html">SHOP.CO</a>
+      <nav aria-label="Main navigation"><a href="../shop.html">Continue shopping</a></nav>
+      <a class="icon-link" href="../cart.html">Cart</a>
     </div>
-    <p class="inline-message">Demo mode: account data is stored in this browser. Secure sign-in and cloud sync are not enabled yet.</p>
+  </header>
+
+  <main class="account-shell" data-area="account" data-page="profile">
+    <div class="page-heading">
+      <div>
+        <p><a href="../index.html">Home</a> / My account</p>
+        <h1>Personal information</h1>
+        <p>Manage your contact details and delivery addresses.</p>
+      </div>
+      <a class="secondary-action" href="../index.html">Back to store</a>
+    </div>
+
+    <div class="account-layout">
+      <aside class="account-sidebar">
+        <h2>My account</h2>
+        <nav class="account-nav" aria-label="Account navigation">
+          <a href="dashboard.html">Overview</a>
+          <a href="profile.html" aria-current="page">Personal information</a>
+          <a href="orders.html">My orders</a>
+          <a href="returns.html">Returns</a>
+          <a href="disputes.html">Disputes</a>
+          <a href="notifications.html">Notifications</a>
+          <a href="wishlist.html">Wishlist</a>
+        </nav>
+        <button class="action-button" id="account-signout" type="button">Sign out</button>
+      </aside>
+
+      <div class="account-content">
+        <section class="panel">
+          <h2>Contact details</h2>
+          <form id="account-form" class="form-grid">
+            <div class="form-field">
+              <label for="full-name">Full name</label>
+              <input id="full-name" name="name" autocomplete="name" required>
+            </div>
+            <div class="form-field">
+              <label for="email">Email address</label>
+              <input id="email" name="email" type="email" autocomplete="email" required>
+            </div>
+            <div class="form-field">
+              <label for="phone">Phone number</label>
+              <input id="phone" name="phone" type="tel" autocomplete="tel">
+            </div>
+            <div class="form-field">
+              <label for="city">City</label>
+              <input id="city" name="city" autocomplete="address-level2">
+            </div>
+            <div class="form-field full-width">
+              <button class="primary-action" type="submit">Save changes</button>
+              <p class="inline-message" id="page-message" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel address-panel">
+          <div class="address-heading">
+            <div>
+              <h2>Delivery addresses</h2>
+              <p>Add and manage the addresses used for your deliveries.</p>
+            </div>
+          </div>
+          <div id="address-list" class="address-list" aria-live="polite"></div>
+
+          <h3 class="address-form-title">Add a delivery address</h3>
+          <form id="address-form" class="form-grid">
+            <div class="form-field">
+              <label for="address-recipient">Recipient name</label>
+              <input id="address-recipient" name="recipient" autocomplete="name" required>
+            </div>
+            <div class="form-field">
+              <label for="address-phone">Phone number</label>
+              <input id="address-phone" name="phone" type="tel" autocomplete="tel" required>
+            </div>
+            <div class="form-field full-width">
+              <label for="address-line-1">Street address</label>
+              <input id="address-line-1" name="line1" autocomplete="address-line1" required>
+            </div>
+            <div class="form-field full-width">
+              <label for="address-line-2">Apartment, suite or landmark (optional)</label>
+              <input id="address-line-2" name="line2" autocomplete="address-line2">
+            </div>
+            <div class="form-field">
+              <label for="address-city">City</label>
+              <input id="address-city" name="city" autocomplete="address-level2" required>
+            </div>
+            <div class="form-field">
+              <label for="address-state">State / Region</label>
+              <input id="address-state" name="state" autocomplete="address-level1" required>
+            </div>
+            <div class="form-field">
+              <label for="address-postal">Postal code (optional)</label>
+              <input id="address-postal" name="postalCode" autocomplete="postal-code">
+            </div>
+            <div class="form-field">
+              <label for="address-country">Country</label>
+              <input id="address-country" name="country" autocomplete="country-name" required>
+            </div>
+            <div class="form-field full-width address-form-actions">
+              <label class="address-default-option">
+                <input type="checkbox" name="isDefault">
+                Make this my default delivery address
+              </label>
+              <button class="primary-action" type="submit">Save address</button>
+              <p class="inline-message" id="address-message" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <p class="inline-message">Demo mode: these details and addresses are saved in this browser only. They are not linked to a secure customer account or synced across devices.</p>
   </main>
   <script src="../js/main.js" defer></script>
 </body>
