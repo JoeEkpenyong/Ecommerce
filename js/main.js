@@ -431,6 +431,13 @@ function initAdminPage(root) {
           { label: "Delete", onClick: () => { if (window.confirm("Permanently remove " + product.name + " from this browser demo?")) { set("shopco-products", get("shopco-products").filter((item) => item.id !== product.id)); draw(); } } }
         ]
       ));
+      if (page === "inventory") {
+        const movementTarget = root.querySelector("#inventory-movement-list");
+        const movements = get("shopco-inventory-movements").slice().reverse();
+        if (movementTarget) renderList(movementTarget, movements, "No stock movements have been recorded yet.", (movement) =>
+          createRecordRow(movement.productName || movement.productId, movement.type + " · " + movement.quantity + " unit(s)", "Stock " + movement.before + " → " + movement.after + " · " + new Date(movement.createdAt).toLocaleString())
+        );
+      }
     };
     draw();
     root.querySelector("#record-search")?.addEventListener("input", draw);
