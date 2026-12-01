@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const catalog = {
     "tape-tee": {
       id: "tape-tee",
+      stock: 24,
       name: "T-shirt with Tape Details",
       price: 120,
       currency: "USD",
@@ -15,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     "skinny-jeans": {
       id: "skinny-jeans",
+      stock: 12,
       name: "Skinny Fit Jeans",
       price: 240,
       oldPrice: 260,
@@ -28,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     "checkered-shirt": {
       id: "checkered-shirt",
+      stock: 18,
       name: "Checkered Shirt",
       price: 180,
       currency: "USD",
@@ -40,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     "striped-tee": {
       id: "striped-tee",
+      stock: 30,
       name: "Sleeve Striped T-shirt",
       price: 130,
       oldPrice: 160,
@@ -52,6 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     "vertical-shirt": {
       id: "vertical-shirt",
+      stock: 9,
       name: "Vertical Striped Shirt",
       price: 212,
       oldPrice: 232,
@@ -65,6 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     "courage-tee": {
       id: "courage-tee",
+      stock: 16,
       name: "Courage Graphic T-shirt",
       price: 145,
       currency: "USD",
@@ -77,6 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     "bermuda-shorts": {
       id: "bermuda-shorts",
+      stock: 21,
       name: "Loose Fit Bermuda Shorts",
       price: 80,
       currency: "USD",
@@ -89,6 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     "faded-jeans": {
       id: "faded-jeans",
+      stock: 7,
       name: "Faded Skinny Jeans",
       price: 210,
       currency: "USD",
@@ -118,7 +126,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const requestedID = new URLSearchParams(window.location.search).get(
     "product",
   );
-  const product = catalog[requestedID] || defaultProduct;
+  const product = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("shopco-products") || "[]");
+      if (Array.isArray(saved)) {
+        const match = saved.find((item) => item.id === requestedID && item.status !== "archived");
+        if (match) return match;
+      }
+    } catch {}
+    return catalog[requestedID] || defaultProduct;
+  })();
   const title = document.querySelector("#product-title");
   const mainImage = document.querySelector("#main-product-image");
   const price = document.querySelector(".current-price");
@@ -143,6 +160,21 @@ document.addEventListener("DOMContentLoaded", () => {
   description.textContent = product.description;
   mainImage.src = product.image;
   mainImage.alt = product.name;
+  const stockStatus = document.querySelector(".product-stock-status");
+  const stock = Math.max(0, Number(product.stock ?? 0));
+  if (stockStatus) {
+    stockStatus.textContent = stock > 0 ? stock + " in stock — ready to add to your cart." : "Currently out of stock.";
+    stockStatus.style.color = stock > 0 ? "#32804b" : "#b42318";
+  }
+  if (quantityInput) {
+    quantityInput.max = String(Math.max(1, stock));
+    quantityInput.disabled = stock <= 0;
+  }
+  const purchaseButton = document.querySelector(".add-to-cart");
+  if (purchaseButton && stock <= 0) {
+    purchaseButton.disabled = true;
+    purchaseButton.textContent = "Out of stock";
+  }
   price.textContent = formatMoney(product.price, product.currency);
 
   if (product.oldPrice) {
@@ -327,7 +359,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const size = sizeMap[selectedSize] || selectedSize;
     const quantity = Math.max(
       1,
-      Math.min(99, Number(quantityInput.value || 1)),
+      Math.min(Math.max(1, stock), Number(quantityInput.value || 1)),
     );
     const item = {
       id: product.id,
@@ -362,7 +394,12 @@ document.addEventListener("DOMContentLoaded", () => {
       (entry) =>
         entry.id === item.id && entry.colour === colour && entry.size === size,
     );
-    if (existing) existing.quantity = Number(existing.quantity || 0) + quantity;
+    const alreadyInCart = Number(existing?.quantity || 0);
+    if (stock <= 0 || alreadyInCart + quantity > stock) {
+      document.querySelector(".add-to-cart").textContent = stock <= 0 ? "Out of stock" : "Only " + Math.max(0, stock - alreadyInCart) + " more available";
+      return;
+    }
+    if (existing) existing.quantity = alreadyInCart + quantity;
     else cart.push(item);
 
     try {
