@@ -1,3 +1,6 @@
+import { apiRequest } from "../config/supabase.js";
+import { recordPaymentConfirmation } from "./orders.js";
+
 export function isPaymentConfigured() {
   return Boolean(window.PAYSTACK_PUBLIC_KEY);
 }
@@ -22,6 +25,39 @@ export async function initializePayment({ email, amount, reference } = {}) {
       handler.openIframe();
     } catch (error) { reject(error); }
   });
+}
+
+
+// Payment verification must happen on the trusted backend. Never verify a charge
+// by trusting the browser callback alone.
+export async function verifyPayment({ reference, orderId } = {}) {
+  if (!reference || !orderId) throw new Error("A payment reference and order ID are required.");
+  const result = await apiRequest("payments/verify", {
+    method: "POST",
+    body: { reference, orderId, provider: "paystack" }
+  });
+  if (result?.verified !== true) {
+    throw new Error(result?.message || "The payment provider has not confirmed this payment.");
+  }
+  return result;
+}
+
+export async function processPayment({ email, amount, orderId, reference } = {}) {
+  if (!orderId) throw new Error("An order ID is required before payment.");
+  const callback = await initializePayment({ email, amount, reference });
+  const verification = await verifyPayment({
+    reference: callback.reference,
+    orderId
+  });
+  const order = await recordPaymentConfirmation(orderId, {
+    verified: true,
+    reference: callback.reference,
+    provider: "paystack",
+    method: "card",
+    status: "Paid",
+    verification
+  });
+  return { callback, verification, order };
 }
 
 
