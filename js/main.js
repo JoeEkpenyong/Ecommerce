@@ -154,20 +154,39 @@ async function initAccountPage(root) {
   }
 
   if (page === "profile") {
-    const profile = readStorage("shopco-profile", {});
+    let profile = readStorage("shopco-profile", {});
     const profileForm = root.querySelector("#account-form");
+    try {
+      if (await loadSupabaseBrowserClient()) {
+        const { getProfile } = await import("./api/auth.js");
+        profile = await getProfile() || profile;
+      }
+    } catch (error) {
+      showPageMessage(error.message || "Your profile could not be loaded from your account.", true);
+    }
 
     ["name", "email", "phone", "city"].forEach((field) => {
       const input = profileForm?.querySelector('[name="' + field + '"]');
       if (input && profile[field]) input.value = profile[field];
     });
 
-    profileForm?.addEventListener("submit", (event) => {
+    profileForm?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-      const currentProfile = readStorage("shopco-profile", {});
-      writeStorage("shopco-profile", { ...currentProfile, ...values, updatedAt: new Date().toISOString() });
-      showPageMessage("Your contact details have been saved in this browser.");
+      try {
+        if (await loadSupabaseBrowserClient()) {
+          const { updateProfile } = await import("./api/auth.js");
+          const updated = await updateProfile({ name: values.name, phone: values.phone, city: values.city });
+          writeStorage("shopco-profile", updated);
+          showPageMessage("Your account profile has been updated.");
+        } else {
+          const currentProfile = readStorage("shopco-profile", {});
+          writeStorage("shopco-profile", { ...currentProfile, ...values, updatedAt: new Date().toISOString() });
+          showPageMessage("Your contact details have been saved in this browser demo.");
+        }
+      } catch (error) {
+        showPageMessage(error.message || "Your profile could not be saved. Please try again.", true);
+      }
     });
 
     const ADDRESS_KEY = "shopco-addresses";
