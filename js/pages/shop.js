@@ -117,7 +117,9 @@ function renderProducts() {
         </a>
         <h3><a href="product.html?product=${encodeURIComponent(product.id)}">${escapeHTML(product.name)}</a></h3>
         <p class="rating"><span aria-label="${product.rating} out of 5 stars">★★★★★</span> <small>${product.rating.toFixed(1)}/5</small></p>
-        <p class="price">${product.price}${product.oldPrice ? ` <del>$${product.oldPrice}</del><span class="sale-tag">Sale</span>` : ""}</p>
+        <p class="price">${product.price}${product.oldPrice ? ` <del>${product.oldPrice}</del><span class="sale-tag">Sale</span>` : ""}</p>
+        <p class="product-availability">In stock</p>
+        <button class="quick-add-button" type="button" data-add-cart="${product.id}">Add to cart</button>
       </article>`;
   }).join("");
 
