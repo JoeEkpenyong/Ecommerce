@@ -22,12 +22,12 @@ export function requireSupabase() {
  * Never place private/server secrets in browser JavaScript.
  */
 export async function apiRequest(endpoint, options = {}) {
-  const baseUrl = String(window.SHOPCO_API_BASE_URL || "").replace(/\\/$/, "");
+  const baseUrl = String(window.SHOPCO_API_BASE_URL || "").replace(/[/]+$/, "");
   if (!baseUrl) {
     throw new Error("The backend API URL is not configured. Set SHOPCO_API_BASE_URL before making server requests.");
   }
 
-  const url = new URL(String(endpoint).replace(/^\\//, ""), baseUrl + "/");
+  const url = new URL(String(endpoint).replace(/^[/]+/, ""), baseUrl + "/");
   const headers = new Headers(options.headers || {});
   headers.set("Accept", "application/json");
 
