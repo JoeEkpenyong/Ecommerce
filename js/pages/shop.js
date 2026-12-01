@@ -106,8 +106,11 @@ function getFilteredProducts() {
     list = list.filter((product) =>
       sizes.some((size) => product.sizes.includes(size)),
     );
-  if (availability.length)
-    list = list.filter((product) => availability.includes("in-stock"));
+  if (availability.length && availability.length < 2) {
+    list = list.filter((product) => availability[0] === "in-stock"
+      ? Number(product.stock || 0) > 0
+      : Number(product.stock || 0) <= 0);
+  }
   if (ratings.length)
     list = list.filter((product) =>
       ratings.some((minimum) => product.rating >= Number(minimum)),
@@ -124,6 +127,19 @@ function getFilteredProducts() {
   if (sort === "price-low") list.sort((a, b) => a.price - b.price);
   if (sort === "price-high") list.sort((a, b) => b.price - a.price);
   if (sort === "rating") list.sort((a, b) => b.rating - a.rating);
+  if (sort === "popular") {
+    const orders = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("shopco-orders") || "[]");
+        return Array.isArray(saved) ? saved : [];
+      } catch { return []; }
+    })();
+    const sales = new Map();
+    orders.forEach((order) => (order.items || []).forEach((item) => {
+      sales.set(item.id, (sales.get(item.id) || 0) + Number(item.quantity || 1));
+    }));
+    list.sort((a, b) => (sales.get(b.id) || 0) - (sales.get(a.id) || 0) || Number(b.rating || 0) - Number(a.rating || 0));
+  }
   return list;
 }
 
@@ -152,8 +168,8 @@ function renderProducts() {
         <h3><a href="product.html?product=${encodeURIComponent(product.id)}">${escapeHTML(product.name)}</a></h3>
         <p class="rating"><span aria-label="${product.rating} out of 5 stars">★★★★★</span> <small>${product.rating.toFixed(1)}/5</small></p>
         <p class="price">$${product.price}${product.oldPrice ? ` <del>$${product.oldPrice}</del><span class="sale-tag">Sale</span>` : ""}</p>
-        <p class="product-availability">In stock</p>
-        <button class="quick-add-button" type="button" data-add-cart="${product.id}">Add to cart</button>
+        <p class="product-availability">${Number(product.stock || 0) > 0 ? Number(product.stock) + " in stock" : "Out of stock"}</p>
+        <button class="quick-add-button" type="button" data-add-cart="${product.id}" ${Number(product.stock || 0) <= 0 ? "disabled" : ""}>${Number(product.stock || 0) > 0 ? "Add to cart" : "Unavailable"}</button>
       </article>`;
     })
     .join("");
@@ -192,6 +208,11 @@ grid.addEventListener("click", (event) => {
 
   const product = products.find((item) => item.id === button.dataset.addCart);
   if (!product) return;
+  if (Number(product.stock || 0) <= 0) {
+    button.textContent = "Out of stock";
+    button.disabled = true;
+    return;
+  }
 
   let cart = [];
   try {
@@ -213,8 +234,13 @@ grid.addEventListener("click", (event) => {
       item.colour === product.colour &&
       item.size === size,
   );
+  const currentQuantity = Number(existing?.quantity || 0);
+  if (currentQuantity >= Number(product.stock || 0)) {
+    button.textContent = "Stock limit reached";
+    return;
+  }
   if (existing)
-    existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
+    existing.quantity = currentQuantity + 1;
   else cart.push({ ...product, currency: "USD", quantity: 1, size });
 
   try {
