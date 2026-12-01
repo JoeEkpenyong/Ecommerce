@@ -1,3 +1,5 @@
+import { setCart } from "../api/cart.js";
+
 const CART_KEY = "shopco-cart";
 const PROMO_KEY = "shopco-promo-code";
 const money = (value, currency = "USD") =>
@@ -36,10 +38,17 @@ function productURL(item) {
     : "product.html";
 }
 
-function saveCart(cart) {
-  localStorage.setItem(CART_KEY, JSON.stringify(cart));
-  window.dispatchEvent(new Event("cart:updated"));
-  renderCart();
+async function saveCart(cart) {
+  try {
+    await setCart(cart);
+    renderCart();
+  } catch (error) {
+    const message = document.querySelector("#promo-message");
+    if (message) {
+      message.classList.add("is-warning");
+      message.textContent = error.message || "Your cart could not be updated. Please try again.";
+    }
+  }
 }
 
 const itemsNode = document.querySelector("#cart-items");
