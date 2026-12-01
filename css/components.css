@@ -126,3 +126,79 @@ textarea:invalid { border-color: #bd3737; }
   .shopco-toast-region { inset: auto 12px 12px; width: auto; }
   .shopco-modal { padding: 18px; }
 }
+
+
+/* Consistent feature states: loading, empty, validation, errors and success. */
+.loading-state,
+.network-state,
+.error-state,
+.success-state,
+.unauthorized-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 1px solid var(--shopco-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--shopco-muted);
+  font-size: 14px;
+}
+.loading-state::before {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 2px solid #dedede;
+  border-top-color: var(--shopco-ink);
+  border-radius: 50%;
+  content: "";
+  animation: shopco-spin .75s linear infinite;
+}
+.error-state,
+.network-state,
+.unauthorized-state {
+  border-color: #f0cecc;
+  background: #fff8f7;
+  color: #9e302b;
+}
+.success-state {
+  border-color: #cce6d4;
+  background: #f5fbf6;
+  color: #236b38;
+}
+.skeleton {
+  min-height: 16px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #f1f1f1 25%, #fafafa 38%, #f1f1f1 62%);
+  background-size: 400% 100%;
+  animation: shopco-skeleton 1.4s ease infinite;
+}
+.skeleton-card {
+  min-height: 230px;
+  border: 1px solid var(--shopco-line);
+  border-radius: var(--shopco-radius);
+  background: #fff;
+  padding: 14px;
+}
+.skeleton-card .skeleton-image { min-height: 150px; margin-bottom: 14px; }
+.skeleton-card .skeleton-line { width: 75%; margin: 9px 0; }
+.skeleton-card .skeleton-line.short { width: 42%; }
+.form-message[role="alert"],
+.auth-message[role="alert"] { color: #a52d28; }
+.form-message.success,
+.auth-message.success { color: #236b38; }
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] { border-color: #bd3737; }
+@keyframes shopco-spin { to { transform: rotate(360deg); } }
+@keyframes shopco-skeleton {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .loading-state::before { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
