@@ -1,4 +1,4 @@
-import { requireSupabase, isSupabaseConfigured } from "../config/supabase.js";
+import { getSupabaseClient, isSupabaseConfigured } from "../config/supabase.js";
 
 const SESSION_KEY = "shopco-session";
 const PROFILE_KEY = "shopco-profile";
@@ -15,7 +15,8 @@ function normalizeError(error, fallback) {
 export async function getSession() {
   if (!isSupabaseConfigured) return null;
   try {
-    const { data, error } = await requireSupabase().auth.getSession();
+    const client = await getSupabaseClient();
+    const { data, error } = await client.auth.getSession();
     if (error) throw error;
     return data.session || null;
   } catch (error) {
@@ -43,7 +44,8 @@ export async function getProfile() {
 export async function signIn({ email, password } = {}) {
   if (!email || !password) throw new Error("Enter your email address and password.");
   try {
-    const { data, error } = await requireSupabase().auth.signInWithPassword({
+    const client = await getSupabaseClient();
+    const { data, error } = await client.auth.signInWithPassword({
       email: String(email).trim().toLowerCase(),
       password
     });
@@ -67,7 +69,8 @@ export async function signUp({ email, password, name = "", phone = "" } = {}) {
   if (!email || !password) throw new Error("Enter an email address and password.");
   if (String(password).length < 8) throw new Error("Your password must contain at least 8 characters.");
   try {
-    const { data, error } = await requireSupabase().auth.signUp({
+    const client = await getSupabaseClient();
+    const { data, error } = await client.auth.signUp({
       email: String(email).trim().toLowerCase(),
       password,
       options: { data: { full_name: String(name).trim(), phone: String(phone).trim() } }
@@ -86,7 +89,8 @@ export async function signOut() {
     return true;
   }
   try {
-    const { error } = await requireSupabase().auth.signOut();
+    const client = await getSupabaseClient();
+    const { error } = await client.auth.signOut();
     if (error) throw error;
     localStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(PROFILE_KEY);
@@ -105,7 +109,8 @@ export async function updateProfile(changes = {}) {
     if (allowed[key] === undefined) delete allowed[key];
   });
   try {
-    const { data, error } = await requireSupabase().auth.updateUser({ data: allowed });
+    const client = await getSupabaseClient();
+    const { data, error } = await client.auth.updateUser({ data: allowed });
     if (error) throw error;
     const profile = {
       id: data.user.id,
