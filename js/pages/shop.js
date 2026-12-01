@@ -143,14 +143,14 @@ function getFilteredProducts() {
     );
 
   if (search) {
-    const recent = (() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem("shopco-recent-searches") || "[]");
-        return Array.isArray(saved) ? saved : [];
-      } catch { return []; }
-    })();
-    const next = [search, ...recent.filter((item) => item !== search)].slice(0, 8);
-    localStorage.setItem("shopco-recent-searches", JSON.stringify(next));
+    try {
+      const saved = JSON.parse(localStorage.getItem("shopco-recent-searches") || "[]");
+      const recent = Array.isArray(saved) ? saved : [];
+      const next = [search, ...recent.filter((item) => item !== search)].slice(0, 8);
+      localStorage.setItem("shopco-recent-searches", JSON.stringify(next));
+    } catch {
+      // Search still works when browser storage is unavailable.
+    }
   }
 
   const sort = sortSelect.value;
@@ -191,16 +191,16 @@ function renderProducts() {
       const isSaved = savedIDs.has(product.id);
       return `
       <article class="store-product-card">
-        <button class="wishlist-toggle" type="button" data-wishlist-id="${product.id}"
+        <button class="wishlist-toggle" type="button" data-wishlist-id="${escapeHTML(product.id)}"
           aria-label="${isSaved ? "Remove from" : "Add to"} wishlist" aria-pressed="${isSaved}">${isSaved ? "♥" : "♡"}</button>
         <a class="store-product-image" href="product.html?product=${encodeURIComponent(product.id)}">
-          <img src="${product.image}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async">
+          <img src="${escapeHTML(product.image || "images/image%201.png")}" alt="${escapeHTML(product.name)}" loading="lazy" decoding="async">
         </a>
         <h3><a href="product.html?product=${encodeURIComponent(product.id)}">${escapeHTML(product.name)}</a></h3>
-        <p class="rating"><span aria-label="${product.rating} out of 5 stars">★★★★★</span> <small>${product.rating.toFixed(1)}/5</small></p>
+        <p class="rating"><span aria-label="${Number(product.rating || 0)} out of 5 stars">★★★★★</span> <small>${Number(product.rating || 0).toFixed(1)}/5</small></p>
         <p class="price">$${product.price}${product.oldPrice ? ` <del>$${product.oldPrice}</del><span class="sale-tag">Sale</span>` : ""}</p>
         <p class="product-availability">${Number(product.stock || 0) > 0 ? Number(product.stock) + " in stock" : "Out of stock"}</p>
-        <button class="quick-add-button" type="button" data-add-cart="${product.id}" ${Number(product.stock || 0) <= 0 ? "disabled" : ""}>${Number(product.stock || 0) > 0 ? "Add to cart" : "Unavailable"}</button>
+        <button class="quick-add-button" type="button" data-add-cart="${escapeHTML(product.id)}" ${Number(product.stock || 0) <= 0 ? "disabled" : ""}>${Number(product.stock || 0) > 0 ? "Add to cart" : "Unavailable"}</button>
       </article>`;
     })
     .join("");
@@ -354,6 +354,9 @@ document.querySelector(".announcement-close")?.addEventListener("click", () => {
   document.querySelector(".announcement-bar")?.remove();
 });
 
+grid.innerHTML = '<p class="loading-state" role="status">Loading products…</p>';
+count.setAttribute("aria-live", "polite");
+
 getProducts()
   .then((records) => {
     products = records.map((product) => ({
@@ -366,6 +369,11 @@ getProducts()
   })
   .catch((error) => {
     console.error("Unable to load the product catalogue:", error);
-    empty.hidden = false;
-    empty.textContent = "We couldn't load products. Please refresh and try again.";
+    grid.replaceChildren();
+    const state = document.createElement("p");
+    state.className = "error-state";
+    state.setAttribute("role", "alert");
+    state.textContent = "We couldn't load products. " + (error.message || "Check your connection and try again.");
+    grid.append(state);
+    empty.hidden = true;
   });
