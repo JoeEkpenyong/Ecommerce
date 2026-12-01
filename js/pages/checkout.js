@@ -1,8 +1,10 @@
-import { createOrder } from "../api/orders.js";
+import { createOrder, getOrderById } from "../api/orders.js";
+import { isPaymentReady, processPayment } from "../api/payments.js";
 
 const CART_KEY = "shopco-cart";
 const PROMO_KEY = "shopco-promo-code";
 const GUEST_DRAFT_KEY = "shopco-guest-checkout-draft";
+const PENDING_ORDER_KEY = "shopco-pending-checkout-order";
 
 function readCart() {
   try {
@@ -346,45 +348,68 @@ form.addEventListener("submit", async (event) => {
     if (freeThreshold > 0 && subtotal >= freeThreshold) deliveryFee = 0;
     const total = Math.max(0, subtotal - discount) + deliveryFee;
 
-    const order = await createOrder({
-      items: cart,
-      customer,
-      shipping: {
-        method: delivery,
-        cost: deliveryFee,
-        address: {
-          recipient: [customer.firstName, customer.lastName].filter(Boolean).join(" "),
-          phone: customer.phone,
-          line1: customer.address,
-          city: customer.city,
-          state: customer.state,
-          postalCode: customer.postcode,
-          country: customer.country
-        },
-        instructions: customer.instructions
-      },
-      paymentMethod,
-      couponCode: promoCode || null,
-      subtotal,
-      discount,
-      currency,
-      total
-    });
+    let order = null;
+    const pendingOrderId = sessionStorage.getItem(PENDING_ORDER_KEY);
+    if (pendingOrderId) order = await getOrderById(pendingOrderId);
 
-    if (appliedCoupon) {
+    if (!order) {
+      order = await createOrder({
+        items: cart,
+        customer,
+        shipping: {
+          method: delivery,
+          cost: deliveryFee,
+          address: {
+            recipient: [customer.firstName, customer.lastName].filter(Boolean).join(" "),
+            phone: customer.phone,
+            line1: customer.address,
+            city: customer.city,
+            state: customer.state,
+            postalCode: customer.postcode,
+            country: customer.country
+          },
+          instructions: customer.instructions
+        },
+        paymentMethod,
+        couponCode: promoCode || null,
+        subtotal,
+        discount,
+        currency,
+        total
+      });
+      sessionStorage.setItem(PENDING_ORDER_KEY, order.id);
+    }
+
+    let paymentCompleted = false;
+    if (paymentMethod === "card" && isPaymentReady()) {
+      await processPayment({
+        email: customer.email,
+        amount: total,
+        orderId: order.id
+      });
+      paymentCompleted = true;
+    }
+
+    const couponCountedKey = "shopco-coupon-counted-" + order.id;
+    if (appliedCoupon && !sessionStorage.getItem(couponCountedKey)) {
       const savedCoupons = JSON.parse(localStorage.getItem("shopco-coupons") || "[]");
       localStorage.setItem("shopco-coupons", JSON.stringify(savedCoupons.map((coupon) =>
         coupon.id === appliedCoupon.id ? { ...coupon, usageCount: Number(coupon.usageCount || 0) + 1 } : coupon
       )));
+      sessionStorage.setItem(couponCountedKey, "true");
     }
+
     localStorage.removeItem(CART_KEY);
     sessionStorage.removeItem(GUEST_DRAFT_KEY);
     sessionStorage.removeItem(PROMO_KEY);
+    sessionStorage.removeItem(PENDING_ORDER_KEY);
     error.style.color = "#236b38";
-    error.textContent = "Order " + order.orderNumber + " has been created. Payment is still pending; no money has been collected. View your order in My Orders.";
+    error.textContent = paymentCompleted
+      ? "Payment verified successfully. Order " + order.orderNumber + " is confirmed. View your order in My Orders."
+      : "Order " + order.orderNumber + " has been created. Payment is still pending; no money has been collected. View your order in My Orders.";
     itemsNode.innerHTML = '<p class="checkout-empty-message">Your order has been recorded. <a href="account/orders.html">View My Orders</a>.</p>';
     updateTotals();
-    if (submitButton) submitButton.textContent = "Order created";
+    if (submitButton) submitButton.textContent = paymentCompleted ? "Payment successful" : "Order created";
   } catch (submissionError) {
     error.textContent = submissionError.message || "We could not create your order. Please try again.";
     if (submitButton) {
