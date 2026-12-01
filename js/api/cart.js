@@ -36,3 +36,17 @@ export async function clearCart() { return writeCart([]); }
 export async function getCartTotal() {
   return readCart().reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0);
 }
+
+
+export async function setCart(items) {
+  if (!Array.isArray(items)) throw new Error("Cart items must be provided as a list.");
+  for (const item of items) {
+    if (!item?.id || !item.name || !Number.isFinite(Number(item.price)) || Number(item.price) < 0) {
+      throw new Error("A cart item has invalid product or price details.");
+    }
+    if (!Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1) {
+      throw new Error("Cart quantities must be whole numbers greater than zero.");
+    }
+  }
+  return writeCart(items);
+}
