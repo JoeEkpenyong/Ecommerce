@@ -592,7 +592,13 @@ document.addEventListener("DOMContentLoaded", () => {
     getProductById(requestedID)
       .then((record) => {
         if (!record) return;
-        product = { ...product, ...record };
+        product = {
+          ...product,
+          ...record,
+          sizes: Array.isArray(record.sizes) ? record.sizes : product.sizes || ["S", "M", "L", "XL"],
+          colour: record.colour || product.colour || "black",
+          rating: Number(record.rating ?? product.rating ?? 0)
+        };
         title.textContent = product.name;
         document.title = product.name + " | SHOP.CO";
         description.textContent = product.description || "";
