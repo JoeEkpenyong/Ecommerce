@@ -27,6 +27,7 @@ function productURL(item) {
 
 function saveCart(cart) {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  window.dispatchEvent(new Event("cart:updated"));
   renderCart();
 }
 
