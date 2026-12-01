@@ -1,12 +1,95 @@
 const products = [
-  { id: "tape-tee", name: "T-shirt with Tape Details", category: "t-shirts", price: 120, image: "images/image%207.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L", "XL"], sale: false },
-  { id: "skinny-jeans", name: "Skinny Fit Jeans", category: "jeans", price: 240, oldPrice: 260, image: "images/image%208.png", rating: 3.5, colour: "blue", sizes: ["S", "M", "L", "XL"], sale: true },
-  { id: "checkered-shirt", name: "Checkered Shirt", category: "shirts", price: 180, image: "images/image%209.png", rating: 4.5, colour: "red", sizes: ["S", "M", "L", "XL"], sale: false },
-  { id: "striped-tee", name: "Sleeve Striped T-shirt", category: "t-shirts", price: 130, oldPrice: 160, image: "images/image%2010%202.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L"], sale: true },
-  { id: "vertical-shirt", name: "Vertical Striped Shirt", category: "shirts", price: 212, oldPrice: 232, image: "images/image%207%203.png", rating: 5, colour: "green", sizes: ["M", "L", "XL"], sale: true },
-  { id: "courage-tee", name: "Courage Graphic T-shirt", category: "t-shirts", price: 145, image: "images/image%208%205.png", rating: 4, colour: "orange", sizes: ["S", "M", "L", "XL"], sale: false },
-  { id: "bermuda-shorts", name: "Loose Fit Bermuda Shorts", category: "shorts", price: 80, image: "images/image%209%205.png", rating: 3, colour: "blue", sizes: ["S", "M", "L", "XL"], sale: false },
-  { id: "faded-jeans", name: "Faded Skinny Jeans", category: "jeans", price: 210, image: "images/image%2010-1.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L"], sale: false }
+  {
+    id: "tape-tee",
+    name: "T-shirt with Tape Details",
+    category: "t-shirts",
+    price: 120,
+    image: "images/image%207.png",
+    rating: 4.5,
+    colour: "black",
+    sizes: ["S", "M", "L", "XL"],
+    sale: false,
+  },
+  {
+    id: "skinny-jeans",
+    name: "Skinny Fit Jeans",
+    category: "jeans",
+    price: 240,
+    oldPrice: 260,
+    image: "images/image%208.png",
+    rating: 3.5,
+    colour: "blue",
+    sizes: ["S", "M", "L", "XL"],
+    sale: true,
+  },
+  {
+    id: "checkered-shirt",
+    name: "Checkered Shirt",
+    category: "shirts",
+    price: 180,
+    image: "images/image%209.png",
+    rating: 4.5,
+    colour: "red",
+    sizes: ["S", "M", "L", "XL"],
+    sale: false,
+  },
+  {
+    id: "striped-tee",
+    name: "Sleeve Striped T-shirt",
+    category: "t-shirts",
+    price: 130,
+    oldPrice: 160,
+    image: "images/image%2010%202.png",
+    rating: 4.5,
+    colour: "black",
+    sizes: ["S", "M", "L"],
+    sale: true,
+  },
+  {
+    id: "vertical-shirt",
+    name: "Vertical Striped Shirt",
+    category: "shirts",
+    price: 212,
+    oldPrice: 232,
+    image: "images/image%207%203.png",
+    rating: 5,
+    colour: "green",
+    sizes: ["M", "L", "XL"],
+    sale: true,
+  },
+  {
+    id: "courage-tee",
+    name: "Courage Graphic T-shirt",
+    category: "t-shirts",
+    price: 145,
+    image: "images/image%208%205.png",
+    rating: 4,
+    colour: "orange",
+    sizes: ["S", "M", "L", "XL"],
+    sale: false,
+  },
+  {
+    id: "bermuda-shorts",
+    name: "Loose Fit Bermuda Shorts",
+    category: "shorts",
+    price: 80,
+    image: "images/image%209%205.png",
+    rating: 3,
+    colour: "blue",
+    sizes: ["S", "M", "L", "XL"],
+    sale: false,
+  },
+  {
+    id: "faded-jeans",
+    name: "Faded Skinny Jeans",
+    category: "jeans",
+    price: 210,
+    image: "images/image%2010-1.png",
+    rating: 4.5,
+    colour: "black",
+    sizes: ["S", "M", "L"],
+    sale: false,
+  },
 ];
 
 const grid = document.querySelector("#store-product-grid");
@@ -29,10 +112,11 @@ const categoryNames = {
   "t-shirts": "T-shirts",
   shirts: "Shirts",
   jeans: "Jeans",
-  shorts: "Shorts"
+  shorts: "Shorts",
 };
 
-if (categoryNames[categoryParam]) heading.textContent = categoryNames[categoryParam];
+if (categoryNames[categoryParam])
+  heading.textContent = categoryNames[categoryParam];
 else if (params.get("filter") === "sale") heading.textContent = "On Sale";
 else if (requestedSort === "newest") heading.textContent = "New Arrivals";
 else if (requestedSort === "popular") heading.textContent = "Top Selling";
@@ -54,13 +138,23 @@ function readWishlist() {
 }
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[character]);
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
 }
 
 function selectedValues(name) {
-  return [...document.querySelectorAll('input[name="' + name + '"]:checked')].map((input) => input.value);
+  return [
+    ...document.querySelectorAll('input[name="' + name + '"]:checked'),
+  ].map((input) => input.value);
 }
 
 function getFilteredProducts() {
@@ -73,25 +167,47 @@ function getFilteredProducts() {
   const search = (params.get("q") || "").trim().toLowerCase();
 
   if (categoryParam === "casual") {
-    list = list.filter((product) => ["t-shirts", "shorts"].includes(product.category));
+    list = list.filter((product) =>
+      ["t-shirts", "shorts"].includes(product.category),
+    );
   } else if (categoryParam === "formal") {
-    list = list.filter((product) => ["shirts", "jeans"].includes(product.category));
+    list = list.filter((product) =>
+      ["shirts", "jeans"].includes(product.category),
+    );
   } else if (categoryParam === "party") {
-    list = list.filter((product) => ["shirts", "jeans"].includes(product.category));
+    list = list.filter((product) =>
+      ["shirts", "jeans"].includes(product.category),
+    );
   } else if (categoryParam === "gym") {
-    list = list.filter((product) => ["t-shirts", "shorts"].includes(product.category));
+    list = list.filter((product) =>
+      ["t-shirts", "shorts"].includes(product.category),
+    );
   } else if (categoryParam) {
     list = list.filter((product) => product.category === categoryParam);
   }
 
-  if (params.get("filter") === "sale") list = list.filter((product) => product.sale);
-  if (categories.length) list = list.filter((product) => categories.includes(product.category));
-  if (colours.length) list = list.filter((product) => colours.includes(product.colour));
-  if (sizes.length) list = list.filter((product) => sizes.some((size) => product.sizes.includes(size)));
-  if (availability.length) list = list.filter((product) => availability.includes("in-stock"));
-  if (ratings.length) list = list.filter((product) => ratings.some((minimum) => product.rating >= Number(minimum)));
-  if (range) list = list.filter((product) => product.price <= Number(range.value));
-  if (search) list = list.filter((product) => product.name.toLowerCase().includes(search));
+  if (params.get("filter") === "sale")
+    list = list.filter((product) => product.sale);
+  if (categories.length)
+    list = list.filter((product) => categories.includes(product.category));
+  if (colours.length)
+    list = list.filter((product) => colours.includes(product.colour));
+  if (sizes.length)
+    list = list.filter((product) =>
+      sizes.some((size) => product.sizes.includes(size)),
+    );
+  if (availability.length)
+    list = list.filter((product) => availability.includes("in-stock"));
+  if (ratings.length)
+    list = list.filter((product) =>
+      ratings.some((minimum) => product.rating >= Number(minimum)),
+    );
+  if (range)
+    list = list.filter((product) => product.price <= Number(range.value));
+  if (search)
+    list = list.filter((product) =>
+      product.name.toLowerCase().includes(search),
+    );
 
   const sort = sortSelect.value;
   if (sort === "newest") list.reverse();
@@ -107,10 +223,16 @@ function renderProducts() {
   const savedIDs = new Set(readWishlist().map((item) => item.id));
   const filtered = getFilteredProducts();
 
-  count.textContent = "Showing " + filtered.length + " " + (filtered.length === 1 ? "product" : "products");
-  grid.innerHTML = filtered.slice(0, visibleProducts).map((product) => {
-    const isSaved = savedIDs.has(product.id);
-    return `
+  count.textContent =
+    "Showing " +
+    filtered.length +
+    " " +
+    (filtered.length === 1 ? "product" : "products");
+  grid.innerHTML = filtered
+    .slice(0, visibleProducts)
+    .map((product) => {
+      const isSaved = savedIDs.has(product.id);
+      return `
       <article class="store-product-card">
         <button class="wishlist-toggle" type="button" data-wishlist-id="${product.id}"
           aria-label="${isSaved ? "Remove from" : "Add to"} wishlist" aria-pressed="${isSaved}">${isSaved ? "♥" : "♡"}</button>
@@ -123,7 +245,8 @@ function renderProducts() {
         <p class="product-availability">In stock</p>
         <button class="quick-add-button" type="button" data-add-cart="${product.id}">Add to cart</button>
       </article>`;
-  }).join("");
+    })
+    .join("");
 
   empty.hidden = filtered.length > 0;
   loadButton.hidden = filtered.length <= visibleProducts;
@@ -133,7 +256,9 @@ grid.addEventListener("click", (event) => {
   const button = event.target.closest("[data-wishlist-id]");
   if (!button) return;
 
-  const product = products.find((item) => item.id === button.dataset.wishlistId);
+  const product = products.find(
+    (item) => item.id === button.dataset.wishlistId,
+  );
   if (!product) return;
 
   const saved = readWishlist();
@@ -172,8 +297,14 @@ grid.addEventListener("click", (event) => {
   }
 
   const size = product.sizes.includes("M") ? "M" : product.sizes[0];
-  const existing = cart.find((item) => item.id === product.id && item.colour === product.colour && item.size === size);
-  if (existing) existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
+  const existing = cart.find(
+    (item) =>
+      item.id === product.id &&
+      item.colour === product.colour &&
+      item.size === size,
+  );
+  if (existing)
+    existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
   else cart.push({ ...product, currency: "USD", quantity: 1, size });
 
   try {
@@ -205,9 +336,11 @@ range.addEventListener("input", () => {
 });
 
 document.querySelector("#clear-filters").addEventListener("click", () => {
-  document.querySelectorAll('.filter-sidebar input[type="checkbox"]').forEach((input) => {
-    input.checked = false;
-  });
+  document
+    .querySelectorAll('.filter-sidebar input[type="checkbox"]')
+    .forEach((input) => {
+      input.checked = false;
+    });
   range.value = range.max;
   priceValue.textContent = "$" + range.max;
   visibleProducts = 6;
@@ -221,7 +354,9 @@ loadButton.addEventListener("click", () => {
 
 const filterToggle = document.querySelector("#toggle-filters");
 filterToggle?.addEventListener("click", () => {
-  const expanded = document.querySelector(".filter-sidebar").classList.toggle("filters-expanded");
+  const expanded = document
+    .querySelector(".filter-sidebar")
+    .classList.toggle("filters-expanded");
   filterToggle.setAttribute("aria-expanded", String(expanded));
   filterToggle.textContent = expanded ? "Hide filters" : "Show filters";
 });
@@ -231,7 +366,9 @@ newsletterForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!newsletterForm.reportValidity()) return;
   const message = newsletterForm.querySelector(".newsletter-message");
-  if (message) message.textContent = "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
+  if (message)
+    message.textContent =
+      "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
   newsletterForm.reset();
 });
 

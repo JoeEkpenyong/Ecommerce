@@ -24,9 +24,17 @@ function writeStorage(key, value) {
 }
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[character]);
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
 }
 
 function getProductURL(item) {
@@ -38,18 +46,23 @@ function getProductURL(item) {
 
 function renderWishlist() {
   const items = readStorage(WISHLIST_KEY);
-  count.textContent = items.length + " saved " + (items.length === 1 ? "product" : "products");
+  count.textContent =
+    items.length + " saved " + (items.length === 1 ? "product" : "products");
   empty.hidden = items.length > 0;
-  grid.innerHTML = items.map((item) => {
-    const image = typeof item.image === "string" && item.image.startsWith("images/")
-      ? item.image
-      : "images/image%201.png";
-    const currency = item.currency === "NGN" ? "NGN" : "USD";
-    const amount = new Intl.NumberFormat("en-US", {
-      style: "currency", currency, maximumFractionDigits: 0
-    }).format(Number(item.price || 0));
+  grid.innerHTML = items
+    .map((item) => {
+      const image =
+        typeof item.image === "string" && item.image.startsWith("images/")
+          ? item.image
+          : "images/image%201.png";
+      const currency = item.currency === "NGN" ? "NGN" : "USD";
+      const amount = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency,
+        maximumFractionDigits: 0,
+      }).format(Number(item.price || 0));
 
-    return `
+      return `
       <article class="wishlist-card">
         <a class="wishlist-card-image" href="${getProductURL(item)}">
           <img src="${escapeHTML(image)}" alt="${escapeHTML(item.name || "SHOP.CO product")}" loading="lazy" decoding="async">
@@ -61,13 +74,16 @@ function renderWishlist() {
           <button class="wishlist-remove" type="button" data-remove="${escapeHTML(item.id)}">Remove</button>
         </div>
       </article>`;
-  }).join("");
+    })
+    .join("");
 }
 
 grid.addEventListener("click", (event) => {
   const removeButton = event.target.closest("[data-remove]");
   if (removeButton) {
-    const next = readStorage(WISHLIST_KEY).filter((item) => String(item.id) !== removeButton.dataset.remove);
+    const next = readStorage(WISHLIST_KEY).filter(
+      (item) => String(item.id) !== removeButton.dataset.remove,
+    );
     if (writeStorage(WISHLIST_KEY, next)) renderWishlist();
     return;
   }
@@ -75,22 +91,37 @@ grid.addEventListener("click", (event) => {
   const addButton = event.target.closest("[data-add]");
   if (!addButton) return;
 
-  const product = readStorage(WISHLIST_KEY).find((item) => String(item.id) === addButton.dataset.add);
+  const product = readStorage(WISHLIST_KEY).find(
+    (item) => String(item.id) === addButton.dataset.add,
+  );
   if (!product) return;
 
   const cart = readStorage(CART_KEY);
-  const size = Array.isArray(product.sizes) && product.sizes.includes("M")
-    ? "M"
-    : (Array.isArray(product.sizes) ? product.sizes[0] : "M");
+  const size =
+    Array.isArray(product.sizes) && product.sizes.includes("M")
+      ? "M"
+      : Array.isArray(product.sizes)
+        ? product.sizes[0]
+        : "M";
   const colour = product.colour || "default";
-  if (cart.some((item) => (item.currency || product.currency || "USD") !== (product.currency || "USD"))) {
+  if (
+    cart.some(
+      (item) =>
+        (item.currency || product.currency || "USD") !==
+        (product.currency || "USD"),
+    )
+  ) {
     addButton.textContent = "Cart uses another currency";
     return;
   }
 
-  const existing = cart.find((item) => item.id === product.id && item.colour === colour && item.size === size);
+  const existing = cart.find(
+    (item) =>
+      item.id === product.id && item.colour === colour && item.size === size,
+  );
 
-  if (existing) existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
+  if (existing)
+    existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
   else cart.push({ ...product, quantity: 1, size, colour });
 
   if (writeStorage(CART_KEY, cart)) {

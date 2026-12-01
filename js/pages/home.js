@@ -18,7 +18,8 @@ newsletterForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!newsletterForm.reportValidity()) return;
   if (newsletterMessage) {
-    newsletterMessage.textContent = "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
+    newsletterMessage.textContent =
+      "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
   }
   newsletterForm.reset();
 });

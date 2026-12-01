@@ -1,8 +1,11 @@
 const CART_KEY = "shopco-cart";
 const PROMO_KEY = "shopco-promo-code";
-const money = (value, currency = "USD") => new Intl.NumberFormat("en-US", {
-  style: "currency", currency, maximumFractionDigits: 0
-}).format(Number(value || 0));
+const money = (value, currency = "USD") =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0));
 
 function readCart() {
   try {
@@ -14,9 +17,17 @@ function readCart() {
 }
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[character]);
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
 }
 
 function productURL(item) {
@@ -37,7 +48,8 @@ function renderCart() {
   const cart = readCart();
   const isEmpty = cart.length === 0;
   const currency = cart[0]?.currency || "USD";
-  const mixedCurrencies = new Set(cart.map((item) => item.currency || currency)).size > 1;
+  const mixedCurrencies =
+    new Set(cart.map((item) => item.currency || currency)).size > 1;
   const productImages = {
     "tape-tee": "images/image%207.png",
     "skinny-jeans": "images/image%208.png",
@@ -46,19 +58,21 @@ function renderCart() {
     "vertical-shirt": "images/image%207%203.png",
     "courage-tee": "images/image%208%205.png",
     "bermuda-shorts": "images/image%209%205.png",
-    "faded-jeans": "images/image%2010-1.png"
+    "faded-jeans": "images/image%2010-1.png",
   };
 
   document.querySelector("#cart-empty").hidden = !isEmpty;
   itemsNode.hidden = isEmpty;
-  itemsNode.innerHTML = cart.map((item, index) => {
-    const image = typeof item.image === "string" && item.image.startsWith("images/")
-      ? item.image
-      : (productImages[item.id] || "images/image%201.png");
-    const quantity = Math.max(1, Number(item.quantity || 1));
-    const name = item.name || "SHOP.CO Product";
+  itemsNode.innerHTML = cart
+    .map((item, index) => {
+      const image =
+        typeof item.image === "string" && item.image.startsWith("images/")
+          ? item.image
+          : productImages[item.id] || "images/image%201.png";
+      const quantity = Math.max(1, Number(item.quantity || 1));
+      const name = item.name || "SHOP.CO Product";
 
-    return `
+      return `
       <article class="cart-item" data-index="${index}">
         <a class="cart-item-image" href="${productURL(item)}">
           <img src="${escapeHTML(image)}" alt="${escapeHTML(name)}" loading="lazy" decoding="async">
@@ -78,13 +92,18 @@ function renderCart() {
           </div>
         </div>
       </article>`;
-  }).join("");
+    })
+    .join("");
 
-  const subtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Math.max(1, Number(item.quantity || 1)), 0);
+  const subtotal = cart.reduce(
+    (sum, item) =>
+      sum + Number(item.price || 0) * Math.max(1, Number(item.quantity || 1)),
+    0,
+  );
   const promoCode = sessionStorage.getItem(PROMO_KEY) || "";
   const discountRate = promoCode === "SHOP20" ? 0.2 : 0;
   const discount = subtotal * discountRate;
-  const delivery = isEmpty ? 0 : (currency === "NGN" ? 5000 : 10);
+  const delivery = isEmpty ? 0 : currency === "NGN" ? 5000 : 10;
 
   if (discountRate) {
     sessionStorage.setItem("shopco-discount", String(discount));
@@ -92,18 +111,33 @@ function renderCart() {
     sessionStorage.removeItem("shopco-discount");
   }
 
-  document.querySelector("#cart-subtotal").textContent = money(subtotal, currency);
-  document.querySelector("#cart-discount").textContent = "-" + money(discount, currency);
-  document.querySelector("#delivery-fee").textContent = money(delivery, currency);
-  document.querySelector("#cart-total").textContent = money(subtotal - discount + delivery, currency);
-  document.querySelector("#checkout-button").disabled = isEmpty || mixedCurrencies;
+  document.querySelector("#cart-subtotal").textContent = money(
+    subtotal,
+    currency,
+  );
+  document.querySelector("#cart-discount").textContent =
+    "-" + money(discount, currency);
+  document.querySelector("#delivery-fee").textContent = money(
+    delivery,
+    currency,
+  );
+  document.querySelector("#cart-total").textContent = money(
+    subtotal - discount + delivery,
+    currency,
+  );
+  document.querySelector("#checkout-button").disabled =
+    isEmpty || mixedCurrencies;
 
   const promoMessage = document.querySelector("#promo-message");
   if (promoMessage) {
     promoMessage.classList.toggle("is-warning", mixedCurrencies);
-    if (mixedCurrencies) promoMessage.textContent = "Your cart contains different currencies. Remove items until only one currency remains before checkout.";
-    else if (promoCode === "SHOP20") promoMessage.textContent = "SHOP20 is applied — you save 20%.";
-    else if (promoMessage.textContent.includes("different currencies")) promoMessage.textContent = "";
+    if (mixedCurrencies)
+      promoMessage.textContent =
+        "Your cart contains different currencies. Remove items until only one currency remains before checkout.";
+    else if (promoCode === "SHOP20")
+      promoMessage.textContent = "SHOP20 is applied — you save 20%.";
+    else if (promoMessage.textContent.includes("different currencies"))
+      promoMessage.textContent = "";
   }
 }
 
@@ -122,7 +156,10 @@ itemsNode.addEventListener("click", (event) => {
 
   const change = event.target.closest("[data-change]");
   if (change) {
-    cart[index].quantity = Math.max(1, Number(cart[index].quantity || 1) + Number(change.dataset.change));
+    cart[index].quantity = Math.max(
+      1,
+      Number(cart[index].quantity || 1) + Number(change.dataset.change),
+    );
     saveCart(cart);
   }
 });

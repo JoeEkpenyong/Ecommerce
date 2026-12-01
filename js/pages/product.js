@@ -1,14 +1,104 @@
 /* Product detail page: product selection, gallery, wishlist, cart and reviews. */
 document.addEventListener("DOMContentLoaded", () => {
   const catalog = {
-    "tape-tee": { id: "tape-tee", name: "T-shirt with Tape Details", price: 120, currency: "USD", image: "images/image%207.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L", "XL"], description: "A versatile everyday T-shirt with clean tape detailing and a comfortable fit." },
-    "skinny-jeans": { id: "skinny-jeans", name: "Skinny Fit Jeans", price: 240, oldPrice: 260, currency: "USD", image: "images/image%208.png", rating: 3.5, colour: "blue", sizes: ["S", "M", "L", "XL"], description: "A modern pair of skinny-fit jeans designed for easy styling and everyday wear." },
-    "checkered-shirt": { id: "checkered-shirt", name: "Checkered Shirt", price: 180, currency: "USD", image: "images/image%209.png", rating: 4.5, colour: "red", sizes: ["S", "M", "L", "XL"], description: "A classic checkered shirt that adds a confident touch to casual outfits." },
-    "striped-tee": { id: "striped-tee", name: "Sleeve Striped T-shirt", price: 130, oldPrice: 160, currency: "USD", image: "images/image%2010%202.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L"], description: "A striped T-shirt made for comfortable everyday outfits." },
-    "vertical-shirt": { id: "vertical-shirt", name: "Vertical Striped Shirt", price: 212, oldPrice: 232, currency: "USD", image: "images/image%207%203.png", rating: 5, colour: "green", sizes: ["M", "L", "XL"], description: "A smart vertical-striped shirt with a relaxed, easy-to-style look." },
-    "courage-tee": { id: "courage-tee", name: "Courage Graphic T-shirt", price: 145, currency: "USD", image: "images/image%208%205.png", rating: 4, colour: "orange", sizes: ["S", "M", "L", "XL"], description: "A graphic T-shirt that brings a bold detail to your everyday wardrobe." },
-    "bermuda-shorts": { id: "bermuda-shorts", name: "Loose Fit Bermuda Shorts", price: 80, currency: "USD", image: "images/image%209%205.png", rating: 3, colour: "blue", sizes: ["S", "M", "L", "XL"], description: "Comfortable loose-fit Bermuda shorts for relaxed everyday wear." },
-    "faded-jeans": { id: "faded-jeans", name: "Faded Skinny Jeans", price: 210, currency: "USD", image: "images/image%2010-1.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L"], description: "Faded skinny jeans with a versatile finish for casual outfits." }
+    "tape-tee": {
+      id: "tape-tee",
+      name: "T-shirt with Tape Details",
+      price: 120,
+      currency: "USD",
+      image: "images/image%207.png",
+      rating: 4.5,
+      colour: "black",
+      sizes: ["S", "M", "L", "XL"],
+      description:
+        "A versatile everyday T-shirt with clean tape detailing and a comfortable fit.",
+    },
+    "skinny-jeans": {
+      id: "skinny-jeans",
+      name: "Skinny Fit Jeans",
+      price: 240,
+      oldPrice: 260,
+      currency: "USD",
+      image: "images/image%208.png",
+      rating: 3.5,
+      colour: "blue",
+      sizes: ["S", "M", "L", "XL"],
+      description:
+        "A modern pair of skinny-fit jeans designed for easy styling and everyday wear.",
+    },
+    "checkered-shirt": {
+      id: "checkered-shirt",
+      name: "Checkered Shirt",
+      price: 180,
+      currency: "USD",
+      image: "images/image%209.png",
+      rating: 4.5,
+      colour: "red",
+      sizes: ["S", "M", "L", "XL"],
+      description:
+        "A classic checkered shirt that adds a confident touch to casual outfits.",
+    },
+    "striped-tee": {
+      id: "striped-tee",
+      name: "Sleeve Striped T-shirt",
+      price: 130,
+      oldPrice: 160,
+      currency: "USD",
+      image: "images/image%2010%202.png",
+      rating: 4.5,
+      colour: "black",
+      sizes: ["S", "M", "L"],
+      description: "A striped T-shirt made for comfortable everyday outfits.",
+    },
+    "vertical-shirt": {
+      id: "vertical-shirt",
+      name: "Vertical Striped Shirt",
+      price: 212,
+      oldPrice: 232,
+      currency: "USD",
+      image: "images/image%207%203.png",
+      rating: 5,
+      colour: "green",
+      sizes: ["M", "L", "XL"],
+      description:
+        "A smart vertical-striped shirt with a relaxed, easy-to-style look.",
+    },
+    "courage-tee": {
+      id: "courage-tee",
+      name: "Courage Graphic T-shirt",
+      price: 145,
+      currency: "USD",
+      image: "images/image%208%205.png",
+      rating: 4,
+      colour: "orange",
+      sizes: ["S", "M", "L", "XL"],
+      description:
+        "A graphic T-shirt that brings a bold detail to your everyday wardrobe.",
+    },
+    "bermuda-shorts": {
+      id: "bermuda-shorts",
+      name: "Loose Fit Bermuda Shorts",
+      price: 80,
+      currency: "USD",
+      image: "images/image%209%205.png",
+      rating: 3,
+      colour: "blue",
+      sizes: ["S", "M", "L", "XL"],
+      description:
+        "Comfortable loose-fit Bermuda shorts for relaxed everyday wear.",
+    },
+    "faded-jeans": {
+      id: "faded-jeans",
+      name: "Faded Skinny Jeans",
+      price: 210,
+      currency: "USD",
+      image: "images/image%2010-1.png",
+      rating: 4.5,
+      colour: "black",
+      sizes: ["S", "M", "L"],
+      description:
+        "Faded skinny jeans with a versatile finish for casual outfits.",
+    },
   };
 
   const defaultProduct = {
@@ -21,10 +111,13 @@ document.addEventListener("DOMContentLoaded", () => {
     rating: 4.5,
     colour: "olive",
     sizes: ["S", "M", "L", "XL"],
-    description: "This graphic T-shirt is perfect for any occasion. Crafted from a soft and breathable fabric, it offers comfort and style."
+    description:
+      "This graphic T-shirt is perfect for any occasion. Crafted from a soft and breathable fabric, it offers comfort and style.",
   };
 
-  const requestedID = new URLSearchParams(window.location.search).get("product");
+  const requestedID = new URLSearchParams(window.location.search).get(
+    "product",
+  );
   const product = catalog[requestedID] || defaultProduct;
   const title = document.querySelector("#product-title");
   const mainImage = document.querySelector("#main-product-image");
@@ -38,9 +131,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const productForm = document.querySelector(".product-options");
   const thumbnails = [...document.querySelectorAll(".product-thumbnail")];
 
-  const formatMoney = (amount, currency) => new Intl.NumberFormat("en-US", {
-    style: "currency", currency, maximumFractionDigits: 0
-  }).format(amount);
+  const formatMoney = (amount, currency) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
 
   title.textContent = product.name;
   document.title = product.name + " | SHOP.CO";
@@ -63,7 +159,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (rating) {
     const stars = rating.querySelector(".rating-stars");
     const score = rating.querySelector(".rating-score");
-    if (stars) stars.setAttribute("aria-label", product.rating + " out of 5 stars");
+    if (stars)
+      stars.setAttribute("aria-label", product.rating + " out of 5 stars");
     if (score) score.textContent = product.rating.toFixed(1) + "/5";
   }
 
@@ -119,7 +216,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const image = thumbnail.querySelector("img");
       if (!image || !mainImage) return;
       mainImage.src = image.src;
-      mainImage.alt = image.alt || thumbnail.getAttribute("aria-label") || product.name;
+      mainImage.alt =
+        image.alt || thumbnail.getAttribute("aria-label") || product.name;
       thumbnails.forEach((item) => {
         item.classList.remove("is-active");
         item.setAttribute("aria-pressed", "false");
@@ -129,28 +227,41 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  document.querySelector(".quantity-decrease")?.addEventListener("click", () => {
-    quantityInput.value = Math.max(1, Number(quantityInput.value || 1) - 1);
-  });
-  document.querySelector(".quantity-increase")?.addEventListener("click", () => {
-    quantityInput.value = Math.min(99, Number(quantityInput.value || 1) + 1);
-  });
+  document
+    .querySelector(".quantity-decrease")
+    ?.addEventListener("click", () => {
+      quantityInput.value = Math.max(1, Number(quantityInput.value || 1) - 1);
+    });
+  document
+    .querySelector(".quantity-increase")
+    ?.addEventListener("click", () => {
+      quantityInput.value = Math.min(99, Number(quantityInput.value || 1) + 1);
+    });
   quantityInput?.addEventListener("change", () => {
-    quantityInput.value = Math.min(99, Math.max(1, Number(quantityInput.value || 1)));
+    quantityInput.value = Math.min(
+      99,
+      Math.max(1, Number(quantityInput.value || 1)),
+    );
   });
 
-  const sizeInputs = [...document.querySelectorAll('input[name="product-size"]')];
+  const sizeInputs = [
+    ...document.querySelectorAll('input[name="product-size"]'),
+  ];
   const sizeMap = { small: "S", medium: "M", large: "L", "x-large": "XL" };
   sizeInputs.forEach((input) => {
     const size = sizeMap[input.value];
     const label = input.closest("label");
     const available = product.sizes.includes(size);
     if (label) label.hidden = !available;
-    input.checked = available && size === (product.sizes.includes("M") ? "M" : product.sizes[0]);
+    input.checked =
+      available &&
+      size === (product.sizes.includes("M") ? "M" : product.sizes[0]);
     input.disabled = !available;
   });
 
-  const colourInputs = [...document.querySelectorAll('input[name="product-colour"]')];
+  const colourInputs = [
+    ...document.querySelectorAll('input[name="product-colour"]'),
+  ];
   colourInputs.forEach((input, index) => {
     const label = input.closest("label");
     if (index === 0) {
@@ -159,7 +270,16 @@ document.addEventListener("DOMContentLoaded", () => {
       input.setAttribute("aria-label", product.colour);
       const swatch = label?.querySelector(".colour-swatch");
       if (swatch) {
-        const colourValues = { olive: "#78805a", "dark-green": "#244b38", navy: "#263b63", black: "#171717", blue: "#426b9a", red: "#a83c3c", green: "#47744f", orange: "#d87832" };
+        const colourValues = {
+          olive: "#78805a",
+          "dark-green": "#244b38",
+          navy: "#263b63",
+          black: "#171717",
+          blue: "#426b9a",
+          red: "#a83c3c",
+          green: "#47744f",
+          orange: "#d87832",
+        };
         swatch.style.backgroundColor = colourValues[product.colour] || "#777";
       }
       if (label) label.hidden = false;
@@ -198,10 +318,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   productForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const colour = document.querySelector('input[name="product-colour"]:checked')?.value || product.colour;
-    const selectedSize = document.querySelector('input[name="product-size"]:checked')?.value || "large";
+    const colour =
+      document.querySelector('input[name="product-colour"]:checked')?.value ||
+      product.colour;
+    const selectedSize =
+      document.querySelector('input[name="product-size"]:checked')?.value ||
+      "large";
     const size = sizeMap[selectedSize] || selectedSize;
-    const quantity = Math.max(1, Math.min(99, Number(quantityInput.value || 1)));
+    const quantity = Math.max(
+      1,
+      Math.min(99, Number(quantityInput.value || 1)),
+    );
     const item = {
       id: product.id,
       name: product.name,
@@ -210,7 +337,7 @@ document.addEventListener("DOMContentLoaded", () => {
       colour,
       size,
       quantity,
-      image: product.image
+      image: product.image,
     };
 
     let cart = [];
@@ -221,12 +348,20 @@ document.addEventListener("DOMContentLoaded", () => {
       cart = [];
     }
 
-    if (cart.some((entry) => (entry.currency || product.currency) !== product.currency)) {
-      document.querySelector(".add-to-cart").textContent = "Cart uses another currency";
+    if (
+      cart.some(
+        (entry) => (entry.currency || product.currency) !== product.currency,
+      )
+    ) {
+      document.querySelector(".add-to-cart").textContent =
+        "Cart uses another currency";
       return;
     }
 
-    const existing = cart.find((entry) => entry.id === item.id && entry.colour === colour && entry.size === size);
+    const existing = cart.find(
+      (entry) =>
+        entry.id === item.id && entry.colour === colour && entry.size === size,
+    );
     if (existing) existing.quantity = Number(existing.quantity || 0) + quantity;
     else cart.push(item);
 
@@ -246,66 +381,82 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  document.querySelector("#review-sort")?.addEventListener("change", (event) => {
-    const reviewGrid = document.querySelector(".review-grid");
-    const cards = [...(reviewGrid?.querySelectorAll(".review-card") || [])];
-    const getRating = (card) => {
-      const stars = card.querySelector(".review-stars")?.textContent || "";
-      return (stars.match(/★/g) || []).length + (stars.includes("½") ? 0.5 : 0);
-    };
-    if (event.target.value === "highest") cards.sort((a, b) => getRating(b) - getRating(a));
-    if (event.target.value === "lowest") cards.sort((a, b) => getRating(a) - getRating(b));
-    if (event.target.value === "latest") cards.reverse();
-    cards.forEach((card) => reviewGrid.append(card));
-  });
-
-  document.querySelector(".load-more-reviews")?.addEventListener("click", (event) => {
-    event.currentTarget.textContent = "No more reviews to show";
-    event.currentTarget.disabled = true;
-  });
-
-  document.querySelector(".write-review-button")?.addEventListener("click", () => {
-    const name = window.prompt("What name should appear on your review?");
-    if (!name) return;
-    const comment = window.prompt("Write your review:");
-    if (!comment) return;
-
-    const card = document.createElement("article");
-    card.className = "review-card";
-    const heading = document.createElement("div");
-    heading.className = "review-card-heading";
-    const stars = document.createElement("p");
-    stars.className = "review-stars";
-    stars.textContent = "★★★★★";
-    heading.append(stars);
-
-    const title = document.createElement("h3");
-    title.textContent = name;
-    const text = document.createElement("p");
-    text.className = "review-text";
-    text.textContent = comment;
-    const date = document.createElement("p");
-    date.className = "review-date";
-    date.textContent = "Posted just now";
-    card.append(heading, title, text, date);
-    document.querySelector(".review-grid")?.prepend(card);
-  });
-
-  document.querySelector(".review-filter-button")?.addEventListener("click", () => {
-    const cards = [...document.querySelectorAll(".review-card")];
-    const query = window.prompt("Show reviews with at least how many stars? Enter 1 to 5, or 0 for all.");
-    if (query === null) return;
-    const minimum = Number(query);
-    if (!Number.isInteger(minimum) || minimum < 0 || minimum > 5) {
-      window.alert("Please enter a number from 0 to 5.");
-      return;
-    }
-    cards.forEach((card) => {
-      const starText = card.querySelector(".review-stars")?.textContent || "";
-      const score = (starText.match(/★/g) || []).length + (starText.includes("½") ? 0.5 : 0);
-      card.hidden = minimum > 0 && score < minimum;
+  document
+    .querySelector("#review-sort")
+    ?.addEventListener("change", (event) => {
+      const reviewGrid = document.querySelector(".review-grid");
+      const cards = [...(reviewGrid?.querySelectorAll(".review-card") || [])];
+      const getRating = (card) => {
+        const stars = card.querySelector(".review-stars")?.textContent || "";
+        return (
+          (stars.match(/★/g) || []).length + (stars.includes("½") ? 0.5 : 0)
+        );
+      };
+      if (event.target.value === "highest")
+        cards.sort((a, b) => getRating(b) - getRating(a));
+      if (event.target.value === "lowest")
+        cards.sort((a, b) => getRating(a) - getRating(b));
+      if (event.target.value === "latest") cards.reverse();
+      cards.forEach((card) => reviewGrid.append(card));
     });
-  });
+
+  document
+    .querySelector(".load-more-reviews")
+    ?.addEventListener("click", (event) => {
+      event.currentTarget.textContent = "No more reviews to show";
+      event.currentTarget.disabled = true;
+    });
+
+  document
+    .querySelector(".write-review-button")
+    ?.addEventListener("click", () => {
+      const name = window.prompt("What name should appear on your review?");
+      if (!name) return;
+      const comment = window.prompt("Write your review:");
+      if (!comment) return;
+
+      const card = document.createElement("article");
+      card.className = "review-card";
+      const heading = document.createElement("div");
+      heading.className = "review-card-heading";
+      const stars = document.createElement("p");
+      stars.className = "review-stars";
+      stars.textContent = "★★★★★";
+      heading.append(stars);
+
+      const title = document.createElement("h3");
+      title.textContent = name;
+      const text = document.createElement("p");
+      text.className = "review-text";
+      text.textContent = comment;
+      const date = document.createElement("p");
+      date.className = "review-date";
+      date.textContent = "Posted just now";
+      card.append(heading, title, text, date);
+      document.querySelector(".review-grid")?.prepend(card);
+    });
+
+  document
+    .querySelector(".review-filter-button")
+    ?.addEventListener("click", () => {
+      const cards = [...document.querySelectorAll(".review-card")];
+      const query = window.prompt(
+        "Show reviews with at least how many stars? Enter 1 to 5, or 0 for all.",
+      );
+      if (query === null) return;
+      const minimum = Number(query);
+      if (!Number.isInteger(minimum) || minimum < 0 || minimum > 5) {
+        window.alert("Please enter a number from 0 to 5.");
+        return;
+      }
+      cards.forEach((card) => {
+        const starText = card.querySelector(".review-stars")?.textContent || "";
+        const score =
+          (starText.match(/★/g) || []).length +
+          (starText.includes("½") ? 0.5 : 0);
+        card.hidden = minimum > 0 && score < minimum;
+      });
+    });
 
   const newsletterForm = document.querySelector(".newsletter-form");
   newsletterForm?.addEventListener("submit", (event) => {
@@ -318,11 +469,14 @@ document.addEventListener("DOMContentLoaded", () => {
       message.setAttribute("aria-live", "polite");
       newsletterForm.append(message);
     }
-    message.textContent = "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
+    message.textContent =
+      "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
     newsletterForm.reset();
   });
 
-  document.querySelector(".announcement-close")?.addEventListener("click", () => {
-    document.querySelector(".announcement-bar")?.remove();
-  });
+  document
+    .querySelector(".announcement-close")
+    ?.addEventListener("click", () => {
+      document.querySelector(".announcement-bar")?.remove();
+    });
 });

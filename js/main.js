@@ -5,7 +5,10 @@ function getCartItemCount() {
   try {
     const cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
     if (!Array.isArray(cart)) return 0;
-    return cart.reduce((total, item) => total + Math.max(1, Number(item.quantity || 1)), 0);
+    return cart.reduce(
+      (total, item) => total + Math.max(1, Number(item.quantity || 1)),
+      0,
+    );
   } catch {
     return 0;
   }
@@ -16,7 +19,10 @@ function updateCartCount() {
   document.querySelectorAll("[data-cart-count]").forEach((badge) => {
     badge.textContent = count > 99 ? "99+" : String(count);
     badge.hidden = count === 0;
-    badge.setAttribute("aria-label", count + (count === 1 ? " item in cart" : " items in cart"));
+    badge.setAttribute(
+      "aria-label",
+      count + (count === 1 ? " item in cart" : " items in cart"),
+    );
   });
 }
 
