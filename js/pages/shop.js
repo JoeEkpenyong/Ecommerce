@@ -172,6 +172,22 @@ loadButton.addEventListener("click", () => {
   renderProducts();
 });
 
+const filterToggle = document.querySelector("#toggle-filters");
+filterToggle?.addEventListener("click", () => {
+  const expanded = document.querySelector(".filter-sidebar").classList.toggle("filters-expanded");
+  filterToggle.setAttribute("aria-expanded", String(expanded));
+  filterToggle.textContent = expanded ? "Hide filters" : "Show filters";
+});
+
+const newsletterForm = document.querySelector(".newsletter-form");
+newsletterForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!newsletterForm.reportValidity()) return;
+  const message = newsletterForm.querySelector(".newsletter-message");
+  if (message) message.textContent = "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
+  newsletterForm.reset();
+});
+
 document.querySelector(".announcement-close")?.addEventListener("click", () => {
   document.querySelector(".announcement-bar")?.remove();
 });
