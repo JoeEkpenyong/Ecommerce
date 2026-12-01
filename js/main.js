@@ -293,34 +293,40 @@ function initAccountPage(root) {
   }
 
   if (page === "notifications") {
-    const key = "shopco-notifications";
-    const existing = readStorage(key, []);
-    const orderNotices = orders.map((order) => ({
-      id: "order-" + order.id + "-" + String(order.status || "Pending").replace(/\s+/g, "-"),
-      title: "Order " + (order.orderNumber || order.id),
-      text: "Current status: " + (order.status || "Pending"),
-      date: order.updatedAt || order.createdAt,
-      read: false,
-      sourceId: order.id
-    }));
-    const known = new Set(existing.map((notice) => notice.id));
-    const merged = [...existing, ...orderNotices.filter((notice) => !known.has(notice.id))];
-    writeStorage(key, merged);
     const list = root.querySelector("#record-list");
-    const unreadCount = merged.filter((notice) => !notice.read).length;
     const heading = root.querySelector(".account-content h2");
-    if (heading) heading.textContent = "Recent activity (" + unreadCount + " unread)";
-    renderList(list, merged.slice().reverse(), "No notifications yet. Order updates will appear here when available.", (notice) => {
-      const row = createRecordRow(notice.title, notice.text, (notice.date ? new Date(notice.date).toLocaleString() : "") + (notice.read ? " · Read" : " · Unread"), [{
-        label: notice.read ? "Mark unread" : "Mark as read",
-        onClick: () => {
-          const next = readStorage(key, []).map((item) => item.id === notice.id ? { ...item, read: !item.read, readAt: !item.read ? new Date().toISOString() : null } : item);
-          writeStorage(key, next);
-          window.location.reload();
-        }
-      }]);
-      return row;
-    });
+    const renderNotifications = (notices, markNotificationRead) => {
+      const unreadCount = notices.filter((notice) => !notice.read).length;
+      if (heading) heading.textContent = "Recent activity (" + unreadCount + " unread)";
+      renderList(list, notices, "No notifications yet. Order updates will appear here when available.", (notice) =>
+        createRecordRow(
+          notice.title,
+          notice.text,
+          (notice.date ? new Date(notice.date).toLocaleString() : "") + (notice.read ? " · Read" : " · Unread"),
+          [{
+            label: notice.read ? "Mark unread" : "Mark as read",
+            onClick: async () => {
+              try {
+                await markNotificationRead(notice.id, !notice.read);
+                const module = await import("./api/notifications.js");
+                renderNotifications(await module.getNotifications(), module.markNotificationRead);
+              } catch (error) {
+                showPageMessage(error.message || "Unable to update notification.", true);
+              }
+            }
+          }]
+        )
+      );
+    };
+    import("./api/notifications.js")
+      .then(async (module) => {
+        const notices = await module.syncOrderNotifications(orders);
+        renderNotifications(notices, module.markNotificationRead);
+      })
+      .catch((error) => {
+        renderList(list, [], "Notifications could not be loaded. Please refresh the page.");
+        showPageMessage(error.message || "Unable to load notifications.", true);
+      });
   }
 
   if (page === "order-details") {
