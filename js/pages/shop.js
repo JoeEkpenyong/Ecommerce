@@ -1,4 +1,6 @@
 import { getProducts } from "../api/products.js";
+import { addToCart, getCart } from "../api/cart.js";
+import { addToWishlist, removeFromWishlist } from "../api/wishlist.js";
 
 let products = [];
 
@@ -209,7 +211,7 @@ function renderProducts() {
   loadButton.hidden = filtered.length <= visibleProducts;
 }
 
-grid.addEventListener("click", (event) => {
+grid.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-wishlist-id]");
   if (!button) return;
 
@@ -218,14 +220,10 @@ grid.addEventListener("click", (event) => {
   );
   if (!product) return;
 
-  const saved = readWishlist();
-  const exists = saved.some((item) => item.id === product.id);
-  const next = exists
-    ? saved.filter((item) => item.id !== product.id)
-    : [...saved, { ...product, currency: "USD" }];
-
   try {
-    localStorage.setItem("shopco-wishlist", JSON.stringify(next));
+    const exists = readWishlist().some((item) => item.id === product.id);
+    if (exists) await removeFromWishlist(product.id);
+    else await addToWishlist({ ...product, currency: "USD" });
     renderProducts();
   } catch {
     button.textContent = "Unavailable";
@@ -233,7 +231,7 @@ grid.addEventListener("click", (event) => {
   }
 });
 
-grid.addEventListener("click", (event) => {
+grid.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-add-cart]");
   if (!button) return;
 
@@ -245,13 +243,7 @@ grid.addEventListener("click", (event) => {
     return;
   }
 
-  let cart = [];
-  try {
-    const stored = JSON.parse(localStorage.getItem("shopco-cart") || "[]");
-    cart = Array.isArray(stored) ? stored : [];
-  } catch {
-    cart = [];
-  }
+  const cart = await getCart();
 
   if (cart.some((item) => (item.currency || "USD") !== "USD")) {
     button.textContent = "Cart uses another currency";
@@ -275,8 +267,7 @@ grid.addEventListener("click", (event) => {
   else cart.push({ ...product, currency: "USD", quantity: 1, size });
 
   try {
-    localStorage.setItem("shopco-cart", JSON.stringify(cart));
-    window.dispatchEvent(new Event("cart:updated"));
+    await addToCart({ ...product, currency: "USD", quantity: 1, size });
     button.textContent = "Added ✓";
     button.disabled = true;
     window.setTimeout(() => {
