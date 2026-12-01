@@ -83,6 +83,11 @@ grid.addEventListener("click", (event) => {
     ? "M"
     : (Array.isArray(product.sizes) ? product.sizes[0] : "M");
   const colour = product.colour || "default";
+  if (cart.some((item) => (item.currency || product.currency || "USD") !== (product.currency || "USD"))) {
+    addButton.textContent = "Cart uses another currency";
+    return;
+  }
+
   const existing = cart.find((item) => item.id === product.id && item.colour === colour && item.size === size);
 
   if (existing) existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
