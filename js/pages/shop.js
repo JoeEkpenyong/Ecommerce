@@ -173,6 +173,7 @@ grid.addEventListener("click", (event) => {
 
   try {
     localStorage.setItem("shopco-cart", JSON.stringify(cart));
+    window.dispatchEvent(new Event("cart:updated"));
     button.textContent = "Added ✓";
     button.disabled = true;
     window.setTimeout(() => {
