@@ -293,8 +293,34 @@ function initAccountPage(root) {
   }
 
   if (page === "notifications") {
-    const notices = orders.map((order) => ({ title: "Order " + order.id, text: "Current status: " + (order.status || "Pending"), date: order.createdAt }));
-    renderList(root.querySelector("#record-list"), notices.reverse(), "No notifications yet. Order updates will appear here when available.", (notice) => createRecordRow(notice.title, notice.text, notice.date ? new Date(notice.date).toLocaleString() : ""));
+    const key = "shopco-notifications";
+    const existing = readStorage(key, []);
+    const orderNotices = orders.map((order) => ({
+      id: "order-" + order.id,
+      title: "Order " + (order.orderNumber || order.id),
+      text: "Current status: " + (order.status || "Pending"),
+      date: order.updatedAt || order.createdAt,
+      read: false,
+      sourceId: order.id
+    }));
+    const known = new Set(existing.map((notice) => notice.id));
+    const merged = [...existing, ...orderNotices.filter((notice) => !known.has(notice.id))];
+    writeStorage(key, merged);
+    const list = root.querySelector("#record-list");
+    const unreadCount = merged.filter((notice) => !notice.read).length;
+    const heading = root.querySelector(".account-content h2");
+    if (heading) heading.textContent = "Recent activity (" + unreadCount + " unread)";
+    renderList(list, merged.slice().reverse(), "No notifications yet. Order updates will appear here when available.", (notice) => {
+      const row = createRecordRow(notice.title, notice.text, (notice.date ? new Date(notice.date).toLocaleString() : "") + (notice.read ? " · Read" : " · Unread"), [{
+        label: notice.read ? "Mark unread" : "Mark as read",
+        onClick: () => {
+          const next = readStorage(key, []).map((item) => item.id === notice.id ? { ...item, read: !item.read, readAt: !item.read ? new Date().toISOString() : null } : item);
+          writeStorage(key, next);
+          window.location.reload();
+        }
+      }]);
+      return row;
+    });
   }
 
   if (page === "order-details") {
@@ -344,6 +370,10 @@ function initAdminPage(root) {
     const customers = get("shopco-customers");
     const payments = get("shopco-payments");
     const paidOrders = orders.filter((order) => order.payment?.status === "Paid" && !["Cancelled", "Refunded"].includes(order.status));
+    const returns = get("shopco-returns");
+    const disputes = get("shopco-disputes");
+    const refunds = get("shopco-refunds");
+    const reviews = get("shopco-reviews");
     const values = {
       products: products.length,
       orders: orders.length,
@@ -359,7 +389,11 @@ function initAdminPage(root) {
       extraStats.replaceChildren(
         createRecordRow("Payment records", String(payments.length), "Recorded locally"),
         createRecordRow("Orders awaiting fulfilment", String(orders.filter((item) => ["Pending", "Processing"].includes(item.status)).length), "Based on saved order statuses"),
-        createRecordRow("Low-stock products", String(products.filter((item) => Number(item.stock || 0) <= 5).length), "Five units or fewer")
+        createRecordRow("Low-stock products", String(products.filter((item) => Number(item.stock || 0) <= 5).length), "Five units or fewer"),
+        createRecordRow("Pending returns", String(returns.filter((item) => !["Completed", "Rejected"].includes(item.status)).length), "Requires review"),
+        createRecordRow("Open disputes", String(disputes.filter((item) => !["Resolved", "Closed"].includes(item.status)).length), "Requires attention"),
+        createRecordRow("Pending refunds", String(refunds.filter((item) => !["Processed", "Rejected"].includes(item.status)).length), "Not a payment transfer"),
+        createRecordRow("Reviews awaiting moderation", String(reviews.filter((item) => item.status === "Pending").length), "Customer feedback")
       );
     }
     renderList(container, orders.slice().reverse().slice(0, 6), "No orders have been placed in this browser demo.", (order) => createRecordRow(order.id, order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "", formatCurrency(order.total, order.currency), [{ type: "status", value: order.status || "Pending" }]));
