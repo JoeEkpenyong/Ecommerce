@@ -115,6 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     price: 260000,
     oldPrice: 300000,
     currency: "NGN",
+    stock: 6,
     image: "images/image%201.png",
     rating: 4.5,
     colour: "olive",
