@@ -1,3 +1,5 @@
+import { createOrder } from "../api/orders.js";
+
 const CART_KEY = "shopco-cart";
 const PROMO_KEY = "shopco-promo-code";
 const GUEST_DRAFT_KEY = "shopco-guest-checkout-draft";
@@ -219,7 +221,7 @@ function restoreGuestDraft() {
   }
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   error.textContent = "";
   error.style.color = "";
@@ -228,12 +230,10 @@ form.addEventListener("submit", (event) => {
     error.textContent = "Your cart is empty. Add a product before checkout.";
     return;
   }
-
   if (mixedCurrencies) {
     error.textContent = "Your cart must contain products in one currency.";
     return;
   }
-
   if (!form.reportValidity()) return;
 
   let currentProducts = [];
@@ -243,6 +243,7 @@ form.addEventListener("submit", (event) => {
   } catch {
     currentProducts = [];
   }
+
   for (const item of cart) {
     const current = currentProducts.find((product) => product.id === item.id);
     if (!current) continue;
@@ -260,34 +261,63 @@ form.addEventListener("submit", (event) => {
     }
   }
 
-  const formData = new FormData(form);
-  const customer = {};
-  ["email", "phone", "firstName", "lastName", "address", "city", "state", "postcode", "country", "instructions"].forEach((name) => {
-    customer[name] = String(formData.get(name) || "").trim();
-  });
-  const delivery = String(formData.get("delivery") || "standard");
-  const payment = String(formData.get("payment") || "card");
-  const deliveryFee = deliveryFees[delivery] || deliveryFees.standard;
-  const total = Math.max(0, subtotal - discount) + deliveryFee;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const originalButtonText = submitButton?.textContent || "";
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Creating your order...";
+  }
 
   try {
-    sessionStorage.setItem(GUEST_DRAFT_KEY, JSON.stringify({
+    const formData = new FormData(form);
+    const customer = {};
+    ["email", "phone", "firstName", "lastName", "address", "city", "state", "postcode", "country", "instructions"].forEach((name) => {
+      customer[name] = String(formData.get(name) || "").trim();
+    });
+    const delivery = String(formData.get("delivery") || "standard");
+    const paymentMethod = String(formData.get("payment") || "card");
+    const deliveryFee = deliveryFees[delivery] || deliveryFees.standard;
+    const total = Math.max(0, subtotal - discount) + deliveryFee;
+
+    const order = await createOrder({
+      items: cart,
       customer,
-      delivery,
-      payment,
-      terms: formData.get("terms") === "on",
-      cart,
-      currency,
+      shipping: {
+        method: delivery,
+        cost: deliveryFee,
+        address: {
+          recipient: [customer.firstName, customer.lastName].filter(Boolean).join(" "),
+          phone: customer.phone,
+          line1: customer.address,
+          city: customer.city,
+          state: customer.state,
+          postalCode: customer.postcode,
+          country: customer.country
+        },
+        instructions: customer.instructions
+      },
+      paymentMethod,
+      couponCode: promoCode || null,
       subtotal,
       discount,
-      deliveryFee,
-      total,
-      savedAt: new Date().toISOString(),
-    }));
+      currency,
+      total
+    });
+
+    localStorage.removeItem(CART_KEY);
+    sessionStorage.removeItem(GUEST_DRAFT_KEY);
+    sessionStorage.removeItem(PROMO_KEY);
     error.style.color = "#236b38";
-    error.textContent = "Your guest checkout details have been saved for this session. This is a draft only: order placement and secure payment are not connected yet.";
-  } catch {
-    error.textContent = "We could not save your checkout details in this browser. Please try again.";
+    error.textContent = "Order " + order.orderNumber + " has been created. Payment is still pending; no money has been collected. View your order in My Orders.";
+    itemsNode.innerHTML = '<p class="checkout-empty-message">Your order has been recorded. <a href="account/orders.html">View My Orders</a>.</p>';
+    updateTotals();
+    if (submitButton) submitButton.textContent = "Order created";
+  } catch (submissionError) {
+    error.textContent = submissionError.message || "We could not create your order. Please try again.";
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = originalButtonText;
+    }
   }
 });
 
