@@ -296,7 +296,7 @@ function initAccountPage(root) {
     const key = "shopco-notifications";
     const existing = readStorage(key, []);
     const orderNotices = orders.map((order) => ({
-      id: "order-" + order.id,
+      id: "order-" + order.id + "-" + String(order.status || "Pending").replace(/\s+/g, "-"),
       title: "Order " + (order.orderNumber || order.id),
       text: "Current status: " + (order.status || "Pending"),
       date: order.updatedAt || order.createdAt,
