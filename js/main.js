@@ -343,7 +343,7 @@ function initAdminPage(root) {
     const orders = get("shopco-orders");
     const customers = get("shopco-customers");
     const payments = get("shopco-payments");
-    const paidOrders = orders.filter((order) => !["Cancelled", "Refunded"].includes(order.status));
+    const paidOrders = orders.filter((order) => order.payment?.status === "Paid" && !["Cancelled", "Refunded"].includes(order.status));
     const values = {
       products: products.length,
       orders: orders.length,
@@ -398,8 +398,25 @@ function initAdminPage(root) {
         product.category + " · " + formatCurrency(product.price, product.currency),
         "Stock: " + Number(product.stock || 0) + " · " + (product.status || "active"),
         [
-          { label: "− Stock", onClick: () => { updateRecord("shopco-products", product.id, { stock: Math.max(0, Number(product.stock || 0) - 1) }); draw(); } },
-          { label: "+ Stock", onClick: () => { updateRecord("shopco-products", product.id, { stock: Number(product.stock || 0) + 1 }); draw(); } },
+          { label: "− Stock", onClick: () => {
+            const current = Number(product.stock || 0);
+            if (current < 1) { window.alert("Stock cannot be reduced below zero."); return; }
+            const quantity = Math.max(1, Math.floor(Number(promptValue("Quantity to remove:", "1")) || 0));
+            if (!quantity || quantity > current) { window.alert("Enter a quantity between 1 and the available stock."); return; }
+            const nextStock = current - quantity;
+            updateRecord("shopco-products", product.id, { stock: nextStock });
+            set("shopco-inventory-movements", [...get("shopco-inventory-movements"), { id: makeId("MOV"), productId: product.id, productName: product.name, type: "Adjustment out", quantity, before: current, after: nextStock, note: "Manual admin adjustment", createdAt: new Date().toISOString() }]);
+            draw();
+          } },
+          { label: "+ Stock", onClick: () => {
+            const current = Number(product.stock || 0);
+            const quantity = Math.max(1, Math.floor(Number(promptValue("Quantity to add:", "1")) || 0));
+            if (!quantity) return;
+            const nextStock = current + quantity;
+            updateRecord("shopco-products", product.id, { stock: nextStock });
+            set("shopco-inventory-movements", [...get("shopco-inventory-movements"), { id: makeId("MOV"), productId: product.id, productName: product.name, type: "Adjustment in", quantity, before: current, after: nextStock, note: "Manual admin adjustment", createdAt: new Date().toISOString() }]);
+            draw();
+          } },
           { label: "Edit", onClick: () => {
             const name = promptValue("Product name:", product.name);
             if (name === null || !name.trim()) return;
@@ -486,8 +503,13 @@ function initAdminPage(root) {
         if (item.status) actions.push({ type: "status", value: item.status });
         if (page === "orders") {
           actions.push({ label: "Update status", onClick: () => {
-            const next = promptValue("New order status (Pending, Processing, Shipped, Delivered, Cancelled):", item.status || "Pending");
-            if (next) { updateRecord(key, item.id, { status: next.trim() }); draw(); }
+            const statuses = ["Pending", "Awaiting Payment", "Confirmed", "Processing", "Packed", "Shipped", "Out for Delivery", "Delivered", "Completed", "Cancellation Requested", "Cancelled", "Failed"];
+            const next = promptValue("Choose a status:\\n" + statuses.join(", "), item.status || "Awaiting Payment");
+            if (!next || !statuses.includes(next.trim())) { if (next) window.alert("That is not a valid order status."); return; }
+            const now = new Date().toISOString();
+            const history = [...(item.statusHistory || []), { status: next.trim(), note: "Status updated by administrator.", at: now, actor: "admin" }];
+            updateRecord(key, item.id, { status: next.trim(), statusHistory: history });
+            draw();
           } });
           actions.push({ label: "Shipping details", onClick: () => {
             const carrier = promptValue("Delivery carrier:", item.shipping?.carrier || "");
