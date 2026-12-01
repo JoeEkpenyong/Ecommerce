@@ -301,6 +301,21 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  const newsletterForm = document.querySelector(".newsletter-form");
+  newsletterForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!newsletterForm.reportValidity()) return;
+    let message = newsletterForm.querySelector(".newsletter-message");
+    if (!message) {
+      message = document.createElement("p");
+      message.className = "newsletter-message";
+      message.setAttribute("aria-live", "polite");
+      newsletterForm.append(message);
+    }
+    message.textContent = "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
+    newsletterForm.reset();
+  });
+
   document.querySelector(".announcement-close")?.addEventListener("click", () => {
     document.querySelector(".announcement-bar")?.remove();
   });
