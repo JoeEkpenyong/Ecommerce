@@ -107,7 +107,10 @@ h1,h2,h3,p{margin-top:0}
 .footer-navigation h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;margin:4px 0 17px}
 .footer-navigation ul{display:grid;gap:11px}.footer-navigation a{font-size:11px;color:#777}.footer-navigation a:hover{color:#000}
 .footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px;border-top:1px solid #ddd}
-.footer-bottom>p{margin:0;color:#777;font-size:10px}.payment-methods{display:flex;gap:7px}.payment-methods li{min-width:35px;padding:5px 7px;text-align:center;border:1px solid #ddd;border-radius:5px;background:#fff;font-size:9px;font-weight:700}
+.footer-bottom>p{margin:0;color:#777;font-size:10px}.footer-bottom .payment-methods{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap}
+.footer-bottom .payment-methods .payment-logo{width:56px;height:34px;min-width:56px;padding:5px 7px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #d8d8d8;border-radius:6px;background:#fff}
+.footer-bottom .payment-methods .payment-logo img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+@media(max-width:600px){.footer-bottom{align-items:flex-start;flex-direction:column}.footer-bottom .payment-methods{justify-content:flex-start;flex-wrap:wrap}.footer-bottom .payment-methods .payment-logo{width:52px;height:32px;min-width:52px}}
 a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #555;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 
