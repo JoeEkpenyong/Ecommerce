@@ -89,9 +89,37 @@ function renderList(container, records, emptyMessage, renderItem) {
 
 function showPageMessage(message, isError = false) {
   const target = document.querySelector("#page-message");
-  if (!target) return;
-  target.textContent = message;
-  target.style.color = isError ? "#a52d28" : "#236b38";
+  if (target) {
+    target.textContent = message;
+    target.style.color = isError ? "#a52d28" : "#236b38";
+    target.setAttribute("role", isError ? "alert" : "status");
+    target.setAttribute("aria-live", isError ? "assertive" : "polite");
+  }
+  if (message && typeof showToast === "function") {
+    showToast(message, isError ? "error" : "success");
+  }
+}
+
+async function loadSupabaseBrowserClient() {
+  if (!window.SHOPCO_SUPABASE_URL || !window.SHOPCO_SUPABASE_ANON_KEY) return false;
+  if (window.supabase?.createClient) return true;
+  await new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-shopco-supabase]');
+    if (existing) {
+      existing.addEventListener("load", resolve, { once: true });
+      existing.addEventListener("error", reject, { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    script.async = true;
+    script.dataset.shopcoSupabase = "true";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("The authentication library could not be loaded. Check your network connection."));
+    document.head.append(script);
+  });
+  if (!window.supabase?.createClient) throw new Error("The Supabase browser library did not initialize.");
+  return true;
 }
 
 function seedDemoProducts() {
@@ -353,14 +381,35 @@ function initAccountPage(root) {
     if (requestedId) showOrder(requestedId);
   }
 
-  root.querySelector("#account-signout")?.addEventListener("click", () => {
-    localStorage.removeItem("shopco-session");
-    localStorage.removeItem("shopco-profile");
-    window.location.href = "../login.html";
+  root.querySelector("#account-signout")?.addEventListener("click", async () => {
+    try {
+      await loadSupabaseBrowserClient();
+      const { signOut } = await import("./api/auth.js");
+      await signOut();
+      window.location.href = "../login.html";
+    } catch (error) {
+      showPageMessage(error.message || "Unable to sign out.", true);
+    }
   });
 }
 
-function initAdminPage(root) {
+async function initAdminPage(root) {
+  if (window.SHOPCO_SUPABASE_URL && window.SHOPCO_SUPABASE_ANON_KEY) {
+    try {
+      await loadSupabaseBrowserClient();
+      const { requireAdminSession } = await import("./api/admin.js");
+      await requireAdminSession();
+    } catch (error) {
+      const isPermissionError = /administrator permission/i.test(error.message || "");
+      if (isPermissionError) {
+        window.location.replace("../index.html?access=denied");
+      } else {
+        const page = window.location.pathname.split("/").pop() || "dashboard.html";
+        window.location.replace("../login.html?redirect=" + encodeURIComponent("admin/" + page));
+      }
+      return;
+    }
+  }
   seedDemoProducts();
   const page = root.dataset.page;
   const get = (key, fallback = []) => readStorage(key, fallback);
@@ -757,9 +806,15 @@ function initAdminPage(root) {
     renderList(paymentList, derivedPayments.slice().reverse(), "No payment records are available in this browser demo.", (payment) => createRecordRow(payment.id, "Order " + (payment.orderId || "—") + " · " + (payment.method || "Payment method not recorded"), formatCurrency(payment.amount, payment.currency), [{ type: "status", value: payment.status || "Unverified" }]));
   }
 
-  root.querySelector("#admin-signout")?.addEventListener("click", () => {
-    sessionStorage.removeItem("shopco-admin-session");
-    window.location.href = "../index.html";
+  root.querySelector("#admin-signout")?.addEventListener("click", async () => {
+    try {
+      await loadSupabaseBrowserClient();
+      const { signOutAdmin } = await import("./api/admin.js");
+      await signOutAdmin();
+      window.location.href = "../index.html";
+    } catch (error) {
+      showPageMessage(error.message || "Unable to sign out.", true);
+    }
   });
 }
 
@@ -772,7 +827,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const accountRoot = document.querySelector('[data-area="account"]');
   const adminRoot = document.querySelector('[data-area="admin"]');
   if (accountRoot) initAccountPage(accountRoot);
-  if (adminRoot) initAdminPage(adminRoot);
+  if (adminRoot) initAdminPage(adminRoot).catch((error) => {
+    showPageMessage(error.message || "The administration page could not be initialized.", true);
+  });
 });
 
 
