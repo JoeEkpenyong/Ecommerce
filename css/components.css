@@ -71,3 +71,58 @@
   .panel { padding: 16px; }
 }
 @media (max-width: 420px) { .stat-grid { grid-template-columns: 1fr 1fr; gap: 9px; } .stat-card { padding: 14px; } .stat-card strong { font-size: 23px; } }
+
+
+/* Reusable modal, toast, validation and loading components. */
+.shopco-toast-region {
+  position: fixed;
+  z-index: 1200;
+  inset: auto 20px 20px auto;
+  display: grid;
+  gap: 10px;
+  width: min(380px, calc(100vw - 40px));
+}
+.shopco-toast {
+  padding: 14px 18px;
+  border: 1px solid var(--shopco-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--shopco-ink);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .14);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.shopco-toast.is-visible { opacity: 1; transform: translateY(0); }
+.shopco-toast--success { border-left: 4px solid #27834b; }
+.shopco-toast--error { border-left: 4px solid #bd3737; }
+.shopco-toast--warning { border-left: 4px solid #c28a24; }
+.shopco-modal {
+  width: min(520px, calc(100% - 32px));
+  max-height: min(80vh, 720px);
+  overflow: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--shopco-ink);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .24);
+}
+.shopco-modal::backdrop { background: rgba(0, 0, 0, .52); }
+.shopco-modal h2 { margin: 0 0 16px; }
+.shopco-modal__body { margin-bottom: 20px; line-height: 1.6; }
+.shopco-modal__close {
+  min-height: 42px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--shopco-ink);
+  color: #fff;
+}
+[aria-busy="true"] { cursor: progress; }
+input:invalid:not(:placeholder-shown),
+select:invalid,
+textarea:invalid { border-color: #bd3737; }
+@media (max-width: 600px) {
+  .shopco-toast-region { inset: auto 12px 12px; width: auto; }
+  .shopco-modal { padding: 18px; }
+}
