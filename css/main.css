@@ -58,15 +58,15 @@ h1,h2,h3,p{margin-top:0}
 .product-price{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:18px;font-weight:700;margin:0}
 .product-price del{color:#999;font-size:15px}.discount{background:#ffe8e8;color:#e35b5b;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:500}
 .view-all{margin-top:30px}
-.dress-styles{margin:22px 0 68px;padding:48px 54px 54px;border-radius:24px;background:#f0f0f0}
+.dress-styles{margin:22px 0 68px;padding:64px 64px 70px;border-radius:24px;background:#f0f0f0}
 .dress-styles .section-title{text-align:center;margin-bottom:32px}
-.dress-style-grid{display:grid;grid-template-columns:1.15fr 1.85fr;grid-template-rows:205px 205px;gap:14px}
-.dress-style-card{position:relative;display:block;min-width:0;overflow:hidden;border-radius:13px;background:#fff}
+.dress-style-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:289px 289px;gap:20px}
+.dress-style-card{position:relative;display:block;min-width:0;min-height:0;overflow:hidden;border-radius:13px;background:#fff}
 .dress-style-card img{display:block;width:100%;height:100%;object-fit:cover;object-position:center center;transition:transform .25s}
 .style-casual{grid-column:1;grid-row:1}
-.style-formal{grid-column:2;grid-row:1}
-.style-party{grid-column:1;grid-row:2}
-.style-gym{grid-column:2;grid-row:2}
+.style-formal{grid-column:2 / span 2;grid-row:1}
+.style-party{grid-column:1 / span 2;grid-row:2}
+.style-gym{grid-column:3;grid-row:2}
 .dress-style-card:hover img{transform:scale(1.04)}
 .dress-style-card span{position:absolute;left:20px;top:14px;font-size:23px;font-weight:700}
 .testimonials{padding:4px 0 72px}
