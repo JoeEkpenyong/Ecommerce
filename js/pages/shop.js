@@ -32,10 +32,8 @@ else if (requestedSort === "newest") heading.textContent = "New Arrivals";
 else if (requestedSort === "popular") heading.textContent = "Top Selling";
 else if (params.get("q")) heading.textContent = "Search results";
 
-if (["newest", "price-low", "price-high", "rating"].includes(requestedSort)) {
+if (["newest", "price-low", "price-high", "rating", "popular"].includes(requestedSort)) {
   sortSelect.value = requestedSort;
-} else if (requestedSort === "popular") {
-  sortSelect.value = "rating";
 }
 
 function readWishlist() {
