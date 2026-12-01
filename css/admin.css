@@ -1,1 +1,16 @@
-/* admin.css: styles will be added during development. */
+/* Administration workspace. */
+.admin-layout { display: grid; grid-template-columns: 245px minmax(0, 1fr); gap: 25px; align-items: start; }
+.admin-sidebar { padding: 18px; border: 1px solid var(--shopco-line); border-radius: var(--shopco-radius); background: #fff; }
+.admin-sidebar h2 { margin: 0 0 14px; font-size: 17px; }
+.admin-nav { display: grid; gap: 4px; }
+.admin-nav a { padding: 10px 11px; border-radius: 8px; text-decoration: none; color: #555; font-size: 14px; }
+.admin-nav a:hover, .admin-nav a[aria-current="page"] { background: #111; color: #fff; }
+.admin-content { min-width: 0; }
+.admin-topline { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; }
+.admin-topline p { margin: 0; color: var(--shopco-muted); font-size: 13px; }
+@media (max-width: 800px) {
+  .admin-layout { grid-template-columns: 1fr; gap: 16px; }
+  .admin-sidebar { padding: 12px; }
+  .admin-nav { display: flex; overflow-x: auto; }
+  .admin-nav a { white-space: nowrap; }
+}
