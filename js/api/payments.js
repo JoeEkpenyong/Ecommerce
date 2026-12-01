@@ -5,6 +5,10 @@ export function isPaymentConfigured() {
   return Boolean(window.PAYSTACK_PUBLIC_KEY);
 }
 
+export function isPaymentReady() {
+  return isPaymentConfigured() && Boolean(window.PaystackPop) && Boolean(window.SHOPCO_API_BASE_URL);
+}
+
 export async function initializePayment({ email, amount, reference } = {}) {
   if (!email || !Number(amount) || Number(amount) <= 0) {
     throw new Error("A valid email and payment amount are required.");
