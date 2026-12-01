@@ -623,9 +623,9 @@ document.addEventListener("DOMContentLoaded", () => {
           quantityInput.max = String(Math.max(1, liveStock));
           quantityInput.disabled = liveStock <= 0;
         }
-        if (purchaseButton && liveStock <= 0) {
-          purchaseButton.disabled = true;
-          purchaseButton.textContent = "Out of stock";
+        if (purchaseButton) {
+          purchaseButton.disabled = liveStock <= 0;
+          purchaseButton.textContent = liveStock <= 0 ? "Out of stock" : "Add to cart";
         }
         if (rating) {
           const stars = rating.querySelector(".rating-stars");
