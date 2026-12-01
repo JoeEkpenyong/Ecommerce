@@ -103,7 +103,8 @@ export async function signOut() {
 export async function updateProfile(changes = {}) {
   const allowed = {
     full_name: changes.name ?? changes.full_name,
-    phone: changes.phone
+    phone: changes.phone,
+    city: changes.city
   };
   Object.keys(allowed).forEach((key) => {
     if (allowed[key] === undefined) delete allowed[key];
