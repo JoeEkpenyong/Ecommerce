@@ -1,3 +1,5 @@
+import { getProducts } from "../api/products.js";
+
 // Render the latest promotional announcement saved from the admin content page.
 try {
   const promo = JSON.parse(localStorage.getItem("shopco-content") || "null");
@@ -67,64 +69,70 @@ newsletterForm?.addEventListener("submit", (event) => {
 });
 
 
-// Personalised-style recommendations: use the saved catalogue when available,
-// otherwise show the same starter catalogue used by the storefront.
+// Recommended products are retrieved through the catalogue API module.
 const recommendationGrid = document.querySelector("#recommended-product-grid");
 if (recommendationGrid) {
-  const starterRecommendations = [
-    { id: "tape-tee", name: "T-shirt with Tape Details", price: 120, currency: "USD", image: "images/image%207.png", rating: 4.5, stock: 24 },
-    { id: "skinny-jeans", name: "Skinny Fit Jeans", price: 240, oldPrice: 260, currency: "USD", image: "images/image%208.png", rating: 3.5, stock: 12 },
-    { id: "checkered-shirt", name: "Checkered Shirt", price: 180, currency: "USD", image: "images/image%209.png", rating: 4.5, stock: 18 },
-    { id: "striped-tee", name: "Sleeve Striped T-shirt", price: 130, oldPrice: 160, currency: "USD", image: "images/image%2010%202.png", rating: 4.5, stock: 30 }
-  ];
-  let recommendationProducts = starterRecommendations;
-  try {
-    const saved = JSON.parse(localStorage.getItem("shopco-products") || "null");
-    if (Array.isArray(saved) && saved.length) recommendationProducts = saved;
-  } catch {
-    recommendationProducts = starterRecommendations;
-  }
-  recommendationProducts = recommendationProducts
-    .filter((product) => product.status !== "archived" && Number(product.stock || 0) > 0)
-    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
-    .slice(0, 4);
-  recommendationProducts.forEach((product) => {
-    const card = document.createElement("article");
-    card.className = "product-card";
-    const link = document.createElement("a");
-    link.className = "product-image";
-    link.href = "product.html?product=" + encodeURIComponent(product.id);
-    const image = document.createElement("img");
-    image.src = String(product.image || "images/image%201.png").replace(/^\.\.\//, "");
-    image.alt = product.name || "SHOP.CO product";
-    image.loading = "lazy";
-    image.decoding = "async";
-    link.append(image);
-    const title = document.createElement("h3");
-    const titleLink = document.createElement("a");
-    titleLink.href = link.href;
-    titleLink.textContent = product.name || "SHOP.CO product";
-    title.append(titleLink);
-    const rating = document.createElement("p");
-    rating.className = "product-rating";
-    const stars = document.createElement("span");
-    stars.textContent = "★★★★★";
-    stars.setAttribute("aria-label", Number(product.rating || 0) + " out of 5 stars");
-    const score = document.createElement("small");
-    score.textContent = Number(product.rating || 0).toFixed(1) + "/5";
-    rating.append(stars, score);
-    const price = document.createElement("p");
-    price.className = "product-price";
-    price.textContent = new Intl.NumberFormat("en-US", { style: "currency", currency: product.currency || "USD", maximumFractionDigits: 0 }).format(Number(product.price || 0));
-    if (product.oldPrice && Number(product.oldPrice) > Number(product.price)) {
-      const oldPrice = document.createElement("del");
-      oldPrice.textContent = new Intl.NumberFormat("en-US", { style: "currency", currency: product.currency || "USD", maximumFractionDigits: 0 }).format(Number(product.oldPrice));
-      price.append(oldPrice);
-    }
-    card.append(link, title, rating, price);
-    recommendationGrid.append(card);
-  });
-  if (!recommendationProducts.length) {
-    recommendationGrid.textContent = "No recommended products are available right now.";
-  }
+  recommendationGrid.innerHTML = '<p class="loading-state" role="status">Loading recommendations…</p>';
+  getProducts()
+    .then((records) => {
+      const recommendationProducts = records
+        .filter((product) => product.status !== "archived" && Number(product.stock || 0) > 0)
+        .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
+        .slice(0, 4);
+      recommendationGrid.replaceChildren();
+      recommendationProducts.forEach((product) => {
+        const card = document.createElement("article");
+        card.className = "product-card";
+        const link = document.createElement("a");
+        link.className = "product-image";
+        link.href = "product.html?product=" + encodeURIComponent(product.id);
+        const image = document.createElement("img");
+        image.src = String(product.image || "images/image%201.png").replace(/^\.\.\//, "");
+        image.alt = product.name || "SHOP.CO product";
+        image.loading = "lazy";
+        image.decoding = "async";
+        link.append(image);
+        const title = document.createElement("h3");
+        const titleLink = document.createElement("a");
+        titleLink.href = link.href;
+        titleLink.textContent = product.name || "SHOP.CO product";
+        title.append(titleLink);
+        const rating = document.createElement("p");
+        rating.className = "product-rating";
+        const stars = document.createElement("span");
+        stars.textContent = "★★★★★";
+        stars.setAttribute("aria-label", Number(product.rating || 0) + " out of 5 stars");
+        const score = document.createElement("small");
+        score.textContent = Number(product.rating || 0).toFixed(1) + "/5";
+        rating.append(stars, score);
+        const price = document.createElement("p");
+        price.className = "product-price";
+        price.textContent = new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: product.currency || "USD",
+          maximumFractionDigits: 0
+        }).format(Number(product.price || 0));
+        if (product.oldPrice && Number(product.oldPrice) > Number(product.price)) {
+          const oldPrice = document.createElement("del");
+          oldPrice.textContent = new Intl.NumberFormat("en-US", {
+            style: "currency",
+            currency: product.currency || "USD",
+            maximumFractionDigits: 0
+          }).format(Number(product.oldPrice));
+          price.append(oldPrice);
+        }
+        card.append(link, title, rating, price);
+        recommendationGrid.append(card);
+      });
+      if (!recommendationProducts.length) {
+        recommendationGrid.textContent = "No recommended products are available right now.";
+      }
+    })
+    .catch((error) => {
+      const state = document.createElement("p");
+      state.className = "error-state";
+      state.setAttribute("role", "alert");
+      state.textContent = "Recommendations could not be loaded. " + (error.message || "Please try again.");
+      recommendationGrid.replaceChildren(state);
+    });
 }
