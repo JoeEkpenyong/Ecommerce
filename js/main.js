@@ -684,7 +684,7 @@ async function initAdminPage(root) {
             const history = [...(item.statusHistory || []), { status: next.trim(), note: "Status updated by administrator.", at: now, actor: "admin" }];
             updateRecord(key, item.id, { status: next.trim(), statusHistory: history, updatedAt: now });
             notifyLocal({
-              id: "admin-order-" + item.id + "-" + next.trim().toLowerCase().replace(/\\s+/g, "-"),
+              id: "admin-order-" + item.id + "-" + next.trim().toLowerCase().replace(/\s+/g, "-"),
               title: "Order status updated",
               text: "Order " + (item.orderNumber || item.id) + " is now " + next.trim() + ".",
               type: "order",
@@ -731,7 +731,7 @@ async function initAdminPage(root) {
             const next = promptValue("New status:", item.status || "Pending");
             if (next) {
               updateRecord(key, item.id, { status: next.trim(), updatedAt: new Date().toISOString() });
-              notifyLocal({ id: page + "-status-" + item.id + "-" + next.trim().toLowerCase().replace(/\\s+/g, "-"), title: page === "returns" ? "Return request updated" : "Dispute updated", text: "Your " + (page === "returns" ? "return request" : "dispute") + " is now " + next.trim() + ".", type: page, sourceId: item.id });
+              notifyLocal({ id: page + "-status-" + item.id + "-" + next.trim().toLowerCase().replace(/\s+/g, "-"), title: page === "returns" ? "Return request updated" : "Dispute updated", text: "Your " + (page === "returns" ? "return request" : "dispute") + " is now " + next.trim() + ".", type: page, sourceId: item.id });
               draw();
             }
           } });
