@@ -290,31 +290,65 @@ function initAccountPage(root) {
 function initAdminPage(root) {
   seedDemoProducts();
   const page = root.dataset.page;
-  const get = (key) => readStorage(key, []);
+  const get = (key, fallback = []) => readStorage(key, fallback);
   const set = (key, value) => writeStorage(key, value);
   const container = root.querySelector("#record-list");
+  const makeId = (prefix) => prefix + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+  const promptValue = (label, current = "") => window.prompt(label, current == null ? "" : String(current));
+  const updateRecord = (key, id, changes) => set(key, get(key).map((record) => record.id === id ? { ...record, ...changes, updatedAt: new Date().toISOString() } : record));
 
   if (page === "dashboard") {
     const products = get("shopco-products");
     const orders = get("shopco-orders");
     const customers = get("shopco-customers");
-    const values = { products: products.length, orders: orders.length, customers: customers.length, revenue: formatCurrency(orders.filter((item) => item.status !== "Cancelled").reduce((sum, item) => sum + Number(item.total || 0), 0)) };
+    const payments = get("shopco-payments");
+    const paidOrders = orders.filter((order) => !["Cancelled", "Refunded"].includes(order.status));
+    const values = {
+      products: products.length,
+      orders: orders.length,
+      customers: customers.length,
+      revenue: formatCurrency(paidOrders.reduce((sum, item) => sum + Number(item.total || 0), 0))
+    };
     Object.entries(values).forEach(([key, value]) => {
       const target = root.querySelector('[data-stat="' + key + '"]');
       if (target) target.textContent = value;
     });
-    renderList(container, orders.slice().reverse().slice(0, 6), "No orders have been placed in this browser demo.", (order) => createRecordRow(order.id, order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "", formatCurrency(order.total, order.currency), [{ type: "status", value: order.status }]));
+    const extraStats = root.querySelector("#admin-extra-stats");
+    if (extraStats) {
+      extraStats.replaceChildren(
+        createRecordRow("Payment records", String(payments.length), "Recorded locally"),
+        createRecordRow("Orders awaiting fulfilment", String(orders.filter((item) => ["Pending", "Processing"].includes(item.status)).length), "Based on saved order statuses"),
+        createRecordRow("Low-stock products", String(products.filter((item) => Number(item.stock || 0) <= 5).length), "Five units or fewer")
+      );
+    }
+    renderList(container, orders.slice().reverse().slice(0, 6), "No orders have been placed in this browser demo.", (order) => createRecordRow(order.id, order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "", formatCurrency(order.total, order.currency), [{ type: "status", value: order.status || "Pending" }]));
   }
 
   if (["products", "inventory"].includes(page)) {
     const draw = () => {
       const query = (root.querySelector("#record-search")?.value || "").toLowerCase();
-      const products = get("shopco-products").filter((item) => item.name.toLowerCase().includes(query));
-      renderList(container, products, "No products found.", (product) => createRecordRow(product.name, product.category + " · " + formatCurrency(product.price, product.currency), "Stock: " + Number(product.stock || 0), [
-        { label: "− Stock", onClick: () => { set("shopco-products", get("shopco-products").map((item) => item.id === product.id ? { ...item, stock: Math.max(0, Number(item.stock || 0) - 1) } : item)); draw(); } },
-        { label: "+ Stock", onClick: () => { set("shopco-products", get("shopco-products").map((item) => item.id === product.id ? { ...item, stock: Number(item.stock || 0) + 1 } : item)); draw(); } },
-        { label: "Delete", onClick: () => { if (window.confirm("Delete " + product.name + "?")) { set("shopco-products", get("shopco-products").filter((item) => item.id !== product.id)); draw(); } } }
-      ]));
+      const products = get("shopco-products").filter((item) => JSON.stringify(item).toLowerCase().includes(query));
+      renderList(container, products, "No products found.", (product) => createRecordRow(
+        product.name,
+        product.category + " · " + formatCurrency(product.price, product.currency),
+        "Stock: " + Number(product.stock || 0) + " · " + (product.status || "active"),
+        [
+          { label: "− Stock", onClick: () => { updateRecord("shopco-products", product.id, { stock: Math.max(0, Number(product.stock || 0) - 1) }); draw(); } },
+          { label: "+ Stock", onClick: () => { updateRecord("shopco-products", product.id, { stock: Number(product.stock || 0) + 1 }); draw(); } },
+          { label: "Edit", onClick: () => {
+            const name = promptValue("Product name:", product.name);
+            if (name === null || !name.trim()) return;
+            const price = promptValue("Price:", product.price);
+            if (price === null || !Number.isFinite(Number(price)) || Number(price) < 0) return;
+            const category = promptValue("Category:", product.category);
+            if (category === null) return;
+            updateRecord("shopco-products", product.id, { name: name.trim(), price: Number(price), category: category.trim() });
+            draw();
+          } },
+          { label: product.status === "archived" ? "Restore" : "Archive", onClick: () => { updateRecord("shopco-products", product.id, { status: product.status === "archived" ? "active" : "archived" }); draw(); } },
+          { label: "Delete", onClick: () => { if (window.confirm("Permanently remove " + product.name + " from this browser demo?")) { set("shopco-products", get("shopco-products").filter((item) => item.id !== product.id)); draw(); } } }
+        ]
+      ));
     };
     draw();
     root.querySelector("#record-search")?.addEventListener("input", draw);
@@ -325,9 +359,9 @@ function initAdminPage(root) {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
       const products = get("shopco-products");
-      const product = { ...values, id: "product-" + Date.now(), price: Number(values.price), stock: Number(values.stock || 0), currency: "USD", status: "active" };
+      const product = { ...values, id: makeId("product"), price: Number(values.price), stock: Number(values.stock || 0), currency: "USD", status: "active", createdAt: new Date().toISOString() };
       set("shopco-products", [...products, product]);
-      showPageMessage("Product saved in this browser. It is not yet published to a shared database.");
+      showPageMessage("Product saved in this browser demo.");
       event.currentTarget.reset();
     });
   }
@@ -336,14 +370,27 @@ function initAdminPage(root) {
     const key = page === "categories" ? "shopco-categories" : "shopco-coupons";
     const defaults = page === "categories" ? [{ id: "t-shirts", name: "T-shirts" }, { id: "shirts", name: "Shirts" }, { id: "jeans", name: "Jeans" }, { id: "shorts", name: "Shorts" }] : [];
     if (!localStorage.getItem(key)) set(key, defaults);
-    const draw = () => renderList(container, get(key), "No " + page + " have been created.", (item) => createRecordRow(item.name, item.description || (item.discount ? item.discount + "% discount" : ""), item.id, [{ label: "Delete", onClick: () => { set(key, get(key).filter((saved) => saved.id !== item.id)); draw(); } }]));
+    const draw = () => renderList(container, get(key), "No " + page + " have been created.", (item) => createRecordRow(
+      item.name,
+      page === "coupons" ? Number(item.discount || 0) + "% discount" : (item.description || "Product category"),
+      (item.active === false ? "Inactive" : "Active") + " · " + item.id,
+      [
+        { label: item.active === false ? "Activate" : "Deactivate", onClick: () => { updateRecord(key, item.id, { active: item.active === false }); draw(); } },
+        { label: "Delete", onClick: () => { if (window.confirm("Delete " + item.name + "?")) { set(key, get(key).filter((saved) => saved.id !== item.id)); draw(); } } }
+      ]
+    ));
     draw();
     root.querySelector("#record-form")?.addEventListener("submit", (event) => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-      const item = { ...values, id: values.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now() };
+      if (page === "coupons" && (Number(values.discount) < 1 || Number(values.discount) > 100)) {
+        showPageMessage("Enter a discount between 1 and 100.", true);
+        return;
+      }
+      const item = { ...values, id: makeId(page === "coupons" ? "coupon" : "category"), active: true, createdAt: new Date().toISOString() };
+      if (page === "coupons") item.discount = Number(values.discount);
       set(key, [...get(key), item]);
-      showPageMessage("Saved in this browser.");
+      showPageMessage((page === "coupons" ? "Coupon" : "Category") + " saved in this browser demo.");
       event.currentTarget.reset();
       draw();
     });
@@ -359,18 +406,58 @@ function initAdminPage(root) {
       renderList(container, records.slice().reverse(), "No " + page + " records are available in this browser.", (item) => {
         const id = item.id || item.email || item.name || "Record";
         const title = page === "orders" ? id : (item.name || item.email || id);
-        const subtitle = page === "orders" ? (item.items || []).map((entry) => entry.name).join(", ") : (item.orderId ? "Order " + item.orderId + " · " : "") + (item.reason || item.email || item.description || "");
+        const subtitle = page === "orders"
+          ? (item.items || []).map((entry) => entry.name + " × " + Number(entry.quantity || 1)).join(", ")
+          : (item.orderId ? "Order " + item.orderId + " · " : "") + (item.reason || item.email || item.description || item.comment || "");
         const actions = [];
-        if (item.status) {
-          actions.push({ type: "status", value: item.status });
-          if (["orders", "returns", "disputes", "refunds"].includes(page)) actions.push({ label: "Update status", onClick: () => {
-            const next = window.prompt("Enter the new status:", item.status);
-            if (!next) return;
-            set(key, get(key).map((record) => record.id === item.id ? { ...record, status: next } : record));
+        if (item.status) actions.push({ type: "status", value: item.status });
+        if (page === "orders") {
+          actions.push({ label: "Update status", onClick: () => {
+            const next = promptValue("New order status (Pending, Processing, Shipped, Delivered, Cancelled):", item.status || "Pending");
+            if (next) { updateRecord(key, item.id, { status: next.trim() }); draw(); }
+          } });
+          actions.push({ label: "Shipping details", onClick: () => {
+            const carrier = promptValue("Delivery carrier:", item.shipping?.carrier || "");
+            if (carrier === null) return;
+            const tracking = promptValue("Tracking number:", item.shipping?.trackingNumber || "");
+            if (tracking === null) return;
+            const address = promptValue("Delivery address:", item.shipping?.address || item.address || "");
+            if (address === null) return;
+            updateRecord(key, item.id, { shipping: { ...(item.shipping || {}), carrier, trackingNumber: tracking, address, updatedAt: new Date().toISOString() } });
             draw();
           } });
+        } else if (page === "refunds") {
+          actions.push({ label: "Process eligible refund", onClick: () => {
+            const order = get("shopco-orders").find((entry) => entry.id === item.orderId);
+            const alreadyRefunded = item.status === "Refunded" || item.status === "Processed";
+            if (alreadyRefunded) { window.alert("This refund is already marked as processed."); return; }
+            if (!order || ["Cancelled", "Refunded"].includes(order.status)) { window.alert("This request is not eligible based on the local order record."); return; }
+            if (!window.confirm("Mark this refund as processed in the demo? No money will be transferred.")) return;
+            updateRecord(key, item.id, { status: "Processed", processedAt: new Date().toISOString(), demoOnly: true });
+            draw();
+          } });
+        } else if (page === "reviews") {
+          actions.push({ label: "Approve", onClick: () => { updateRecord(key, item.id, { status: "Approved", visible: true }); draw(); } });
+          actions.push({ label: "Reject", onClick: () => { updateRecord(key, item.id, { status: "Rejected", visible: false }); draw(); } });
+        } else if (["returns", "disputes"].includes(page)) {
+          actions.push({ label: "Update status", onClick: () => {
+            const next = promptValue("New status:", item.status || "Pending");
+            if (next) { updateRecord(key, item.id, { status: next.trim() }); draw(); }
+          } });
+          if (page === "disputes") actions.push({ label: "Add resolution note", onClick: () => {
+            const note = promptValue("Resolution / review note:", item.resolutionNote || "");
+            if (note !== null) { updateRecord(key, item.id, { resolutionNote: note }); draw(); }
+          } });
+        } else if (page === "customers") {
+          actions.push({ label: "Add admin note", onClick: () => {
+            const note = promptValue("Customer note:", item.adminNote || "");
+            if (note !== null) { updateRecord(key, item.id, { adminNote: note }); draw(); }
+          } });
         }
-        return createRecordRow(title, subtitle, page === "orders" ? formatCurrency(item.total, item.currency) : item.createdAt || "", actions);
+        const meta = page === "orders"
+          ? formatCurrency(item.total, item.currency) + (item.shipping?.trackingNumber ? " · Tracking: " + item.shipping.trackingNumber : "")
+          : (item.createdAt ? new Date(item.createdAt).toLocaleString() : "");
+        return createRecordRow(title, subtitle, meta, actions);
       });
     };
     draw();
@@ -381,10 +468,18 @@ function initAdminPage(root) {
   if (page === "order-details" || page === "dispute-details") {
     root.querySelector("#lookup-form")?.addEventListener("submit", (event) => {
       event.preventDefault();
-      const id = new FormData(event.currentTarget).get("recordId");
+      const id = String(new FormData(event.currentTarget).get("recordId") || "").trim();
       const records = get(page === "order-details" ? "shopco-orders" : "shopco-disputes");
       const record = records.find((item) => item.id === id);
-      renderList(container, record ? [record] : [], "No matching record found.", (item) => createRecordRow(item.id, JSON.stringify(item), item.status || ""));
+      renderList(container, record ? [record] : [], "No matching record found.", (item) => {
+        const detail = document.createElement("pre");
+        detail.className = "record-detail";
+        detail.textContent = JSON.stringify(item, null, 2);
+        const wrapper = document.createElement("article");
+        wrapper.className = "list-row";
+        wrapper.append(detail);
+        return wrapper;
+      });
     });
   }
 
@@ -402,9 +497,44 @@ function initAdminPage(root) {
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
       const record = { ...values, updatedAt: new Date().toISOString() };
       writeStorage(key, record);
-      showPageMessage("Changes saved in this browser only.");
+      showPageMessage("Changes saved in this browser demo.");
       renderList(container, [record], "", (item) => createRecordRow(item.title, item.value, item.updatedAt));
     });
+  }
+
+  if (page === "settings") {
+    const adminForm = root.querySelector("#admin-account-form");
+    const adminList = root.querySelector("#admin-account-list");
+    const drawAdmins = () => renderList(adminList, get("shopco-admin-accounts"), "No administrator profiles have been added.", (admin) => createRecordRow(admin.name, admin.email, "Demo role: " + admin.role, [
+      { label: admin.active === false ? "Enable" : "Disable", onClick: () => { updateRecord("shopco-admin-accounts", admin.id, { active: admin.active === false }); drawAdmins(); } },
+      { label: "Change role", onClick: () => {
+        const role = promptValue("Role (Owner, Manager, Support, Content):", admin.role);
+        if (role) { updateRecord("shopco-admin-accounts", admin.id, { role: role.trim() }); drawAdmins(); }
+      } },
+      { label: "Remove", onClick: () => { if (window.confirm("Remove this demo administrator?")) { set("shopco-admin-accounts", get("shopco-admin-accounts").filter((entry) => entry.id !== admin.id)); drawAdmins(); } } }
+    ]));
+    drawAdmins();
+    adminForm?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+      const admins = get("shopco-admin-accounts");
+      if (admins.some((admin) => admin.email.toLowerCase() === values.email.toLowerCase())) {
+        showPageMessage("That administrator email already exists.", true);
+        return;
+      }
+      set("shopco-admin-accounts", [...admins, { ...values, id: makeId("admin"), active: true, createdAt: new Date().toISOString() }]);
+      adminForm.reset();
+      drawAdmins();
+      showPageMessage("Administrator profile saved locally. This does not grant secure access.");
+    });
+  }
+
+  if (page === "refunds") {
+    const paymentList = root.querySelector("#payment-record-list");
+    const payments = get("shopco-payments");
+    const orders = get("shopco-orders");
+    const derivedPayments = payments.length ? payments : orders.filter((order) => order.payment).map((order) => ({ id: order.payment.id || "PAY-" + order.id, orderId: order.id, method: order.payment.method || "Not recorded", amount: order.total, status: order.payment.status || "Unverified", createdAt: order.createdAt }));
+    renderList(paymentList, derivedPayments.slice().reverse(), "No payment records are available in this browser demo.", (payment) => createRecordRow(payment.id, "Order " + (payment.orderId || "—") + " · " + (payment.method || "Payment method not recorded"), formatCurrency(payment.amount, payment.currency), [{ type: "status", value: payment.status || "Unverified" }]));
   }
 
   root.querySelector("#admin-signout")?.addEventListener("click", () => {
