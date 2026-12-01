@@ -587,7 +587,9 @@ function initAdminPage(root) {
         const title = page === "orders" ? id : (item.name || item.email || id);
         const subtitle = page === "orders"
           ? (item.items || []).map((entry) => entry.name + " × " + Number(entry.quantity || 1)).join(", ")
-          : (item.orderId ? "Order " + item.orderId + " · " : "") + (item.reason || item.email || item.description || item.comment || "");
+          : page === "reviews"
+            ? (item.productName || "Product") + " · " + Number(item.rating || 0) + "/5 · " + (item.verifiedPurchase ? "Verified purchase" : "Unverified") + " · " + (item.comment || "")
+            : (item.orderId ? "Order " + item.orderId + " · " : "") + (item.reason || item.email || item.description || item.comment || "");
         const actions = [];
         if (item.status) actions.push({ type: "status", value: item.status });
         if (page === "orders") {
