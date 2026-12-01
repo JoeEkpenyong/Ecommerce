@@ -76,8 +76,10 @@ function getFilteredProducts() {
     list = list.filter((product) => ["t-shirts", "shorts"].includes(product.category));
   } else if (categoryParam === "formal") {
     list = list.filter((product) => ["shirts", "jeans"].includes(product.category));
-  } else if (categoryParam === "party" || categoryParam === "gym") {
-    list = [];
+  } else if (categoryParam === "party") {
+    list = list.filter((product) => ["shirts", "jeans"].includes(product.category));
+  } else if (categoryParam === "gym") {
+    list = list.filter((product) => ["t-shirts", "shorts"].includes(product.category));
   } else if (categoryParam) {
     list = list.filter((product) => product.category === categoryParam);
   }
