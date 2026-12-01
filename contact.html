@@ -168,6 +168,16 @@
             This form is a frontend demo. Message delivery will be enabled when
             the backend is connected.
           </p>
+          <section class="contact-lookup">
+            <h3>Track a support request</h3>
+            <p>Enter the reference number shown after you submit an enquiry and the same email address.</p>
+            <form id="contact-lookup-form" class="contact-form">
+              <label>Enquiry reference<input name="reference" required placeholder="ENQ-123456789"></label>
+              <label>Email address<input name="email" type="email" required></label>
+              <button class="info-primary-link" type="submit">Check request</button>
+            </form>
+            <div id="contact-lookup-result" class="contact-message" role="status" aria-live="polite"></div>
+          </section>
         </section>
       </div>
     </main>
