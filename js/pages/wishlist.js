@@ -1,3 +1,6 @@
+import { getWishlist, removeFromWishlist } from "../api/wishlist.js";
+import { getCart, addToCart } from "../api/cart.js";
+
 const WISHLIST_KEY = "shopco-wishlist";
 const CART_KEY = "shopco-cart";
 const grid = document.querySelector("#wishlist-grid");
@@ -44,8 +47,8 @@ function getProductURL(item) {
     : "product.html";
 }
 
-function renderWishlist() {
-  const items = readStorage(WISHLIST_KEY);
+async function renderWishlist() {
+  const items = await getWishlist();
   const catalogue = readStorage("shopco-products");
   count.textContent =
     items.length + " saved " + (items.length === 1 ? "product" : "products");
@@ -83,20 +86,22 @@ function renderWishlist() {
     .join("");
 }
 
-grid.addEventListener("click", (event) => {
+grid.addEventListener("click", async (event) => {
   const removeButton = event.target.closest("[data-remove]");
   if (removeButton) {
-    const next = readStorage(WISHLIST_KEY).filter(
-      (item) => String(item.id) !== removeButton.dataset.remove,
-    );
-    if (writeStorage(WISHLIST_KEY, next)) renderWishlist();
+    try {
+      await removeFromWishlist(removeButton.dataset.remove);
+      await renderWishlist();
+    } catch {
+      removeButton.textContent = "Try again";
+    }
     return;
   }
 
   const addButton = event.target.closest("[data-add]");
   if (!addButton) return;
 
-  const product = readStorage(WISHLIST_KEY).find(
+  const product = (await getWishlist()).find(
     (item) => String(item.id) === addButton.dataset.add,
   );
   if (!product) return;
@@ -109,7 +114,7 @@ grid.addEventListener("click", (event) => {
     return;
   }
 
-  const cart = readStorage(CART_KEY);
+  const cart = await getCart();
   const size =
     Array.isArray(product.sizes) && product.sizes.includes("M")
       ? "M"
@@ -137,14 +142,11 @@ grid.addEventListener("click", (event) => {
     addButton.textContent = "Stock limit reached";
     return;
   }
-  if (existing)
-    existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
-  else cart.push({ ...product, stock, quantity: 1, size, colour });
-
-  if (writeStorage(CART_KEY, cart)) {
+  try {
+    await addToCart({ ...product, stock, quantity: 1, size, colour });
     addButton.textContent = "Added ✓";
     addButton.disabled = true;
-  } else {
+  } catch {
     addButton.textContent = "Try again";
   }
 });
