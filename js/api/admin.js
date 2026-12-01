@@ -1,9 +1,10 @@
-import { isSupabaseConfigured, requireSupabase } from "../config/supabase.js";
+import { isSupabaseConfigured, getSupabaseClient } from "../config/supabase.js";
 
 export async function getAdminSession() {
   if (!isSupabaseConfigured) return null;
   try {
-    const { data, error } = await requireSupabase().auth.getSession();
+    const client = await getSupabaseClient();
+    const { data, error } = await client.auth.getSession();
     if (error) throw error;
     return data.session || null;
   } catch (error) {
@@ -23,7 +24,8 @@ export async function requireAdminSession() {
 export async function signInAdmin({ email, password } = {}) {
   if (!email || !password) throw new Error("Enter your administrator email and password.");
   try {
-    const { data, error } = await requireSupabase().auth.signInWithPassword({
+    const client = await getSupabaseClient();
+    const { data, error } = await client.auth.signInWithPassword({
       email: String(email).trim().toLowerCase(),
       password
     });
@@ -31,7 +33,7 @@ export async function signInAdmin({ email, password } = {}) {
     const metadata = data.user?.app_metadata || {};
     const isAdmin = metadata.role === "admin" || (Array.isArray(metadata.roles) && metadata.roles.includes("admin"));
     if (!isAdmin) {
-      await requireSupabase().auth.signOut();
+      await client.auth.signOut();
       throw new Error("This account does not have administrator permission.");
     }
     return data;
@@ -42,7 +44,8 @@ export async function signInAdmin({ email, password } = {}) {
 
 export async function signOutAdmin() {
   if (!isSupabaseConfigured) return true;
-  const { error } = await requireSupabase().auth.signOut();
+  const client = await getSupabaseClient();
+  const { error } = await client.auth.signOut();
   if (error) throw new Error(error.message || "Unable to sign out.");
   return true;
 }
