@@ -184,6 +184,25 @@ function initAccountPage(root) {
           });
           actions.append(makeDefault);
         }
+        const edit = createTextElement("button", "Edit", "action-button");
+        edit.type = "button";
+        edit.addEventListener("click", () => {
+          const changes = {};
+          for (const [field, label] of [["recipient", "Recipient name"], ["phone", "Phone number"], ["line1", "Street address"], ["line2", "Apartment / landmark"], ["city", "City"], ["state", "State / region"], ["postalCode", "Postal code"], ["country", "Country"]]) {
+            const value = window.prompt(label + ":", address[field] || "");
+            if (value === null) return;
+            changes[field] = value.trim();
+          }
+          if (!changes.recipient || !changes.phone || !changes.line1 || !changes.city || !changes.state || !changes.country) {
+            showAddressMessage("Please complete all required address fields.", true);
+            return;
+          }
+          const updated = readStorage(ADDRESS_KEY, []).map((item) => item.id === address.id ? { ...item, ...changes, updatedAt: new Date().toISOString() } : item);
+          writeStorage(ADDRESS_KEY, updated);
+          showAddressMessage("Delivery address updated.");
+          drawAddresses();
+        });
+        actions.append(edit);
         const remove = createTextElement("button", "Remove", "action-button address-remove");
         remove.type = "button";
         remove.addEventListener("click", () => {
@@ -243,16 +262,33 @@ function initAccountPage(root) {
 
   if (page === "returns" || page === "disputes") {
     const key = page === "returns" ? "shopco-returns" : "shopco-disputes";
-    const items = readStorage(key, []);
-    renderList(root.querySelector("#record-list"), items.slice().reverse(), "No " + page + " have been submitted yet.", (item) => createRecordRow(item.id, "Order " + item.orderId + " · " + item.reason, item.details, [{ type: "status", value: item.status }]));
+    const drawRequests = () => {
+      const items = readStorage(key, []);
+      renderList(root.querySelector("#record-list"), items.slice().reverse(), "No " + page + " have been submitted yet.", (item) => {
+        const actions = [{ type: "status", value: item.status }];
+        if (page === "disputes" && (item.evidenceRequests || []).some((request) => request.status === "Awaiting customer")) {
+          actions.push({ label: "Submit requested evidence", onClick: () => {
+            const response = window.prompt("Enter the evidence or explanation requested by support:");
+            if (response === null || !response.trim()) return;
+            const evidenceResponses = [...(item.evidenceResponses || []), { message: response.trim(), submittedAt: new Date().toISOString() }];
+            const updated = items.map((record) => record.id === item.id ? { ...record, evidenceResponses, status: "Evidence submitted", updatedAt: new Date().toISOString() } : record);
+            writeStorage(key, updated);
+            drawRequests();
+          } });
+        }
+        const evidenceText = page === "disputes" ? (item.evidenceRequests || []).map((request) => "Support requested: " + request.message).join(" · ") : "";
+        return createRecordRow(item.id, "Order " + item.orderId + " · " + item.reason, [item.details, evidenceText].filter(Boolean).join(" · "), actions);
+      });
+    };
+    drawRequests();
     root.querySelector("#record-form")?.addEventListener("submit", (event) => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-      const record = { ...values, id: (page === "returns" ? "RET-" : "DSP-") + Date.now(), status: page === "returns" ? "Requested" : "Open", createdAt: new Date().toISOString() };
-      writeStorage(key, [...items, record]);
+      const record = { ...values, id: (page === "returns" ? "RET-" : "DSP-") + Date.now(), status: page === "returns" ? "Requested" : "Open", evidenceRequests: [], evidenceResponses: [], createdAt: new Date().toISOString() };
+      writeStorage(key, [...readStorage(key, []), record]);
       showPageMessage("Your " + (page === "returns" ? "return request" : "dispute") + " has been saved in this browser.");
       event.currentTarget.reset();
-      window.setTimeout(() => window.location.reload(), 500);
+      drawRequests();
     });
   }
 
