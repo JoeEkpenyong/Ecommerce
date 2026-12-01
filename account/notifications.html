@@ -1,1 +1,31 @@
-<!-- account/notifications.html: customer account page scaffold. -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your account and order updates.">
+  <title>Notifications | SHOP.CO</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/account.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <header class="site-header"><div class="header-inner"><a class="site-logo" href="../index.html">SHOP.CO</a><nav aria-label="Main navigation"><a href="../shop.html">Continue shopping</a></nav><a class="icon-link" href="../cart.html">Cart</a></div></header>
+  <main class="account-shell" data-area="account" data-page="notifications">
+    <div class="page-heading"><div><p><a href="../index.html">Home</a> / My account</p><h1>Notifications</h1><p>Your account and order updates.</p></div><a class="secondary-action" href="../index.html">Back to store</a></div>
+    <div class="account-layout">
+      <aside class="account-sidebar"><h2>My account</h2><nav class="account-nav" aria-label="Account navigation"><a href="dashboard.html" >Overview</a>
+<a href="profile.html" >Personal information</a>
+<a href="orders.html" >My orders</a>
+<a href="returns.html" >Returns</a>
+<a href="disputes.html" >Disputes</a>
+<a href="notifications.html" aria-current="page" >Notifications</a>
+<a href="wishlist.html" >Wishlist</a></nav><button class="action-button" id="account-signout" type="button">Sign out</button></aside>
+      <div class="account-content"><section class="panel"><h2>Recent activity</h2><div id="record-list" class="card-list"></div></section></div>
+    </div>
+    <p class="inline-message">Demo mode: account data is stored in this browser. Secure sign-in and cloud sync are not enabled yet.</p>
+  </main>
+  <script src="../js/main.js" defer></script>
+</body>
+</html>
