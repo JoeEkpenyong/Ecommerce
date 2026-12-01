@@ -453,6 +453,7 @@ function initAdminPage(root) {
             const note = promptValue("Customer note:", item.adminNote || "");
             if (note !== null) { updateRecord(key, item.id, { adminNote: note }); draw(); }
           } });
+          actions.push({ label: item.active === false ? "Reactivate" : "Deactivate", onClick: () => { updateRecord(key, item.id, { active: item.active === false }); draw(); } });
         }
         const meta = page === "orders"
           ? formatCurrency(item.total, item.currency) + (item.shipping?.trackingNumber ? " · Tracking: " + item.shipping.trackingNumber : "")
@@ -505,11 +506,15 @@ function initAdminPage(root) {
   if (page === "settings") {
     const adminForm = root.querySelector("#admin-account-form");
     const adminList = root.querySelector("#admin-account-list");
-    const drawAdmins = () => renderList(adminList, get("shopco-admin-accounts"), "No administrator profiles have been added.", (admin) => createRecordRow(admin.name, admin.email, "Demo role: " + admin.role, [
+    const drawAdmins = () => renderList(adminList, get("shopco-admin-accounts"), "No administrator profiles have been added.", (admin) => createRecordRow(admin.name, admin.email, "Demo role: " + admin.role + " · Permissions: " + (admin.permissions || "Not specified"), [
       { label: admin.active === false ? "Enable" : "Disable", onClick: () => { updateRecord("shopco-admin-accounts", admin.id, { active: admin.active === false }); drawAdmins(); } },
       { label: "Change role", onClick: () => {
         const role = promptValue("Role (Owner, Manager, Support, Content):", admin.role);
         if (role) { updateRecord("shopco-admin-accounts", admin.id, { role: role.trim() }); drawAdmins(); }
+      } },
+      { label: "Edit permissions", onClick: () => {
+        const permissions = promptValue("Permission list:", admin.permissions || "");
+        if (permissions !== null) { updateRecord("shopco-admin-accounts", admin.id, { permissions }); drawAdmins(); }
       } },
       { label: "Remove", onClick: () => { if (window.confirm("Remove this demo administrator?")) { set("shopco-admin-accounts", get("shopco-admin-accounts").filter((entry) => entry.id !== admin.id)); drawAdmins(); } } }
     ]));
