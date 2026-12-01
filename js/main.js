@@ -328,3 +328,125 @@ document.addEventListener("DOMContentLoaded", () => {
   if (accountRoot) initAccountPage(accountRoot);
   if (adminRoot) initAdminPage(adminRoot);
 });
+
+
+// Reusable interface utilities shared by storefront, account and admin pages.
+function showToast(message, type = "info", duration = 3500) {
+  let region = document.querySelector("#shopco-toast-region");
+  if (!region) {
+    region = document.createElement("div");
+    region.id = "shopco-toast-region";
+    region.className = "shopco-toast-region";
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    document.body.append(region);
+  }
+  const toast = document.createElement("div");
+  toast.className = "shopco-toast shopco-toast--" + type;
+  toast.textContent = String(message);
+  region.append(toast);
+  requestAnimationFrame(() => toast.classList.add("is-visible"));
+  window.setTimeout(() => {
+    toast.classList.remove("is-visible");
+    window.setTimeout(() => toast.remove(), 220);
+  }, duration);
+  return toast;
+}
+
+function setLoading(element, isLoading, label = "Please wait...") {
+  if (!element) return;
+  if (isLoading) {
+    if (!element.dataset.originalLabel) {
+      element.dataset.originalLabel = element.textContent.trim();
+    }
+    element.disabled = true;
+    element.setAttribute("aria-busy", "true");
+    element.textContent = label;
+  } else {
+    element.disabled = false;
+    element.removeAttribute("aria-busy");
+    if (element.dataset.originalLabel) {
+      element.textContent = element.dataset.originalLabel;
+      delete element.dataset.originalLabel;
+    }
+  }
+}
+
+function openModal(content, options = {}) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "shopco-modal";
+  dialog.setAttribute("aria-labelledby", "shopco-modal-title");
+  const heading = document.createElement("h2");
+  heading.id = "shopco-modal-title";
+  heading.textContent = options.title || "SHOP.CO";
+  const body = document.createElement("div");
+  body.className = "shopco-modal__body";
+  if (content instanceof Node) body.append(content);
+  else body.textContent = String(content ?? "");
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "shopco-modal__close";
+  close.textContent = "Close";
+  close.addEventListener("click", () => dialog.close());
+  dialog.append(heading, body, close);
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+  return dialog;
+}
+
+function validateForm(form) {
+  if (!(form instanceof HTMLFormElement)) return false;
+  const password = form.querySelector('[name="password"]');
+  const confirmation = form.querySelector('[name="confirmPassword"]');
+  if (password && confirmation && password.value !== confirmation.value) {
+    confirmation.setCustomValidity("Passwords do not match.");
+  } else if (confirmation) {
+    confirmation.setCustomValidity("");
+  }
+  const valid = form.reportValidity();
+  if (!valid) {
+    const firstInvalid = form.querySelector(":invalid");
+    firstInvalid?.focus();
+  }
+  return valid;
+}
+
+function initReusableInterface() {
+  document.querySelectorAll("form").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      if (!validateForm(form)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+  });
+
+  document.querySelectorAll("details.navigation-dropdown").forEach((dropdown) => {
+    dropdown.addEventListener("toggle", () => {
+      if (!dropdown.open) return;
+      document.querySelectorAll("details.navigation-dropdown[open]").forEach((other) => {
+        if (other !== dropdown) other.open = false;
+      });
+    });
+  });
+
+  document.querySelectorAll("[data-loading]").forEach((button) => {
+    button.addEventListener("click", () => setLoading(button, true));
+  });
+}
+
+window.ShopCoUI = Object.freeze({
+  showToast,
+  setLoading,
+  openModal,
+  validateForm,
+  updateCartCount,
+  formatCurrency,
+});
+
+document.addEventListener("DOMContentLoaded", initReusableInterface);
