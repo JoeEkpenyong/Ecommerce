@@ -510,6 +510,13 @@ function initAdminPage(root) {
           if (description === null) return;
           updateRecord(key, item.id, { name: name.trim(), description });
           draw();
+        } }] : page === "coupons" ? [{ label: "Edit discount", onClick: () => {
+          const discount = promptValue("Discount value:", item.discount);
+          if (discount === null || !Number.isFinite(Number(discount)) || Number(discount) <= 0 || (item.type === "percentage" && Number(discount) > 100)) return;
+          const minimumOrder = promptValue("Minimum order value:", item.minimumOrder || 0);
+          if (minimumOrder === null || !Number.isFinite(Number(minimumOrder)) || Number(minimumOrder) < 0) return;
+          updateRecord(key, item.id, { discount: Number(discount), minimumOrder: Number(minimumOrder) });
+          draw();
         } }] : []),
         { label: item.active === false ? "Activate" : "Deactivate", onClick: () => { updateRecord(key, item.id, { active: item.active === false }); draw(); } },
         { label: "Delete", onClick: () => { if (window.confirm("Delete " + item.name + "?")) { set(key, get(key).filter((saved) => saved.id !== item.id)); draw(); } } }
@@ -539,7 +546,7 @@ function initAdminPage(root) {
           return;
         }
       }
-      const item = { ...values, name: values.name.trim().toUpperCase(), id: makeId(page === "coupons" ? "coupon" : "category"), active: true, usageCount: 0, createdAt: new Date().toISOString() };
+      const item = { ...values, name: page === "coupons" ? values.name.trim().toUpperCase() : values.name.trim(), id: makeId(page === "coupons" ? "coupon" : "category"), active: true, usageCount: 0, createdAt: new Date().toISOString() };
       if (page === "coupons") {
         item.discount = Number(values.discount);
         item.minimumOrder = Number(values.minimumOrder || 0);
