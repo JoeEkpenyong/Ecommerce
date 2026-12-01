@@ -316,3 +316,29 @@
     font-size: 16px;
   }
 }
+
+
+.guest-checkout-notice {
+  margin: 0 0 22px;
+  padding: 16px 18px;
+  border: 1px solid #e7e7e7;
+  border-radius: 12px;
+  background: #fafafa;
+}
+.guest-checkout-notice strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #111;
+  font-size: 13px;
+}
+.guest-checkout-notice p {
+  margin: 0 0 7px;
+  color: #777;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.guest-checkout-notice a {
+  color: #111;
+  font-size: 11px;
+  text-decoration: underline;
+}
