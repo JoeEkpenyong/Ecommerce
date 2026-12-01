@@ -122,16 +122,112 @@ function initAccountPage(root) {
 
   if (page === "profile") {
     const profile = readStorage("shopco-profile", {});
+    const profileForm = root.querySelector("#account-form");
+
     ["name", "email", "phone", "city"].forEach((field) => {
-      const input = root.querySelector('[name="' + field + '"]');
+      const input = profileForm?.querySelector('[name="' + field + '"]');
       if (input && profile[field]) input.value = profile[field];
     });
-    root.querySelector("#account-form")?.addEventListener("submit", (event) => {
+
+    profileForm?.addEventListener("submit", (event) => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-      writeStorage("shopco-profile", { ...profile, ...values, updatedAt: new Date().toISOString() });
-      showPageMessage("Your details have been saved in this browser.");
+      const currentProfile = readStorage("shopco-profile", {});
+      writeStorage("shopco-profile", { ...currentProfile, ...values, updatedAt: new Date().toISOString() });
+      showPageMessage("Your contact details have been saved in this browser.");
     });
+
+    const ADDRESS_KEY = "shopco-addresses";
+    const addressList = root.querySelector("#address-list");
+    const addressForm = root.querySelector("#address-form");
+    const addressMessage = root.querySelector("#address-message");
+
+    const showAddressMessage = (message, isError = false) => {
+      if (!addressMessage) return;
+      addressMessage.textContent = message;
+      addressMessage.style.color = isError ? "#a52d28" : "#236b38";
+    };
+
+    const drawAddresses = () => {
+      const addresses = readStorage(ADDRESS_KEY, []);
+      if (!addressList) return;
+      addressList.replaceChildren();
+
+      if (!addresses.length) {
+        addressList.append(createTextElement("p", "You have not saved a delivery address yet.", "empty-state"));
+        return;
+      }
+
+      addresses.forEach((address) => {
+        const card = document.createElement("article");
+        card.className = "address-card";
+        const details = document.createElement("div");
+        details.className = "address-card__details";
+        const heading = document.createElement("div");
+        heading.className = "address-card__heading";
+        heading.append(createTextElement("strong", address.recipient));
+        if (address.isDefault) heading.append(createTextElement("span", "Default address", "address-default-badge"));
+        details.append(heading);
+        details.append(createTextElement("p", address.phone));
+        details.append(createTextElement("p", [address.line1, address.line2, address.city, address.state, address.postalCode, address.country].filter(Boolean).join(", ")));
+
+        const actions = document.createElement("div");
+        actions.className = "address-card__actions";
+        if (!address.isDefault) {
+          const makeDefault = createTextElement("button", "Make default", "action-button");
+          makeDefault.type = "button";
+          makeDefault.addEventListener("click", () => {
+            const updated = readStorage(ADDRESS_KEY, []).map((item) => ({ ...item, isDefault: item.id === address.id }));
+            writeStorage(ADDRESS_KEY, updated);
+            showAddressMessage("Default delivery address updated.");
+            drawAddresses();
+          });
+          actions.append(makeDefault);
+        }
+        const remove = createTextElement("button", "Remove", "action-button address-remove");
+        remove.type = "button";
+        remove.addEventListener("click", () => {
+          const remaining = readStorage(ADDRESS_KEY, []).filter((item) => item.id !== address.id);
+          if (address.isDefault && remaining.length) remaining[0].isDefault = true;
+          writeStorage(ADDRESS_KEY, remaining);
+          showAddressMessage("Delivery address removed.");
+          drawAddresses();
+        });
+        actions.append(remove);
+        card.append(details, actions);
+        addressList.append(card);
+      });
+    };
+
+    addressForm?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+      const addresses = readStorage(ADDRESS_KEY, []);
+      const shouldBeDefault = values.isDefault === "on" || addresses.length === 0;
+      const nextAddress = {
+        id: "ADDR-" + Date.now(),
+        recipient: values.recipient.trim(),
+        phone: values.phone.trim(),
+        line1: values.line1.trim(),
+        line2: values.line2.trim(),
+        city: values.city.trim(),
+        state: values.state.trim(),
+        postalCode: values.postalCode.trim(),
+        country: values.country.trim(),
+        isDefault: shouldBeDefault,
+        createdAt: new Date().toISOString()
+      };
+      const updatedAddresses = [...addresses, nextAddress].map((item) => ({
+        ...item,
+        isDefault: shouldBeDefault ? item.id === nextAddress.id : Boolean(item.isDefault)
+      }));
+      writeStorage(ADDRESS_KEY, updatedAddresses);
+      event.currentTarget.reset();
+      showAddressMessage("Delivery address saved in this browser.");
+      drawAddresses();
+    });
+
+    drawAddresses();
   }
 
   if (page === "orders") {
