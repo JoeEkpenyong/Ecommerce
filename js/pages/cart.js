@@ -70,6 +70,15 @@ function renderCart() {
           ? item.image
           : productImages[item.id] || "images/image%201.png";
       const quantity = Math.max(1, Number(item.quantity || 1));
+      const liveProducts = (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem("shopco-products") || "[]");
+          return Array.isArray(saved) ? saved : [];
+        } catch { return []; }
+      })();
+      const liveProduct = liveProducts.find((product) => product.id === item.id);
+      const stock = Number(liveProduct?.stock ?? item.stock ?? Infinity);
+      const unavailable = liveProduct?.status === "archived" || stock <= 0;
       const name = item.name || "SHOP.CO Product";
 
       return `
@@ -88,7 +97,7 @@ function renderCart() {
           <div class="cart-quantity">
             <button type="button" data-change="-1" aria-label="Decrease quantity">−</button>
             <span>${quantity}</span>
-            <button type="button" data-change="1" aria-label="Increase quantity">+</button>
+            <button type="button" data-change="1" aria-label="Increase quantity" ${unavailable || quantity >= stock ? "disabled" : ""}>+</button>
           </div>
         </div>
       </article>`;
@@ -156,10 +165,24 @@ itemsNode.addEventListener("click", (event) => {
 
   const change = event.target.closest("[data-change]");
   if (change) {
-    cart[index].quantity = Math.max(
-      1,
-      Number(cart[index].quantity || 1) + Number(change.dataset.change),
-    );
+    const liveProducts = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("shopco-products") || "[]");
+        return Array.isArray(saved) ? saved : [];
+      } catch { return []; }
+    })();
+    const liveProduct = liveProducts.find((product) => product.id === cart[index].id);
+    const stock = Number(liveProduct?.stock ?? cart[index].stock ?? Infinity);
+    const nextQuantity = Math.max(1, Number(cart[index].quantity || 1) + Number(change.dataset.change));
+    if (Number(change.dataset.change) > 0 && (liveProduct?.status === "archived" || nextQuantity > stock)) {
+      const notice = document.querySelector("#promo-message");
+      if (notice) {
+        notice.classList.add("is-warning");
+        notice.textContent = "The available stock limit for this product has been reached.";
+      }
+      return;
+    }
+    cart[index].quantity = nextQuantity;
     saveCart(cart);
   }
 });
