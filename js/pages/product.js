@@ -454,8 +454,19 @@ document.addEventListener("DOMContentLoaded", () => {
       return [];
     }
   })();
-  storedReviews
-    .filter((review) => review.productId === product.id && review.status === "Approved")
+  const approvedReviews = storedReviews.filter(
+    (review) => review.productId === product.id && review.status === "Approved",
+  );
+  if (approvedReviews.length) {
+    const average = approvedReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / approvedReviews.length;
+    if (rating) {
+      const score = rating.querySelector(".rating-score");
+      const stars = rating.querySelector(".rating-stars");
+      if (score) score.textContent = average.toFixed(1) + "/5";
+      if (stars) stars.setAttribute("aria-label", average.toFixed(1) + " out of 5 stars");
+    }
+  }
+  approvedReviews
     .forEach((review) => {
       const card = document.createElement("article");
       card.className = "review-card";
@@ -466,7 +477,7 @@ document.addEventListener("DOMContentLoaded", () => {
       stars.textContent = "★".repeat(Math.max(1, Math.min(5, Number(review.rating || 5))));
       heading.append(stars);
       const title = document.createElement("h3");
-      title.textContent = review.name || "Customer";
+      title.textContent = (review.name || "Customer") + (review.verifiedPurchase ? " · Verified purchase" : "");
       const comment = document.createElement("p");
       comment.className = "review-text";
       comment.textContent = review.comment || "";
@@ -480,6 +491,25 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .querySelector(".write-review-button")
     ?.addEventListener("click", () => {
+      const eligibleOrders = (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem("shopco-orders") || "[]");
+          return Array.isArray(saved) ? saved.filter((order) =>
+            ["Delivered", "Completed"].includes(order.status) &&
+            (order.items || []).some((item) => (item.productId || item.id) === product.id)
+          ) : [];
+        } catch { return []; }
+      })();
+      if (!eligibleOrders.length) {
+        window.alert("Only customers with a delivered or completed order containing this product can submit a verified-purchase review.");
+        return;
+      }
+      const existingReviews = storedReviews;
+      if (existingReviews.some((review) => review.productId === product.id && eligibleOrders.some((order) => order.id === review.orderId))) {
+        window.alert("A review has already been submitted for this purchase.");
+        return;
+      }
+      const purchase = eligibleOrders[0];
       const name = window.prompt("What name should appear on your review?");
       if (!name || !name.trim()) return;
       const comment = window.prompt("Write your review:");
@@ -493,6 +523,8 @@ document.addEventListener("DOMContentLoaded", () => {
         id: "REV-" + Date.now(),
         productId: product.id,
         productName: product.name,
+        orderId: purchase.id,
+        verifiedPurchase: true,
         name: name.trim(),
         comment: comment.trim(),
         rating: ratingValue,
