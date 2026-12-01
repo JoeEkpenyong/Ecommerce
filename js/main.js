@@ -728,6 +728,85 @@ function validateForm(form) {
   return valid;
 }
 
+function initStorefrontNavigation() {
+  const root = document.querySelector('[data-area="account"], [data-area="admin"]');
+  if (root) return;
+  const header = document.querySelector(".site-header .header-inner");
+  if (!header) return;
+
+  let navigation = header.querySelector(".main-navigation");
+  if (!navigation) {
+    navigation = header.querySelector('nav[aria-label="Main navigation"]');
+    if (navigation) navigation.classList.add("main-navigation");
+  }
+  if (!navigation) {
+    navigation = document.createElement("nav");
+    navigation.className = "main-navigation";
+    navigation.setAttribute("aria-label", "Main navigation");
+    const logo = header.querySelector(".site-logo");
+    if (logo?.nextSibling) header.insertBefore(navigation, logo.nextSibling);
+    else header.append(navigation);
+  }
+
+  let list = navigation.querySelector("ul");
+  if (!list) {
+    list = document.createElement("ul");
+    [...navigation.children].forEach((child) => {
+      if (child.tagName === "A") {
+        const item = document.createElement("li");
+        item.append(child);
+        list.append(item);
+      }
+    });
+    navigation.append(list);
+  }
+
+  const links = [
+    ["Shop", "shop.html"],
+    ["On Sale", "shop.html?filter=sale"],
+    ["New Arrivals", "shop.html?sort=newest"],
+    ["About", "about.html"],
+    ["Contact", "contact.html"],
+  ];
+  links.forEach(([label, href]) => {
+    if ([...list.querySelectorAll("a")].some((link) => link.getAttribute("href") === href)) return;
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = label;
+    item.append(link);
+    list.append(item);
+  });
+
+  let actions = header.querySelector(".header-actions");
+  if (!actions) {
+    actions = document.createElement("div");
+    actions.className = "header-actions";
+    header.append(actions);
+  }
+  const actionLinks = [
+    ["Wishlist", "wishlist.html"],
+    ["Cart", "cart.html"],
+    ["Account", "login.html"],
+  ];
+  actionLinks.forEach(([label, href]) => {
+    if ([...actions.querySelectorAll("a")].some((link) => link.getAttribute("href") === href)) return;
+    const link = document.createElement("a");
+    link.className = "icon-link";
+    link.href = href;
+    link.textContent = label;
+    if (label === "Cart") {
+      const count = document.createElement("span");
+      count.className = "cart-count";
+      count.dataset.cartCount = "";
+      count.hidden = true;
+      count.textContent = "0";
+      link.append(count);
+    }
+    actions.append(link);
+  });
+}
+
 function initReusableInterface() {
   document.querySelectorAll("form").forEach((form) => {
     form.addEventListener("submit", (event) => {
@@ -762,3 +841,4 @@ window.ShopCoUI = Object.freeze({
 });
 
 document.addEventListener("DOMContentLoaded", initReusableInterface);
+document.addEventListener("DOMContentLoaded", initStorefrontNavigation);
