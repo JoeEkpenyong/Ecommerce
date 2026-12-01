@@ -1,42 +1,80 @@
 /*
- * Supabase setup.
- * Supply the project URL and anon key through the page configuration.
- * Never put a Supabase service-role key in browser code.
+ * SHOP.CO public browser configuration.
+ * Fill in the four values below when you are ready to connect Supabase,
+ * your backend API and Paystack. Never put a service-role key or Paystack
+ * secret key in this file; only public client keys belong in browser code.
  */
-export const SUPABASE_URL = window.SHOPCO_SUPABASE_URL || "";
-export const SUPABASE_ANON_KEY = window.SHOPCO_SUPABASE_ANON_KEY || "";
-export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
-export const supabase = window.supabase?.createClient && isSupabaseConfigured
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
+const PROJECT_URL = "";
+const PUBLIC_ANON_KEY = "";
+const BACKEND_API_URL = "";
+const PAYSTACK_PUBLIC_KEY = "";
 
-export function requireSupabase() {
-  if (!supabase) throw new Error("Supabase is not configured. Add the project URL, anon key and official browser client.");
+if (PROJECT_URL) window.SHOPCO_SUPABASE_URL = PROJECT_URL;
+if (PUBLIC_ANON_KEY) window.SHOPCO_SUPABASE_ANON_KEY = PUBLIC_ANON_KEY;
+if (BACKEND_API_URL) window.SHOPCO_API_BASE_URL = BACKEND_API_URL;
+if (PAYSTACK_PUBLIC_KEY) window.PAYSTACK_PUBLIC_KEY = PAYSTACK_PUBLIC_KEY;
+
+export const SUPABASE_URL = window.SHOPCO_SUPABASE_URL || PROJECT_URL;
+export const SUPABASE_ANON_KEY = window.SHOPCO_SUPABASE_ANON_KEY || PUBLIC_ANON_KEY;
+export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+export let supabase = null;
+
+let clientPromise = null;
+
+async function loadSupabaseLibrary() {
+  if (window.supabase?.createClient) return;
+  if (!clientPromise) {
+    clientPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("The Supabase library could not be loaded. Check your network connection."));
+      document.head.append(script);
+    });
+  }
+  await clientPromise;
+  if (!window.supabase?.createClient) throw new Error("The Supabase browser library did not initialize.");
+}
+
+export async function getSupabaseClient() {
+  if (!isSupabaseConfigured) {
+    throw new Error("Supabase is not configured. Add your project URL and public anon key in js/config/supabase.js.");
+  }
+  if (supabase) return supabase;
+  await loadSupabaseLibrary();
+  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
   return supabase;
 }
 
+export function requireSupabase() {
+  if (!supabase) throw new Error("Initialize the Supabase client with getSupabaseClient() before using it.");
+  return supabase;
+}
 
 /**
- * Fetch wrapper for configured backend endpoints.
- * Configure SHOPCO_API_BASE_URL in the page before loading this module.
- * Never place private/server secrets in browser JavaScript.
+ * Backend request wrapper. Protected endpoints receive the current Supabase
+ * access token. Server-side authorization and validation are still required.
  */
 export async function apiRequest(endpoint, options = {}) {
-  const baseUrl = String(window.SHOPCO_API_BASE_URL || "").replace(/[/]+$/, "");
+  const baseUrl = String(window.SHOPCO_API_BASE_URL || BACKEND_API_URL || "").replace(/[/]+$/, "");
   if (!baseUrl) {
-    throw new Error("The backend API URL is not configured. Set SHOPCO_API_BASE_URL before making server requests.");
+    throw new Error("The backend API URL is not configured. Add it in js/config/supabase.js before making server requests.");
   }
 
   const url = new URL(String(endpoint).replace(/^[/]+/, ""), baseUrl + "/");
   const headers = new Headers(options.headers || {});
   headers.set("Accept", "application/json");
 
-  if (supabase) {
+  if (isSupabaseConfigured) {
     try {
-      const { data } = await supabase.auth.getSession();
+      const client = await getSupabaseClient();
+      const { data } = await client.auth.getSession();
       if (data.session?.access_token) headers.set("Authorization", "Bearer " + data.session.access_token);
-    } catch {
-      // Continue without a session for public endpoints; protected endpoints must reject the request.
+    } catch (error) {
+      if (/network|library/i.test(error.message || "")) throw error;
     }
   }
 
@@ -62,9 +100,7 @@ export async function apiRequest(endpoint, options = {}) {
   const contentType = response.headers.get("content-type") || "";
   let payload;
   try {
-    payload = contentType.includes("application/json")
-      ? await response.json()
-      : await response.text();
+    payload = contentType.includes("application/json") ? await response.json() : await response.text();
   } catch {
     throw new Error("The server returned an unreadable response.");
   }
@@ -77,6 +113,5 @@ export async function apiRequest(endpoint, options = {}) {
     if (response.status === 403) throw new Error("You do not have permission to perform this action.");
     throw new Error(message);
   }
-
   return payload;
 }
