@@ -1,1 +1,31 @@
-<!-- account/profile.html: customer account page scaffold. -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="View and update your contact details.">
+  <title>Personal information | SHOP.CO</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/account.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <header class="site-header"><div class="header-inner"><a class="site-logo" href="../index.html">SHOP.CO</a><nav aria-label="Main navigation"><a href="../shop.html">Continue shopping</a></nav><a class="icon-link" href="../cart.html">Cart</a></div></header>
+  <main class="account-shell" data-area="account" data-page="profile">
+    <div class="page-heading"><div><p><a href="../index.html">Home</a> / My account</p><h1>Personal information</h1><p>View and update your contact details.</p></div><a class="secondary-action" href="../index.html">Back to store</a></div>
+    <div class="account-layout">
+      <aside class="account-sidebar"><h2>My account</h2><nav class="account-nav" aria-label="Account navigation"><a href="dashboard.html" >Overview</a>
+<a href="profile.html" aria-current="page" >Personal information</a>
+<a href="orders.html" >My orders</a>
+<a href="returns.html" >Returns</a>
+<a href="disputes.html" >Disputes</a>
+<a href="notifications.html" >Notifications</a>
+<a href="wishlist.html" >Wishlist</a></nav><button class="action-button" id="account-signout" type="button">Sign out</button></aside>
+      <div class="account-content"><section class="panel"><h2>Contact details</h2><form id="account-form" class="form-grid"><div class="form-field"><label for="full-name">Full name</label><input id="full-name" name="name" autocomplete="name" required></div><div class="form-field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required></div><div class="form-field"><label for="phone">Phone number</label><input id="phone" name="phone" autocomplete="tel"></div><div class="form-field"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2"></div><div class="form-field full-width"><button class="primary-action" type="submit">Save changes</button><p class="inline-message" id="page-message" aria-live="polite"></p></div></form></section></div>
+    </div>
+    <p class="inline-message">Demo mode: account data is stored in this browser. Secure sign-in and cloud sync are not enabled yet.</p>
+  </main>
+  <script src="../js/main.js" defer></script>
+</body>
+</html>
