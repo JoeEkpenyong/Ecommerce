@@ -258,6 +258,14 @@
           <h2>Your order</h2>
           <a class="edit-cart-link" href="cart.html">Edit cart</a>
           <div id="checkout-items" class="checkout-items"></div>
+          <form id="checkout-coupon-form" class="coupon-apply-form">
+            <label for="checkout-coupon-code">Discount code</label>
+            <div class="coupon-apply-row">
+              <input id="checkout-coupon-code" name="couponCode" type="text" autocomplete="off" placeholder="Enter coupon code">
+              <button type="submit" class="secondary-action">Apply</button>
+            </div>
+            <p id="checkout-coupon-message" class="inline-message" aria-live="polite"></p>
+          </form>
           <div class="checkout-summary-lines">
             <div>
               <span>Subtotal</span><strong id="checkout-subtotal">₦0</strong>
