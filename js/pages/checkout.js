@@ -1,5 +1,6 @@
 const CART_KEY = "shopco-cart";
 const PROMO_KEY = "shopco-promo-code";
+const GUEST_DRAFT_KEY = "shopco-guest-checkout-draft";
 
 function readCart() {
   try {
@@ -152,23 +153,81 @@ document.querySelectorAll('input[name="delivery"]').forEach((input) => {
   input.addEventListener("change", updateTotals);
 });
 
+function restoreGuestDraft() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(GUEST_DRAFT_KEY) || "null");
+    if (!saved || typeof saved !== "object") return;
+    Object.entries(saved.customer || {}).forEach(([name, value]) => {
+      const field = form.elements.namedItem(name);
+      if (field && typeof value === "string") field.value = value;
+    });
+    if (saved.delivery) {
+      const delivery = form.querySelector('input[name="delivery"][value="' + saved.delivery + '"]');
+      if (delivery) delivery.checked = true;
+    }
+    if (saved.payment) {
+      const payment = form.querySelector('input[name="payment"][value="' + saved.payment + '"]');
+      if (payment) payment.checked = true;
+    }
+    const terms = form.elements.namedItem("terms");
+    if (terms) terms.checked = Boolean(saved.terms);
+    updateTotals();
+  } catch {
+    sessionStorage.removeItem(GUEST_DRAFT_KEY);
+  }
+}
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   error.textContent = "";
+  error.style.color = "";
 
   if (!cart.length) {
     error.textContent = "Your cart is empty. Add a product before checkout.";
     return;
   }
 
+  if (mixedCurrencies) {
+    error.textContent = "Your cart must contain products in one currency.";
+    return;
+  }
+
   if (!form.reportValidity()) return;
 
-  error.textContent =
-    "Your details are valid. Secure payment and order placement are not active yet; connect the backend and payment provider before accepting real orders.";
+  const formData = new FormData(form);
+  const customer = {};
+  ["email", "phone", "firstName", "lastName", "address", "city", "state", "postcode", "country", "instructions"].forEach((name) => {
+    customer[name] = String(formData.get(name) || "").trim();
+  });
+  const delivery = String(formData.get("delivery") || "standard");
+  const payment = String(formData.get("payment") || "card");
+  const deliveryFee = deliveryFees[delivery] || deliveryFees.standard;
+  const total = Math.max(0, subtotal - discount) + deliveryFee;
+
+  try {
+    sessionStorage.setItem(GUEST_DRAFT_KEY, JSON.stringify({
+      customer,
+      delivery,
+      payment,
+      terms: formData.get("terms") === "on",
+      cart,
+      currency,
+      subtotal,
+      discount,
+      deliveryFee,
+      total,
+      savedAt: new Date().toISOString(),
+    }));
+    error.style.color = "#236b38";
+    error.textContent = "Your guest checkout details have been saved for this session. This is a draft only: order placement and secure payment are not connected yet.";
+  } catch {
+    error.textContent = "We could not save your checkout details in this browser. Please try again.";
+  }
 });
 
 document.querySelector(".announcement-close")?.addEventListener("click", () => {
   document.querySelector(".announcement-bar")?.remove();
 });
 
+restoreGuestDraft();
 renderCheckout();
