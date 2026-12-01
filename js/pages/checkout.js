@@ -425,7 +425,9 @@ form.addEventListener("submit", async (event) => {
     error.textContent = submissionError.message || "We could not create your order. Please try again.";
     if (submitButton) {
       submitButton.disabled = false;
-      submitButton.textContent = originalButtonText;
+      submitButton.textContent = sessionStorage.getItem(PENDING_ORDER_KEY) && isPaymentReady()
+        ? "Retry secure payment →"
+        : originalButtonText;
     }
   }
 });
