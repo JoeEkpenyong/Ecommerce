@@ -393,8 +393,23 @@ function initAdminPage(root) {
         createRecordRow("Pending returns", String(returns.filter((item) => !["Completed", "Rejected"].includes(item.status)).length), "Requires review"),
         createRecordRow("Open disputes", String(disputes.filter((item) => !["Resolved", "Closed"].includes(item.status)).length), "Requires attention"),
         createRecordRow("Pending refunds", String(refunds.filter((item) => !["Processed", "Rejected"].includes(item.status)).length), "Not a payment transfer"),
-        createRecordRow("Reviews awaiting moderation", String(reviews.filter((item) => item.status === "Pending").length), "Customer feedback")
+        createRecordRow("Reviews awaiting moderation", String(reviews.filter((item) => item.status === "Pending").length), "Customer feedback"),
+        createRecordRow("Delivered / completed orders", String(orders.filter((item) => ["Delivered", "Completed"].includes(item.status)).length), "Fulfilment performance"),
+        createRecordRow("Cancelled / failed orders", String(orders.filter((item) => ["Cancelled", "Failed"].includes(item.status)).length), "Order exceptions"),
+        createRecordRow("Average paid order value", formatCurrency(paidOrders.length ? paidOrders.reduce((sum, item) => sum + Number(item.total || 0), 0) / paidOrders.length : 0), "Based on locally recorded paid orders")
       );
+
+      const bestSellers = new Map();
+      orders.forEach((order) => (order.items || []).forEach((item) => {
+        const current = bestSellers.get(item.productId || item.id) || { name: item.name, quantity: 0 };
+        current.quantity += Number(item.quantity || 1);
+        bestSellers.set(item.productId || item.id, current);
+      }));
+      const topProducts = [...bestSellers.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 5);
+      if (topProducts.length) {
+        extraStats.append(createTextElement("h3", "Best-selling products"));
+        topProducts.forEach((item, index) => extraStats.append(createRecordRow((index + 1) + ". " + item.name, item.quantity + " units ordered", "Based on recorded local orders")));
+      }
     }
     renderList(container, orders.slice().reverse().slice(0, 6), "No orders have been placed in this browser demo.", (order) => createRecordRow(order.id, order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "", formatCurrency(order.total, order.currency), [{ type: "status", value: order.status || "Pending" }]));
 
@@ -592,7 +607,17 @@ function initAdminPage(root) {
             if (tracking === null) return;
             const address = promptValue("Delivery address:", item.shipping?.address || item.address || "");
             if (address === null) return;
-            updateRecord(key, item.id, { shipping: { ...(item.shipping || {}), carrier, trackingNumber: tracking, address, updatedAt: new Date().toISOString() } });
+            const now = new Date().toISOString();
+            const trackingEvent = {
+              status: tracking ? "Tracking information added" : "Shipping details updated",
+              location: "",
+              note: [carrier, tracking ? "Tracking number: " + tracking : "", address].filter(Boolean).join(" · "),
+              at: now
+            };
+            updateRecord(key, item.id, {
+              shipping: { ...(item.shipping || {}), carrier, trackingNumber: tracking, address, updatedAt: now },
+              tracking: { ...(item.tracking || {}), carrier, trackingNumber: tracking, events: [...(item.tracking?.events || []), trackingEvent] }
+            });
             draw();
           } });
         } else if (page === "refunds") {
