@@ -1,1 +1,38 @@
-// js/api/cart.js: API functions will be implemented here.
+const CART_KEY = "shopco-cart";
+
+function readCart() {
+  try { const value = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); return Array.isArray(value) ? value : []; }
+  catch { return []; }
+}
+
+function writeCart(items) {
+  localStorage.setItem(CART_KEY, JSON.stringify(items));
+  window.dispatchEvent(new Event("cart:updated"));
+  return items;
+}
+
+export async function getCart() { return readCart(); }
+
+export async function addToCart(item) {
+  if (!item?.id || !item.name) throw new Error("A valid product is required.");
+  const cart = readCart();
+  const existing = cart.find((entry) => entry.id === item.id && entry.size === item.size && entry.colour === item.colour);
+  if (existing) existing.quantity = Number(existing.quantity || 1) + Number(item.quantity || 1);
+  else cart.push({ ...item, quantity: Math.max(1, Number(item.quantity || 1)) });
+  return writeCart(cart);
+}
+
+export async function updateCartItem(id, changes = {}) {
+  const cart = readCart().map((item) => item.id === id ? { ...item, ...changes, quantity: Math.max(1, Number(changes.quantity ?? item.quantity)) } : item);
+  return writeCart(cart);
+}
+
+export async function removeFromCart(id, size, colour) {
+  return writeCart(readCart().filter((item) => !(item.id === id && (size === undefined || item.size === size) && (colour === undefined || item.colour === colour))));
+}
+
+export async function clearCart() { return writeCart([]); }
+
+export async function getCartTotal() {
+  return readCart().reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0);
+}
