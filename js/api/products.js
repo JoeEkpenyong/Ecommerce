@@ -38,8 +38,20 @@ export async function getProducts(filters = {}) {
 
   let products = readProducts().filter((product) => product.status !== "archived");
   if (filters.category) products = products.filter((product) => product.category === filters.category);
-  if (filters.search) products = products.filter((product) => product.name.toLowerCase().includes(filters.search.toLowerCase()));
+  if (filters.search) {
+    const query = String(filters.search).trim().toLowerCase();
+    products = products.filter((product) =>
+      [product.name, product.description, product.sku, product.id, product.category]
+        .some((value) => String(value || "").toLowerCase().includes(query))
+    );
+  }
   if (filters.inStock) products = products.filter((product) => Number(product.stock) > 0);
+  if (filters.minPrice !== undefined && filters.minPrice !== "") {
+    products = products.filter((product) => Number(product.price) >= Number(filters.minPrice));
+  }
+  if (filters.maxPrice !== undefined && filters.maxPrice !== "") {
+    products = products.filter((product) => Number(product.price) <= Number(filters.maxPrice));
+  }
   if (filters.sort === "price-low") products.sort((a, b) => a.price - b.price);
   if (filters.sort === "price-high") products.sort((a, b) => b.price - a.price);
   if (filters.sort === "newest") products.reverse();
@@ -55,7 +67,11 @@ export async function getProductById(id) {
 }
 
 export async function createProduct(product) {
-  if (!product?.name || Number(product.price) < 0) throw new Error("A product name and valid price are required.");
+  if (!product?.name || !Number.isFinite(Number(product.price)) || Number(product.price) < 0) throw new Error("A product name and valid price are required.");
+  if (window.SHOPCO_API_BASE_URL) {
+    const result = await apiRequest("products", { method: "POST", body: product });
+    return result?.data || result;
+  }
   const products = readProducts();
   const record = { ...product, id: product.id || crypto.randomUUID(), price: Number(product.price), stock: Number(product.stock || 0), status: product.status || "active" };
   saveProducts([...products, record]);
@@ -63,6 +79,10 @@ export async function createProduct(product) {
 }
 
 export async function updateProduct(id, changes) {
+  if (window.SHOPCO_API_BASE_URL) {
+    const result = await apiRequest("products/" + encodeURIComponent(id), { method: "PUT", body: changes });
+    return result?.data || result;
+  }
   const products = readProducts();
   const index = products.findIndex((product) => product.id === id);
   if (index < 0) throw new Error("Product not found.");
@@ -72,6 +92,10 @@ export async function updateProduct(id, changes) {
 }
 
 export async function deleteProduct(id) {
+  if (window.SHOPCO_API_BASE_URL) {
+    await apiRequest("products/" + encodeURIComponent(id), { method: "DELETE" });
+    return true;
+  }
   saveProducts(readProducts().filter((product) => product.id !== id));
   return true;
 }
