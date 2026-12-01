@@ -1,21 +1,125 @@
-/* Product detail page interactions */
+/* Product detail page: product selection, gallery, wishlist, cart and reviews. */
 document.addEventListener("DOMContentLoaded", () => {
-  const wishlistButton = document.querySelector("#product-wishlist-toggle");
-  const wishlistProduct = { id: "one-life-graphic-tshirt", name: "One Life Graphic T-Shirt", price: 260000, currency: "NGN", image: "images/image%201.png", rating: 4.5, colour: "olive", sizes: ["S","M","L","XL"] };
-  function readWishlist(){try{return JSON.parse(localStorage.getItem("shopco-wishlist")||"[]");}catch{return [];}}
-  function updateWishlistButton(){const saved=readWishlist().some(item=>item.id===wishlistProduct.id);if(wishlistButton){wishlistButton.setAttribute("aria-pressed",String(saved));wishlistButton.textContent=saved?"♥ Saved":"♡ Save";}}
-  updateWishlistButton();
-  wishlistButton?.addEventListener("click",()=>{let saved=readWishlist();const exists=saved.some(item=>item.id===wishlistProduct.id);saved=exists?saved.filter(item=>item.id!==wishlistProduct.id):[...saved,wishlistProduct];localStorage.setItem("shopco-wishlist",JSON.stringify(saved));updateWishlistButton();});
+  const catalog = {
+    "tape-tee": { id: "tape-tee", name: "T-shirt with Tape Details", price: 120, currency: "USD", image: "images/image%207.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L", "XL"], description: "A versatile everyday T-shirt with clean tape detailing and a comfortable fit." },
+    "skinny-jeans": { id: "skinny-jeans", name: "Skinny Fit Jeans", price: 240, oldPrice: 260, currency: "USD", image: "images/image%208.png", rating: 3.5, colour: "blue", sizes: ["S", "M", "L", "XL"], description: "A modern pair of skinny-fit jeans designed for easy styling and everyday wear." },
+    "checkered-shirt": { id: "checkered-shirt", name: "Checkered Shirt", price: 180, currency: "USD", image: "images/image%209.png", rating: 4.5, colour: "red", sizes: ["S", "M", "L", "XL"], description: "A classic checkered shirt that adds a confident touch to casual outfits." },
+    "striped-tee": { id: "striped-tee", name: "Sleeve Striped T-shirt", price: 130, oldPrice: 160, currency: "USD", image: "images/image%2010%202.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L"], description: "A striped T-shirt made for comfortable everyday outfits." },
+    "vertical-shirt": { id: "vertical-shirt", name: "Vertical Striped Shirt", price: 212, oldPrice: 232, currency: "USD", image: "images/image%207%203.png", rating: 5, colour: "green", sizes: ["M", "L", "XL"], description: "A smart vertical-striped shirt with a relaxed, easy-to-style look." },
+    "courage-tee": { id: "courage-tee", name: "Courage Graphic T-shirt", price: 145, currency: "USD", image: "images/image%208%205.png", rating: 4, colour: "orange", sizes: ["S", "M", "L", "XL"], description: "A graphic T-shirt that brings a bold detail to your everyday wardrobe." },
+    "bermuda-shorts": { id: "bermuda-shorts", name: "Loose Fit Bermuda Shorts", price: 80, currency: "USD", image: "images/image%209%205.png", rating: 3, colour: "blue", sizes: ["S", "M", "L", "XL"], description: "Comfortable loose-fit Bermuda shorts for relaxed everyday wear." },
+    "faded-jeans": { id: "faded-jeans", name: "Faded Skinny Jeans", price: 210, currency: "USD", image: "images/image%2010-1.png", rating: 4.5, colour: "black", sizes: ["S", "M", "L"], description: "Faded skinny jeans with a versatile finish for casual outfits." }
+  };
 
+  const defaultProduct = {
+    id: "one-life-graphic-tshirt",
+    name: "One Life Graphic T-Shirt",
+    price: 260000,
+    oldPrice: 300000,
+    currency: "NGN",
+    image: "images/image%201.png",
+    rating: 4.5,
+    colour: "olive",
+    sizes: ["S", "M", "L", "XL"],
+    description: "This graphic T-shirt is perfect for any occasion. Crafted from a soft and breathable fabric, it offers comfort and style."
+  };
+
+  const requestedID = new URLSearchParams(window.location.search).get("product");
+  const product = catalog[requestedID] || defaultProduct;
+  const title = document.querySelector("#product-title");
   const mainImage = document.querySelector("#main-product-image");
-  const thumbnails = document.querySelectorAll(".product-thumbnail");
+  const price = document.querySelector(".current-price");
+  const oldPrice = document.querySelector(".original-price");
+  const discount = document.querySelector(".product-price .discount");
+  const description = document.querySelector(".product-description");
+  const rating = document.querySelector(".product-rating-summary");
+  const wishlistButton = document.querySelector("#product-wishlist-toggle");
+  const quantityInput = document.querySelector("#product-quantity");
+  const productForm = document.querySelector(".product-options");
+  const thumbnails = [...document.querySelectorAll(".product-thumbnail")];
+
+  const formatMoney = (amount, currency) => new Intl.NumberFormat("en-US", {
+    style: "currency", currency, maximumFractionDigits: 0
+  }).format(amount);
+
+  title.textContent = product.name;
+  document.title = product.name + " | SHOP.CO";
+  description.textContent = product.description;
+  mainImage.src = product.image;
+  mainImage.alt = product.name;
+  price.textContent = formatMoney(product.price, product.currency);
+
+  if (product.oldPrice) {
+    oldPrice.hidden = false;
+    oldPrice.textContent = formatMoney(product.oldPrice, product.currency);
+    const percentage = Math.round((1 - product.price / product.oldPrice) * 100);
+    discount.hidden = false;
+    discount.textContent = "-" + percentage + "%";
+  } else {
+    oldPrice.hidden = true;
+    discount.hidden = true;
+  }
+
+  if (rating) {
+    const stars = rating.querySelector(".rating-stars");
+    const score = rating.querySelector(".rating-score");
+    if (stars) stars.setAttribute("aria-label", product.rating + " out of 5 stars");
+    if (score) score.textContent = product.rating.toFixed(1) + "/5";
+  }
+
+  if (requestedID && catalog[requestedID]) {
+    thumbnails.forEach((thumbnail, index) => {
+      if (index === 0) {
+        const image = thumbnail.querySelector("img");
+        image.src = product.image;
+        image.alt = product.name;
+        thumbnail.hidden = false;
+        thumbnail.classList.add("is-active");
+        thumbnail.setAttribute("aria-pressed", "true");
+      } else {
+        thumbnail.hidden = true;
+      }
+    });
+  }
+
+  function readWishlist() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("shopco-wishlist") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function updateWishlistButton() {
+    const saved = readWishlist().some((item) => item.id === product.id);
+    wishlistButton.setAttribute("aria-pressed", String(saved));
+    wishlistButton.textContent = saved ? "♥ Saved" : "♡ Save";
+  }
+
+  updateWishlistButton();
+
+  wishlistButton.addEventListener("click", () => {
+    const saved = readWishlist();
+    const exists = saved.some((item) => item.id === product.id);
+    const next = exists
+      ? saved.filter((item) => item.id !== product.id)
+      : [...saved, { ...product, image: product.image }];
+
+    try {
+      localStorage.setItem("shopco-wishlist", JSON.stringify(next));
+      updateWishlistButton();
+    } catch {
+      wishlistButton.textContent = "Unable to save";
+    }
+  });
 
   thumbnails.forEach((thumbnail) => {
     thumbnail.addEventListener("click", () => {
       const image = thumbnail.querySelector("img");
       if (!image || !mainImage) return;
       mainImage.src = image.src;
-      mainImage.alt = image.alt || thumbnail.getAttribute("aria-label") || "Product image";
+      mainImage.alt = image.alt || thumbnail.getAttribute("aria-label") || product.name;
       thumbnails.forEach((item) => {
         item.classList.remove("is-active");
         item.setAttribute("aria-pressed", "false");
@@ -25,7 +129,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  const quantityInput = document.querySelector("#product-quantity");
   document.querySelector(".quantity-decrease")?.addEventListener("click", () => {
     quantityInput.value = Math.max(1, Number(quantityInput.value || 1) - 1);
   });
@@ -36,8 +139,38 @@ document.addEventListener("DOMContentLoaded", () => {
     quantityInput.value = Math.min(99, Math.max(1, Number(quantityInput.value || 1)));
   });
 
+  const sizeInputs = [...document.querySelectorAll('input[name="product-size"]')];
+  const sizeMap = { small: "S", medium: "M", large: "L", "x-large": "XL" };
+  sizeInputs.forEach((input) => {
+    const size = sizeMap[input.value];
+    const label = input.closest("label");
+    const available = product.sizes.includes(size);
+    if (label) label.hidden = !available;
+    input.checked = available && size === (product.sizes.includes("M") ? "M" : product.sizes[0]);
+    input.disabled = !available;
+  });
+
+  const colourInputs = [...document.querySelectorAll('input[name="product-colour"]')];
+  colourInputs.forEach((input, index) => {
+    const label = input.closest("label");
+    if (index === 0) {
+      input.value = product.colour;
+      input.checked = true;
+      input.setAttribute("aria-label", product.colour);
+      const swatch = label?.querySelector(".colour-swatch");
+      if (swatch) {
+        const colourValues = { olive: "#78805a", "dark-green": "#244b38", navy: "#263b63", black: "#171717", blue: "#426b9a", red: "#a83c3c", green: "#47744f", orange: "#d87832" };
+        swatch.style.backgroundColor = colourValues[product.colour] || "#777";
+      }
+      if (label) label.hidden = false;
+    } else if (label) {
+      label.hidden = true;
+    }
+  });
+
   const tabs = [...document.querySelectorAll(".product-tab")];
   const panels = [...document.querySelectorAll(".product-tab-panel")];
+
   function activateTab(tab) {
     tabs.forEach((item) => {
       const active = item === tab;
@@ -49,6 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
       panel.hidden = panel.id !== tab.getAttribute("aria-controls");
     });
   }
+
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => activateTab(tab));
     tab.addEventListener("keydown", (event) => {
@@ -62,45 +196,61 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  const productForm = document.querySelector(".product-options");
-  productForm?.addEventListener("submit", (event) => {
+  productForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const colour = document.querySelector('input[name="product-colour"]:checked')?.value || "olive";
-    const size = document.querySelector('input[name="product-size"]:checked')?.value || "large";
-    const quantity = Number(quantityInput?.value || 1);
+    const colour = document.querySelector('input[name="product-colour"]:checked')?.value || product.colour;
+    const selectedSize = document.querySelector('input[name="product-size"]:checked')?.value || "large";
+    const size = sizeMap[selectedSize] || selectedSize;
+    const quantity = Math.max(1, Math.min(99, Number(quantityInput.value || 1)));
     const item = {
-      id: "one-life-graphic-tshirt",
-      name: "One Life Graphic T-Shirt",
-      price: 260000,
-      currency: "NGN",
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      currency: product.currency,
       colour,
       size,
       quantity,
-      image: "images/image%201.png"
+      image: product.image
     };
+
     let cart = [];
-    try { cart = JSON.parse(localStorage.getItem("shopco-cart") || "[]"); } catch { cart = []; }
+    try {
+      const stored = JSON.parse(localStorage.getItem("shopco-cart") || "[]");
+      cart = Array.isArray(stored) ? stored : [];
+    } catch {
+      cart = [];
+    }
+
     const existing = cart.find((entry) => entry.id === item.id && entry.colour === colour && entry.size === size);
-    if (existing) existing.quantity += quantity;
+    if (existing) existing.quantity = Number(existing.quantity || 0) + quantity;
     else cart.push(item);
-    localStorage.setItem("shopco-cart", JSON.stringify(cart));
-    const button = document.querySelector(".add-to-cart");
-    const originalText = button.textContent;
-    button.textContent = "Added to Cart ✓";
-    window.setTimeout(() => { button.textContent = originalText; }, 1600);
+
+    try {
+      localStorage.setItem("shopco-cart", JSON.stringify(cart));
+      const button = document.querySelector(".add-to-cart");
+      const originalText = button.textContent;
+      button.textContent = "Added to Cart ✓";
+      button.disabled = true;
+      window.setTimeout(() => {
+        button.textContent = originalText;
+        button.disabled = false;
+      }, 1200);
+    } catch {
+      document.querySelector(".add-to-cart").textContent = "Unable to add item";
+    }
   });
 
   document.querySelector("#review-sort")?.addEventListener("change", (event) => {
-    const grid = document.querySelector(".review-grid");
-    const cards = [...(grid?.querySelectorAll(".review-card") || [])];
-    const rating = (card) => {
+    const reviewGrid = document.querySelector(".review-grid");
+    const cards = [...(reviewGrid?.querySelectorAll(".review-card") || [])];
+    const getRating = (card) => {
       const stars = card.querySelector(".review-stars")?.textContent || "";
       return (stars.match(/★/g) || []).length + (stars.includes("½") ? 0.5 : 0);
     };
-    if (event.target.value === "highest") cards.sort((a, b) => rating(b) - rating(a));
-    if (event.target.value === "lowest") cards.sort((a, b) => rating(a) - rating(b));
+    if (event.target.value === "highest") cards.sort((a, b) => getRating(b) - getRating(a));
+    if (event.target.value === "lowest") cards.sort((a, b) => getRating(a) - getRating(b));
     if (event.target.value === "latest") cards.reverse();
-    cards.forEach((card) => grid.append(card));
+    cards.forEach((card) => reviewGrid.append(card));
   });
 
   document.querySelector(".load-more-reviews")?.addEventListener("click", (event) => {
@@ -113,6 +263,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!name) return;
     const comment = window.prompt("Write your review:");
     if (!comment) return;
+
     const card = document.createElement("article");
     card.className = "review-card";
     const heading = document.createElement("div");
@@ -121,6 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
     stars.className = "review-stars";
     stars.textContent = "★★★★★";
     heading.append(stars);
+
     const title = document.createElement("h3");
     title.textContent = name;
     const text = document.createElement("p");
