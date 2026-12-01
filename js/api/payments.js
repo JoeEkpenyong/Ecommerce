@@ -48,7 +48,15 @@ export async function verifyPayment({ reference, orderId } = {}) {
 
 export async function processPayment({ email, amount, orderId, reference } = {}) {
   if (!orderId) throw new Error("An order ID is required before payment.");
-  const callback = await initializePayment({ email, amount, reference });
+  const referenceKey = "shopco-payment-reference-" + orderId;
+  const savedReference = sessionStorage.getItem(referenceKey);
+  const callback = savedReference
+    ? { reference: savedReference, resumed: true }
+    : await initializePayment({ email, amount, reference });
+
+  if (!callback.reference) throw new Error("The payment provider did not return a transaction reference.");
+  sessionStorage.setItem(referenceKey, callback.reference);
+
   const verification = await verifyPayment({
     reference: callback.reference,
     orderId
@@ -61,6 +69,7 @@ export async function processPayment({ email, amount, orderId, reference } = {})
     status: "Paid",
     verification
   });
+  sessionStorage.removeItem(referenceKey);
   return { callback, verification, order };
 }
 
