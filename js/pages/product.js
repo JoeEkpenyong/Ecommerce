@@ -1,5 +1,7 @@
 /* Product detail page: product selection, gallery, wishlist, cart and reviews. */
 import { getProductById } from "../api/products.js";
+import { getCart, addToCart } from "../api/cart.js";
+import { getWishlist, addToWishlist, removeFromWishlist } from "../api/wishlist.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   const catalog = {
@@ -231,15 +233,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   updateWishlistButton();
 
-  wishlistButton.addEventListener("click", () => {
-    const saved = readWishlist();
-    const exists = saved.some((item) => item.id === product.id);
-    const next = exists
-      ? saved.filter((item) => item.id !== product.id)
-      : [...saved, { ...product, image: product.image }];
-
+  wishlistButton.addEventListener("click", async () => {
     try {
-      localStorage.setItem("shopco-wishlist", JSON.stringify(next));
+      const saved = await getWishlist();
+      const exists = saved.some((item) => item.id === product.id);
+      if (exists) await removeFromWishlist(product.id);
+      else await addToWishlist({ ...product, image: product.image });
       updateWishlistButton();
     } catch {
       wishlistButton.textContent = "Unable to save";
@@ -351,7 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  productForm.addEventListener("submit", (event) => {
+  productForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const colour =
       document.querySelector('input[name="product-colour"]:checked')?.value ||
@@ -375,13 +374,7 @@ document.addEventListener("DOMContentLoaded", () => {
       image: product.image,
     };
 
-    let cart = [];
-    try {
-      const stored = JSON.parse(localStorage.getItem("shopco-cart") || "[]");
-      cart = Array.isArray(stored) ? stored : [];
-    } catch {
-      cart = [];
-    }
+    const cart = await getCart();
 
     if (
       cart.some(
@@ -402,12 +395,8 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelector(".add-to-cart").textContent = stock <= 0 ? "Out of stock" : "Only " + Math.max(0, stock - alreadyInCart) + " more available";
       return;
     }
-    if (existing) existing.quantity = alreadyInCart + quantity;
-    else cart.push(item);
-
     try {
-      localStorage.setItem("shopco-cart", JSON.stringify(cart));
-      window.dispatchEvent(new Event("cart:updated"));
+      await addToCart(item);
       const button = document.querySelector(".add-to-cart");
       const originalText = button.textContent;
       button.textContent = "Added to Cart ✓";
