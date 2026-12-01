@@ -188,6 +188,11 @@ function loadSavedAddresses() {
       if (field) field.value = value;
     });
   });
+  const defaultAddress = addresses.find((address) => address.isDefault);
+  if (defaultAddress) {
+    selector.value = defaultAddress.id;
+    selector.dispatchEvent(new Event("change"));
+  }
 }
 
 function restoreGuestDraft() {
