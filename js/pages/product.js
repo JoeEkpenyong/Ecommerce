@@ -227,6 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       localStorage.setItem("shopco-cart", JSON.stringify(cart));
+      window.dispatchEvent(new Event("cart:updated"));
       const button = document.querySelector(".add-to-cart");
       const originalText = button.textContent;
       button.textContent = "Added to Cart ✓";
