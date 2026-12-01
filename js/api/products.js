@@ -1,3 +1,5 @@
+import { apiRequest } from "../config/supabase.js";
+
 const PRODUCT_KEY = "shopco-products";
 
 const starterProducts = [
@@ -26,6 +28,14 @@ function saveProducts(products) {
 }
 
 export async function getProducts(filters = {}) {
+  if (window.SHOPCO_API_BASE_URL) {
+    const query = new URLSearchParams(
+      Object.entries(filters).filter(([, value]) => value !== undefined && value !== null && value !== ""),
+    );
+    const remoteProducts = await apiRequest("products" + (query.size ? "?" + query.toString() : ""));
+    return Array.isArray(remoteProducts) ? remoteProducts : remoteProducts.data || [];
+  }
+
   let products = readProducts().filter((product) => product.status !== "archived");
   if (filters.category) products = products.filter((product) => product.category === filters.category);
   if (filters.search) products = products.filter((product) => product.name.toLowerCase().includes(filters.search.toLowerCase()));
@@ -37,6 +47,10 @@ export async function getProducts(filters = {}) {
 }
 
 export async function getProductById(id) {
+  if (window.SHOPCO_API_BASE_URL) {
+    const result = await apiRequest("products/" + encodeURIComponent(id));
+    return result?.data || result || null;
+  }
   return readProducts().find((product) => product.id === id) || null;
 }
 
