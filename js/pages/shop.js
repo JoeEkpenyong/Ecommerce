@@ -1,4 +1,5 @@
 import { getProducts } from "../api/products.js";
+import { getCategories } from "../api/categories.js";
 import { addToCart, getCart } from "../api/cart.js";
 import { addToWishlist, removeFromWishlist } from "../api/wishlist.js";
 
@@ -17,25 +18,25 @@ const categoryParam = params.get("category");
 const requestedSort = params.get("sort");
 
 const categoryFilter = document.querySelector('input[name="category"]')?.closest(".filter-options");
-if (categoryFilter) {
+async function populateCategoryFilters() {
+  if (!categoryFilter) return;
   try {
-    const savedCategories = JSON.parse(localStorage.getItem("shopco-categories") || "[]");
-    if (Array.isArray(savedCategories)) {
-      savedCategories.filter((category) => category.active !== false).forEach((category) => {
-        if (categoryFilter.querySelector('input[value="' + CSS.escape(category.id) + '"]')) return;
-        const label = document.createElement("label");
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.name = "category";
-        input.value = category.id;
-        label.append(input, document.createTextNode(" " + category.name));
-        categoryFilter.append(label);
-      });
-    }
+    const categories = await getCategories();
+    categories.filter((category) => category.active !== false).forEach((category) => {
+      if (categoryFilter.querySelector('input[value="' + CSS.escape(category.id) + '"]')) return;
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "category";
+      input.value = category.id;
+      label.append(input, document.createTextNode(" " + category.name));
+      categoryFilter.append(label);
+    });
   } catch {
-    // Keep the built-in category filters if browser storage is unavailable.
+    // Keep the built-in category filters when the category service is unavailable.
   }
 }
+populateCategoryFilters();
 
 const categoryNames = {
   casual: "Casual",
