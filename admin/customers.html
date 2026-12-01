@@ -1,1 +1,35 @@
-<!-- admin/customers.html: administration page scaffold. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Customer records saved in this browser demo.">
+<title>Customers | SHOP.CO Admin</title>
+<link rel="stylesheet" href="../css/main.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/admin.css">
+<link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<header class="site-header"><div class="header-inner"><a class="site-logo" href="../index.html">SHOP.CO <small>ADMIN</small></a><nav aria-label="Main navigation"><a href="../index.html">View storefront</a></nav><button class="action-button" id="admin-signout" type="button">Admin sign out</button></div></header>
+<main class="admin-shell" data-area="admin" data-page="customers">
+<div class="page-heading"><div><p><a href="../index.html">Storefront</a> / Administration</p><h1>Customers</h1><p>Customer records saved in this browser demo.</p></div></div>
+<div class="admin-layout"><aside class="admin-sidebar"><h2>Store management</h2><nav class="admin-nav" aria-label="Admin navigation"><a href="dashboard.html" >Dashboard</a>
+<a href="products.html" >Products</a>
+<a href="product-form.html" >Add product</a>
+<a href="categories.html" >Categories</a>
+<a href="inventory.html" >Inventory</a>
+<a href="orders.html" >Orders</a>
+<a href="customers.html" aria-current="page">Customers</a>
+<a href="coupons.html" >Coupons</a>
+<a href="reviews.html" >Reviews</a>
+<a href="refunds.html" >Refunds</a>
+<a href="returns.html" >Returns</a>
+<a href="disputes.html" >Disputes</a>
+<a href="content.html" >Content</a>
+<a href="settings.html" >Settings</a><a href="dispute-details.html">Dispute details</a></nav></aside><div class="admin-content"><section class="panel"><div class="toolbar"><input id="record-search" type="search" placeholder="Search records..." aria-label="Search records"><select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option><option>Pending</option><option>Processing</option><option>Completed</option><option>Cancelled</option><option>Requested</option><option>Open</option><option>Resolved</option></select></div><div id="record-list" class="card-list"></div></section></div></div>
+<p class="inline-message">Local demo workspace only. Secure admin authentication and shared database are not configured.</p>
+</main>
+<script src="../js/main.js" defer></script>
+</body>
+</html>
