@@ -891,6 +891,8 @@ function showToast(message, type = "info", duration = 3500) {
   }
   const toast = document.createElement("div");
   toast.className = "shopco-toast shopco-toast--" + type;
+  toast.setAttribute("role", type === "error" ? "alert" : "status");
+  toast.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
   toast.textContent = String(message);
   region.append(toast);
   requestAnimationFrame(() => toast.classList.add("is-visible"));
