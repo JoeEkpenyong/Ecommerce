@@ -153,6 +153,43 @@ document.querySelectorAll('input[name="delivery"]').forEach((input) => {
   input.addEventListener("change", updateTotals);
 });
 
+function loadSavedAddresses() {
+  const selector = document.querySelector("#saved-address-select");
+  if (!selector) return;
+  let addresses = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("shopco-addresses") || "[]");
+    addresses = Array.isArray(saved) ? saved : [];
+  } catch {
+    addresses = [];
+  }
+  addresses.forEach((address) => {
+    const option = document.createElement("option");
+    option.value = address.id;
+    option.textContent = [address.recipient, address.line1, address.city, address.isDefault ? "Default" : ""].filter(Boolean).join(" — ");
+    selector.append(option);
+  });
+  selector.addEventListener("change", () => {
+    const address = addresses.find((item) => item.id === selector.value);
+    if (!address) return;
+    const parts = String(address.recipient || "").trim().split(/\s+/);
+    const values = {
+      firstName: parts.shift() || "",
+      lastName: parts.join(" "),
+      phone: address.phone || "",
+      address: address.line1 || "",
+      city: address.city || "",
+      state: address.state || "",
+      postcode: address.postalCode || "",
+      country: address.country || "Nigeria",
+    };
+    Object.entries(values).forEach(([name, value]) => {
+      const field = form.elements.namedItem(name);
+      if (field) field.value = value;
+    });
+  });
+}
+
 function restoreGuestDraft() {
   try {
     const saved = JSON.parse(sessionStorage.getItem(GUEST_DRAFT_KEY) || "null");
@@ -194,6 +231,30 @@ form.addEventListener("submit", (event) => {
 
   if (!form.reportValidity()) return;
 
+  let currentProducts = [];
+  try {
+    const savedProducts = JSON.parse(localStorage.getItem("shopco-products") || "null");
+    currentProducts = Array.isArray(savedProducts) ? savedProducts : [];
+  } catch {
+    currentProducts = [];
+  }
+  for (const item of cart) {
+    const current = currentProducts.find((product) => product.id === item.id);
+    if (!current) continue;
+    if (current.status === "archived" || Number(current.stock || 0) <= 0) {
+      error.textContent = item.name + " is no longer available. Please return to your cart.";
+      return;
+    }
+    if (Number(item.quantity || 1) > Number(current.stock || 0)) {
+      error.textContent = "Only " + current.stock + " unit(s) of " + item.name + " remain. Update your cart before continuing.";
+      return;
+    }
+    if (Number(current.price) !== Number(item.price)) {
+      error.textContent = "The price of " + item.name + " has changed. Return to your cart and review the updated price.";
+      return;
+    }
+  }
+
   const formData = new FormData(form);
   const customer = {};
   ["email", "phone", "firstName", "lastName", "address", "city", "state", "postcode", "country", "instructions"].forEach((name) => {
@@ -229,5 +290,6 @@ document.querySelector(".announcement-close")?.addEventListener("click", () => {
   document.querySelector(".announcement-bar")?.remove();
 });
 
+loadSavedAddresses();
 restoreGuestDraft();
 renderCheckout();
