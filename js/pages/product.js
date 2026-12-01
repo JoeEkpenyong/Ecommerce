@@ -1,4 +1,6 @@
 /* Product detail page: product selection, gallery, wishlist, cart and reviews. */
+import { getProductById } from "../api/products.js";
+
 document.addEventListener("DOMContentLoaded", () => {
   const catalog = {
     "tape-tee": {
@@ -127,7 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const requestedID = new URLSearchParams(window.location.search).get(
     "product",
   );
-  const product = (() => {
+  let product = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem("shopco-products") || "[]");
       if (Array.isArray(saved)) {
@@ -585,6 +587,50 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   newsletterForm.reset();
   });
+
+  if (requestedID) {
+    getProductById(requestedID)
+      .then((record) => {
+        if (!record) return;
+        product = { ...product, ...record };
+        title.textContent = product.name;
+        document.title = product.name + " | SHOP.CO";
+        description.textContent = product.description || "";
+        mainImage.src = product.image || mainImage.src;
+        mainImage.alt = product.name;
+        price.textContent = formatMoney(product.price, product.currency || "USD");
+        if (product.oldPrice) {
+          oldPrice.hidden = false;
+          oldPrice.textContent = formatMoney(product.oldPrice, product.currency || "USD");
+          discount.hidden = false;
+          discount.textContent = "-" + Math.round((1 - Number(product.price) / Number(product.oldPrice)) * 100) + "%";
+        } else {
+          oldPrice.hidden = true;
+          discount.hidden = true;
+        }
+        const liveStock = Math.max(0, Number(product.stock ?? 0));
+        if (stockStatus) {
+          stockStatus.textContent = liveStock > 0 ? liveStock + " in stock — ready to add to your cart." : "Currently out of stock.";
+          stockStatus.style.color = liveStock > 0 ? "#32804b" : "#b42318";
+        }
+        if (quantityInput) {
+          quantityInput.max = String(Math.max(1, liveStock));
+          quantityInput.disabled = liveStock <= 0;
+        }
+        if (purchaseButton && liveStock <= 0) {
+          purchaseButton.disabled = true;
+          purchaseButton.textContent = "Out of stock";
+        }
+        if (rating) {
+          const stars = rating.querySelector(".rating-stars");
+          const score = rating.querySelector(".rating-score");
+          if (stars) stars.setAttribute("aria-label", Number(product.rating || 0) + " out of 5 stars");
+          if (score) score.textContent = Number(product.rating || 0).toFixed(1) + "/5";
+        }
+        updateWishlistButton();
+      })
+      .catch((loadError) => console.warn("The product API could not refresh this product:", loadError));
+  }
 
   document
     .querySelector(".announcement-close")
