@@ -106,6 +106,17 @@ const form = document.querySelector("#checkout-form");
 const itemsNode = document.querySelector("#checkout-items");
 const error = document.querySelector("#checkout-error");
 
+const paymentNote = document.querySelector(".checkout-payment-note");
+const placeOrderButton = form?.querySelector('button[type="submit"]');
+if (paymentNote) {
+  paymentNote.textContent = isPaymentReady()
+    ? "Card payments will open in Paystack's secure payment window. Your order is confirmed only after server-side verification."
+    : "Payments are not fully configured yet. You can create a demo order, but no money will be collected.";
+}
+if (placeOrderButton && isPaymentReady()) {
+  placeOrderButton.innerHTML = "Continue to secure payment <span>→</span>";
+}
+
 function updateTotals() {
   const method =
     document.querySelector('input[name="delivery"]:checked')?.value ||
