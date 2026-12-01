@@ -42,7 +42,7 @@ export async function syncOrderNotifications(orders = []) {
   const additions = (Array.isArray(orders) ? orders : []).map((order) => {
     const status = order.status || "Pending";
     return {
-      id: "order-" + order.id + "-" + String(status).replace(/\\s+/g, "-"),
+      id: "order-" + order.id + "-" + String(status).replace(/\s+/g, "-"),
       title: "Order " + (order.orderNumber || order.id),
       text: "Your order status is now " + status + ".",
       type: "order",
