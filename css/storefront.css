@@ -121,3 +121,5 @@
  .related-product-card h3{font-size:11px}
  .related-product-card .product-price{font-size:14px}
 }
+/* Wishlist controls */
+.product-purchase-actions{flex-wrap:wrap}.product-wishlist-toggle{min-height:43px;padding:0 16px;border:1px solid #e5e5e5;border-radius:24px;background:#fff;color:#111;font-size:12px;cursor:pointer}.product-wishlist-toggle[aria-pressed="true"]{color:#e23b4b;border-color:#e23b4b}
