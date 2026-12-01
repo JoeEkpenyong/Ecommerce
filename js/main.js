@@ -322,6 +322,30 @@ function initAdminPage(root) {
       );
     }
     renderList(container, orders.slice().reverse().slice(0, 6), "No orders have been placed in this browser demo.", (order) => createRecordRow(order.id, order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "", formatCurrency(order.total, order.currency), [{ type: "status", value: order.status || "Pending" }]));
+
+    const enquiryList = root.querySelector("#support-enquiry-list");
+    const drawEnquiries = () => {
+      const enquiries = get("shopco-enquiries").slice().reverse();
+      renderList(enquiryList, enquiries, "No customer enquiries have been submitted yet.", (enquiry) => {
+        const actions = [
+          { type: "status", value: enquiry.status || "New" },
+          { label: "Reply / add note", onClick: () => {
+            const reply = promptValue("Write a support reply or internal note:", "");
+            if (reply === null || !reply.trim()) return;
+            const replies = [...(enquiry.replies || []), { message: reply.trim(), createdAt: new Date().toISOString(), staff: "Support staff" }];
+            updateRecord("shopco-enquiries", enquiry.id, { replies, status: "In progress" });
+            drawEnquiries();
+          } },
+          { label: "Update status", onClick: () => {
+            const status = promptValue("Status (New, In progress, Waiting for customer, Resolved, Closed):", enquiry.status || "New");
+            if (status) { updateRecord("shopco-enquiries", enquiry.id, { status: status.trim() }); drawEnquiries(); }
+          } }
+        ];
+        const latestReply = (enquiry.replies || []).slice(-1)[0];
+        return createRecordRow(enquiry.name + " · " + enquiry.subject, enquiry.message, enquiry.email + " · " + (enquiry.createdAt ? new Date(enquiry.createdAt).toLocaleString() : "") + (latestReply ? " · Latest note: " + latestReply.message : ""), actions);
+      });
+    };
+    drawEnquiries();
   }
 
   if (["products", "inventory"].includes(page)) {
@@ -451,6 +475,13 @@ function initAdminPage(root) {
           actions.push({ label: "Update status", onClick: () => {
             const next = promptValue("New status:", item.status || "Pending");
             if (next) { updateRecord(key, item.id, { status: next.trim() }); draw(); }
+          } });
+          if (page === "disputes") actions.push({ label: "Request evidence", onClick: () => {
+            const request = promptValue("Describe the additional evidence needed from the customer:", "");
+            if (request === null || !request.trim()) return;
+            const evidenceRequests = [...(item.evidenceRequests || []), { message: request.trim(), requestedAt: new Date().toISOString(), status: "Awaiting customer" }];
+            updateRecord(key, item.id, { evidenceRequests, status: "Waiting for customer" });
+            draw();
           } });
           if (page === "disputes") actions.push({ label: "Add resolution note", onClick: () => {
             const note = promptValue("Resolution / review note:", item.resolutionNote || "");
