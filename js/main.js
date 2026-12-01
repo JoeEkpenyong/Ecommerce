@@ -375,6 +375,14 @@ function initAdminPage(root) {
       page === "coupons" ? Number(item.discount || 0) + "% discount" : (item.description || "Product category"),
       (item.active === false ? "Inactive" : "Active") + " · " + item.id,
       [
+        ...(page === "categories" ? [{ label: "Edit", onClick: () => {
+          const name = promptValue("Category name:", item.name);
+          if (name === null || !name.trim()) return;
+          const description = promptValue("Category description:", item.description || "");
+          if (description === null) return;
+          updateRecord(key, item.id, { name: name.trim(), description });
+          draw();
+        } }] : []),
         { label: item.active === false ? "Activate" : "Deactivate", onClick: () => { updateRecord(key, item.id, { active: item.active === false }); draw(); } },
         { label: "Delete", onClick: () => { if (window.confirm("Delete " + item.name + "?")) { set(key, get(key).filter((saved) => saved.id !== item.id)); draw(); } } }
       ]
