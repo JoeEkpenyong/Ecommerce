@@ -15,15 +15,17 @@ export async function getCart() { return readCart(); }
 
 export async function addToCart(item) {
   if (!item?.id || !item.name) throw new Error("A valid product is required.");
+  const quantity = Math.floor(Number(item.quantity || 1));
+  if (!Number.isFinite(quantity) || quantity < 1) throw new Error("Quantity must be a whole number greater than zero.");
   const cart = readCart();
   const existing = cart.find((entry) => entry.id === item.id && entry.size === item.size && entry.colour === item.colour);
-  if (existing) existing.quantity = Number(existing.quantity || 1) + Number(item.quantity || 1);
-  else cart.push({ ...item, quantity: Math.max(1, Number(item.quantity || 1)) });
+  if (existing) existing.quantity = Math.floor(Number(existing.quantity || 1)) + quantity;
+  else cart.push({ ...item, quantity });
   return writeCart(cart);
 }
 
 export async function updateCartItem(id, changes = {}) {
-  const cart = readCart().map((item) => item.id === id ? { ...item, ...changes, quantity: Math.max(1, Number(changes.quantity ?? item.quantity)) } : item);
+  const cart = readCart().map((item) => item.id === id ? { ...item, ...changes, quantity: Math.max(1, Math.floor(Number(changes.quantity ?? item.quantity ?? 1))) } : item);
   return writeCart(cart);
 }
 
