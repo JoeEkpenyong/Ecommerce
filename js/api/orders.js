@@ -135,6 +135,7 @@ export async function updateOrderStatus(id, status, options = {}) {
   orders[index] = {
     ...order,
     status,
+    ...(status === "Delivered" ? { deliveredAt: now } : {}),
     updatedAt: now,
     statusHistory: [...(order.statusHistory || []), {
       status,
@@ -195,19 +196,50 @@ export async function updateOrderTracking(id, tracking) {
   return orders[index];
 }
 
-export async function recordPaymentConfirmation(id, payment) {
+export async function recordPaymentConfirmation(id, payment = {}) {
+  if (payment.verified !== true) {
+    throw new Error("Payment must be verified by a trusted payment server before inventory can be deducted. Client-side confirmation is not sufficient.");
+  }
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === id || order.orderNumber === id);
   if (index < 0) throw new Error("Order not found.");
-  if (orders[index].payment?.status === "Paid") throw new Error("This order is already marked as paid.");
+  const order = orders[index];
+  if (order.payment?.status === "Paid") throw new Error("This order is already marked as paid.");
+
+  const products = JSON.parse(localStorage.getItem("shopco-products") || "[]");
+  const updatedProducts = products.map((product) => ({ ...product, variants: Array.isArray(product.variants) ? product.variants.map((variant) => ({ ...variant })) : [] }));
+  const movements = JSON.parse(localStorage.getItem("shopco-inventory-movements") || "[]");
   const now = new Date().toISOString();
+
+  for (const item of order.items) {
+    const product = updatedProducts.find((entry) => entry.id === (item.productId || item.id));
+    if (!product) continue;
+    const quantity = Number(item.quantity || 1);
+    if (item.variantId && product.variants.length) {
+      const variant = product.variants.find((entry) => entry.id === item.variantId);
+      if (!variant || Number(variant.stock || 0) < quantity) {
+        throw new Error("Insufficient stock for " + item.name + " (" + (item.size || item.color || "selected variation") + ").");
+      }
+      const before = Number(variant.stock || 0);
+      variant.stock = before - quantity;
+      movements.push({ id: makeId("MOV"), productId: product.id, productName: product.name, variantId: variant.id, type: "Sale", quantity, before, after: variant.stock, orderId: order.id, createdAt: now });
+    } else {
+      if (Number(product.stock || 0) < quantity) throw new Error("Insufficient stock for " + item.name + ".");
+      const before = Number(product.stock || 0);
+      product.stock = before - quantity;
+      movements.push({ id: makeId("MOV"), productId: product.id, productName: product.name, type: "Sale", quantity, before, after: product.stock, orderId: order.id, createdAt: now });
+    }
+  }
+
+  localStorage.setItem("shopco-products", JSON.stringify(updatedProducts));
+  localStorage.setItem("shopco-inventory-movements", JSON.stringify(movements));
   orders[index] = {
-    ...orders[index],
-    payment: { ...orders[index].payment, ...payment, status: "Paid", paidAt: now },
+    ...order,
+    payment: { ...order.payment, ...payment, verified: true, status: "Paid", paidAt: now },
     status: "Confirmed",
     updatedAt: now,
-    statusHistory: [...(orders[index].statusHistory || []), {
-      status: "Confirmed", note: "Payment confirmation recorded.", at: now, actor: "system"
+    statusHistory: [...(order.statusHistory || []), {
+      status: "Confirmed", note: "Payment verification recorded; inventory deducted.", at: now, actor: "system"
     }]
   };
   saveOrders(orders);
