@@ -166,6 +166,11 @@ grid.addEventListener("click", (event) => {
     cart = [];
   }
 
+  if (cart.some((item) => (item.currency || "USD") !== "USD")) {
+    button.textContent = "Cart uses another currency";
+    return;
+  }
+
   const size = product.sizes.includes("M") ? "M" : product.sizes[0];
   const existing = cart.find((item) => item.id === product.id && item.colour === product.colour && item.size === size);
   if (existing) existing.quantity = Math.max(1, Number(existing.quantity || 1)) + 1;
