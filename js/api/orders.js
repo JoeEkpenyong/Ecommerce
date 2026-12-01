@@ -43,7 +43,7 @@ function makeId(prefix) {
 }
 
 function notifyOrderStatus(order, status, message = "") {
-  const slug = String(status || "Pending").replace(/\\s+/g, "-");
+  const slug = String(status || "Pending").replace(/\s+/g, "-");
   return createNotification({
     id: "order-" + order.id + "-" + slug,
     title: "Order " + (order.orderNumber || order.id),
