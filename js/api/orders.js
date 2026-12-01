@@ -60,11 +60,16 @@ export async function createOrder(order) {
       throw new Error("An item in your order has invalid product, price or quantity details.");
     }
     return {
+      id: item.id,
       productId: item.id,
       name: String(item.name || "Product"),
       image: String(item.image || ""),
       sku: String(item.sku || ""),
+      size: item.size || null,
+      color: item.color || null,
+      variantId: item.variantId || null,
       variation: { size: item.size || null, color: item.color || null, variantId: item.variantId || null },
+      price,
       unitPrice: price,
       currency: item.currency || order.currency || "NGN",
       quantity,
