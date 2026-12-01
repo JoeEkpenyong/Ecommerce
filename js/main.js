@@ -250,7 +250,7 @@ function initAccountPage(root) {
   }
 
   if (page === "orders") {
-    renderList(root.querySelector("#record-list"), orders.slice().reverse(), "No orders have been recorded in this browser yet.", (order) => createRecordRow(order.id, (order.items || []).map((item) => item.name + " × " + item.quantity).join(", "), formatCurrency(order.total, order.currency), [{ type: "status", value: order.status }]));
+    renderList(root.querySelector("#record-list"), orders.slice().reverse(), "No orders have been recorded in this browser yet.", (order) => createRecordRow(order.id, (order.items || []).map((item) => item.name + " × " + item.quantity).join(", "), formatCurrency(order.total, order.currency), [{ type: "status", value: order.status }, { label: "View details", onClick: () => { window.location.href = "order-details.html?id=" + encodeURIComponent(order.id); } }]));
   }
 
   if (page === "wishlist") {
@@ -298,22 +298,27 @@ function initAccountPage(root) {
   }
 
   if (page === "order-details") {
-    root.querySelector("#lookup-form")?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const id = new FormData(event.currentTarget).get("orderId");
-      const order = orders.find((item) => item.id === id);
-      const container = root.querySelector("#record-list");
-      if (!order) return renderList(container, [], "No matching order was found.");
-      renderList(container, [order], "", (record) => {
+    const showOrder = (id) => {
+      const order = readStorage("shopco-orders", []).find((item) => item.id === id);
+      const target = root.querySelector("#record-list");
+      if (!order) return renderList(target, [], "No matching order was found.");
+      renderList(target, [order], "", (record) => {
         const card = document.createElement("article");
         card.className = "panel";
         card.append(createTextElement("h3", record.id), createStatus(record.status));
         card.append(createTextElement("p", "Placed: " + new Date(record.createdAt).toLocaleString()));
         (record.items || []).forEach((item) => card.append(createTextElement("p", item.name + " · " + item.quantity + " × " + formatCurrency(item.price, item.currency))));
         card.append(createTextElement("strong", "Total: " + formatCurrency(record.total, record.currency)));
+        if (record.shipping) card.append(createTextElement("p", "Shipping: " + [record.shipping.carrier, record.shipping.trackingNumber, record.shipping.address].filter(Boolean).join(" · ")));
         return card;
       });
+    };
+    root.querySelector("#lookup-form")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      showOrder(String(new FormData(event.currentTarget).get("orderId") || "").trim());
     });
+    const requestedId = new URLSearchParams(window.location.search).get("id");
+    if (requestedId) showOrder(requestedId);
   }
 
   root.querySelector("#account-signout")?.addEventListener("click", () => {
