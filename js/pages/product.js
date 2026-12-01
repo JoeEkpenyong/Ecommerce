@@ -445,33 +445,68 @@ document.addEventListener("DOMContentLoaded", () => {
       event.currentTarget.disabled = true;
     });
 
-  document
-    .querySelector(".write-review-button")
-    ?.addEventListener("click", () => {
-      const name = window.prompt("What name should appear on your review?");
-      if (!name) return;
-      const comment = window.prompt("Write your review:");
-      if (!comment) return;
-
+  const reviewGrid = document.querySelector(".review-grid");
+  const storedReviews = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("shopco-reviews") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  })();
+  storedReviews
+    .filter((review) => review.productId === product.id && review.status === "Approved")
+    .forEach((review) => {
       const card = document.createElement("article");
       card.className = "review-card";
       const heading = document.createElement("div");
       heading.className = "review-card-heading";
       const stars = document.createElement("p");
       stars.className = "review-stars";
-      stars.textContent = "★★★★★";
+      stars.textContent = "★".repeat(Math.max(1, Math.min(5, Number(review.rating || 5))));
       heading.append(stars);
-
       const title = document.createElement("h3");
-      title.textContent = name;
-      const text = document.createElement("p");
-      text.className = "review-text";
-      text.textContent = comment;
+      title.textContent = review.name || "Customer";
+      const comment = document.createElement("p");
+      comment.className = "review-text";
+      comment.textContent = review.comment || "";
       const date = document.createElement("p");
       date.className = "review-date";
-      date.textContent = "Posted just now";
-      card.append(heading, title, text, date);
-      document.querySelector(".review-grid")?.prepend(card);
+      date.textContent = review.createdAt ? new Date(review.createdAt).toLocaleDateString() : "Customer review";
+      card.append(heading, title, comment, date);
+      reviewGrid?.prepend(card);
+    });
+
+  document
+    .querySelector(".write-review-button")
+    ?.addEventListener("click", () => {
+      const name = window.prompt("What name should appear on your review?");
+      if (!name || !name.trim()) return;
+      const comment = window.prompt("Write your review:");
+      if (!comment || !comment.trim()) return;
+      const ratingValue = Number(window.prompt("Give this product a rating from 1 to 5:", "5"));
+      if (!Number.isInteger(ratingValue) || ratingValue < 1 || ratingValue > 5) {
+        window.alert("Please enter a rating from 1 to 5.");
+        return;
+      }
+      const review = {
+        id: "REV-" + Date.now(),
+        productId: product.id,
+        productName: product.name,
+        name: name.trim(),
+        comment: comment.trim(),
+        rating: ratingValue,
+        status: "Pending",
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem("shopco-reviews") || "[]");
+        const reviews = Array.isArray(saved) ? saved : [];
+        localStorage.setItem("shopco-reviews", JSON.stringify([...reviews, review]));
+        window.alert("Your review has been submitted for moderation. It will appear after approval.");
+      } catch {
+        window.alert("We could not save your review in this browser. Please try again.");
+      }
     });
 
   document
