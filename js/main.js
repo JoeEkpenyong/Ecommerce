@@ -107,24 +107,9 @@ function notifyLocal({ id, title, text, type = "info", sourceId = null }) {
 }
 
 async function loadSupabaseBrowserClient() {
-  if (!window.SHOPCO_SUPABASE_URL || !window.SHOPCO_SUPABASE_ANON_KEY) return false;
-  if (window.supabase?.createClient) return true;
-  await new Promise((resolve, reject) => {
-    const existing = document.querySelector('script[data-shopco-supabase]');
-    if (existing) {
-      existing.addEventListener("load", resolve, { once: true });
-      existing.addEventListener("error", reject, { once: true });
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-    script.async = true;
-    script.dataset.shopcoSupabase = "true";
-    script.onload = resolve;
-    script.onerror = () => reject(new Error("The authentication library could not be loaded. Check your network connection."));
-    document.head.append(script);
-  });
-  if (!window.supabase?.createClient) throw new Error("The Supabase browser library did not initialize.");
+  const config = await import("./config/supabase.js");
+  if (!config.isSupabaseConfigured) return false;
+  await config.getSupabaseClient();
   return true;
 }
 
@@ -139,9 +124,8 @@ function seedDemoProducts() {
 }
 
 async function initAccountPage(root) {
-  if (window.SHOPCO_SUPABASE_URL && window.SHOPCO_SUPABASE_ANON_KEY) {
-    try {
-      await loadSupabaseBrowserClient();
+  try {
+    if (await loadSupabaseBrowserClient()) {
       const { getSession } = await import("./api/auth.js");
       const session = await getSession();
       if (!session) {
@@ -149,10 +133,10 @@ async function initAccountPage(root) {
         window.location.replace("../login.html?redirect=" + encodeURIComponent("account/" + page));
         return;
       }
-    } catch (error) {
-      showPageMessage(error.message || "Your session could not be verified. Please sign in again.", true);
-      return;
     }
+  } catch (error) {
+    showPageMessage(error.message || "Your session could not be verified. Please sign in again.", true);
+    return;
   }
   const page = root.dataset.page;
   const orders = readStorage("shopco-orders", []);
@@ -422,21 +406,20 @@ async function initAccountPage(root) {
 }
 
 async function initAdminPage(root) {
-  if (window.SHOPCO_SUPABASE_URL && window.SHOPCO_SUPABASE_ANON_KEY) {
-    try {
-      await loadSupabaseBrowserClient();
+  try {
+    if (await loadSupabaseBrowserClient()) {
       const { requireAdminSession } = await import("./api/admin.js");
       await requireAdminSession();
-    } catch (error) {
-      const isPermissionError = /administrator permission/i.test(error.message || "");
-      if (isPermissionError) {
-        window.location.replace("../index.html?access=denied");
-      } else {
-        const page = window.location.pathname.split("/").pop() || "dashboard.html";
-        window.location.replace("../login.html?redirect=" + encodeURIComponent("admin/" + page));
-      }
-      return;
     }
+  } catch (error) {
+    const isPermissionError = /administrator permission/i.test(error.message || "");
+    if (isPermissionError) {
+      window.location.replace("../index.html?access=denied");
+    } else {
+      const page = window.location.pathname.split("/").pop() || "dashboard.html";
+      window.location.replace("../login.html?redirect=" + encodeURIComponent("admin/" + page));
+    }
+    return;
   }
   seedDemoProducts();
   const page = root.dataset.page;
