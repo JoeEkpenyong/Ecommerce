@@ -138,8 +138,20 @@ function getFilteredProducts() {
     list = list.filter((product) => product.price <= Number(range.value));
   if (search)
     list = list.filter((product) =>
-      product.name.toLowerCase().includes(search),
+      [product.name, product.description, product.sku, product.id, product.category]
+        .some((value) => String(value || "").toLowerCase().includes(search)),
     );
+
+  if (search) {
+    const recent = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("shopco-recent-searches") || "[]");
+        return Array.isArray(saved) ? saved : [];
+      } catch { return []; }
+    })();
+    const next = [search, ...recent.filter((item) => item !== search)].slice(0, 8);
+    localStorage.setItem("shopco-recent-searches", JSON.stringify(next));
+  }
 
   const sort = sortSelect.value;
   if (sort === "newest") list.reverse();
