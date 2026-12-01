@@ -495,8 +495,13 @@ function initAdminPage(root) {
     if (!localStorage.getItem(key)) set(key, defaults);
     const draw = () => renderList(container, get(key), "No " + page + " have been created.", (item) => createRecordRow(
       item.name,
-      page === "coupons" ? Number(item.discount || 0) + "% discount" : (item.description || "Product category"),
-      (item.active === false ? "Inactive" : "Active") + " · " + item.id,
+      page === "coupons"
+        ? (item.type === "fixed" ? formatCurrency(item.discount, item.currency || "NGN") : Number(item.discount || 0) + "%") +
+          " off · Min " + formatCurrency(item.minimumOrder || 0, item.currency || "NGN") +
+          " · Uses " + Number(item.usageCount || 0) + "/" + (Number(item.usageLimit || 0) || "∞")
+        : (item.description || "Product category"),
+      (item.active === false ? "Inactive" : "Active") + " · " + item.id +
+        (item.expiresAt ? " · Expires " + item.expiresAt : ""),
       [
         ...(page === "categories" ? [{ label: "Edit", onClick: () => {
           const name = promptValue("Category name:", item.name);
@@ -514,12 +519,33 @@ function initAdminPage(root) {
     root.querySelector("#record-form")?.addEventListener("submit", (event) => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-      if (page === "coupons" && (Number(values.discount) < 1 || Number(values.discount) > 100)) {
-        showPageMessage("Enter a discount between 1 and 100.", true);
-        return;
+      if (page === "coupons") {
+        const discountValue = Number(values.discount);
+        const minimumOrder = Number(values.minimumOrder || 0);
+        const usageLimit = Number(values.usageLimit || 0);
+        if (!values.name.trim() || !Number.isFinite(discountValue) || discountValue <= 0 ||
+            (values.type === "percentage" && discountValue > 100) ||
+            !Number.isFinite(minimumOrder) || minimumOrder < 0 ||
+            !Number.isInteger(usageLimit) || usageLimit < 0) {
+          showPageMessage("Enter a valid code, discount, minimum order and usage limit.", true);
+          return;
+        }
+        if (values.startsAt && values.expiresAt && values.expiresAt < values.startsAt) {
+          showPageMessage("The expiry date must be on or after the start date.", true);
+          return;
+        }
+        if (get(key).some((coupon) => coupon.name.toUpperCase() === values.name.trim().toUpperCase())) {
+          showPageMessage("That coupon code already exists.", true);
+          return;
+        }
       }
-      const item = { ...values, id: makeId(page === "coupons" ? "coupon" : "category"), active: true, createdAt: new Date().toISOString() };
-      if (page === "coupons") item.discount = Number(values.discount);
+      const item = { ...values, name: values.name.trim().toUpperCase(), id: makeId(page === "coupons" ? "coupon" : "category"), active: true, usageCount: 0, createdAt: new Date().toISOString() };
+      if (page === "coupons") {
+        item.discount = Number(values.discount);
+        item.minimumOrder = Number(values.minimumOrder || 0);
+        item.maximumDiscount = values.maximumDiscount === "" ? null : Number(values.maximumDiscount);
+        item.usageLimit = Number(values.usageLimit || 0);
+      }
       set(key, [...get(key), item]);
       showPageMessage((page === "coupons" ? "Coupon" : "Category") + " saved in this browser demo.");
       event.currentTarget.reset();
