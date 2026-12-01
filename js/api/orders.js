@@ -1,3 +1,5 @@
+import { createNotification } from "./notifications.js";
+
 const ORDER_KEY = "shopco-orders";
 
 export const ORDER_STATUSES = [
@@ -38,6 +40,18 @@ function saveOrders(orders) {
 function makeId(prefix) {
   return prefix + "-" + Date.now().toString(36).toUpperCase() + "-" +
     Math.random().toString(36).slice(2, 7).toUpperCase();
+}
+
+function notifyOrderStatus(order, status, message = "") {
+  const slug = String(status || "Pending").replace(/\\s+/g, "-");
+  return createNotification({
+    id: "order-" + order.id + "-" + slug,
+    title: "Order " + (order.orderNumber || order.id),
+    text: "Your order status is now " + status + (message ? " " + message : ""),
+    type: "order",
+    sourceId: order.id,
+    date: order.updatedAt || new Date().toISOString()
+  }).catch(() => null);
 }
 
 export async function getOrders() {
@@ -116,6 +130,7 @@ export async function createOrder(order) {
   }
 
   saveOrders([...readOrders(), record]);
+  await notifyOrderStatus(record, record.status, "We have received your order.");
   return record;
 }
 
@@ -145,6 +160,7 @@ export async function updateOrderStatus(id, status, options = {}) {
     }]
   };
   saveOrders(orders);
+  await notifyOrderStatus(orders[index], status);
   return orders[index];
 }
 
@@ -170,6 +186,7 @@ export async function requestOrderCancellation(id, reason = "") {
     }]
   };
   saveOrders(orders);
+  await notifyOrderStatus(orders[index], "Cancellation Requested", "Your cancellation request has been received.");
   return orders[index];
 }
 
@@ -193,6 +210,7 @@ export async function updateOrderTracking(id, tracking) {
     updatedAt: now
   };
   saveOrders(orders);
+  await notifyOrderStatus(orders[index], orders[index].status, "Tracking information has been updated.");
   return orders[index];
 }
 
@@ -243,5 +261,6 @@ export async function recordPaymentConfirmation(id, payment = {}) {
     }]
   };
   saveOrders(orders);
+  await notifyOrderStatus(orders[index], "Confirmed", "Your payment has been verified.");
   return orders[index];
 }
