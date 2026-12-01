@@ -33,3 +33,13 @@
 
 /* Wishlist heart on product cards */
 .store-product-card{position:relative}.wishlist-toggle{position:absolute;z-index:2;top:10px;right:10px;width:34px;height:34px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 10px #00000012;color:#111;font-size:21px;line-height:1;cursor:pointer}.wishlist-toggle[aria-pressed="true"]{color:#e23b4b}
+
+
+.filter-title-actions{display:flex;align-items:center;gap:10px}
+.filter-mobile-toggle{display:none;border:0;background:transparent;color:#555;font-size:11px;text-decoration:underline;cursor:pointer}
+@media(max-width:600px){
+  .filter-mobile-toggle{display:inline-flex}
+  .filter-title-actions{margin-left:auto}
+  #product-filter-groups .filter-group:not(:first-of-type){display:none}
+  .filter-sidebar.filters-expanded #product-filter-groups .filter-group{display:block}
+}
