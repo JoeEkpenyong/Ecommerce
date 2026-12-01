@@ -2,10 +2,10 @@ const products=[
 {id:"tape-tee",name:"T-shirt with Tape Details",category:"t-shirts",price:120,image:"images/image%207.png",rating:4.5,colour:"black",sizes:["S","M","L","XL"],sale:false},
 {id:"skinny-jeans",name:"Skinny Fit Jeans",category:"jeans",price:240,oldPrice:260,image:"images/image%208.png",rating:3.5,colour:"blue",sizes:["S","M","L","XL"],sale:true},
 {id:"checkered-shirt",name:"Checkered Shirt",category:"shirts",price:180,image:"images/image%209.png",rating:4.5,colour:"red",sizes:["S","M","L","XL"],sale:false},
-{id:"striped-tee",name:"Sleeve Striped T-shirt",category:"t-shirts",price:130,oldPrice:160,image:"images/image%2010.png",rating:4.5,colour:"black",sizes:["S","M","L"],sale:true},
-{id:"vertical-shirt",name:"Vertical Striped Shirt",category:"shirts",price:212,oldPrice:232,image:"images/image%207-1.png",rating:5,colour:"green",sizes:["M","L","XL"],sale:true},
-{id:"courage-tee",name:"Courage Graphic T-shirt",category:"t-shirts",price:145,image:"images/image%208-1.png",rating:4,colour:"orange",sizes:["S","M","L","XL"],sale:false},
-{id:"bermuda-shorts",name:"Loose Fit Bermuda Shorts",category:"shorts",price:80,image:"images/image%209-1.png",rating:3,colour:"blue",sizes:["S","M","L","XL"],sale:false},
+{id:"striped-tee",name:"Sleeve Striped T-shirt",category:"t-shirts",price:130,oldPrice:160,image:"images/image%2010%202.png",rating:4.5,colour:"black",sizes:["S","M","L"],sale:true},
+{id:"vertical-shirt",name:"Vertical Striped Shirt",category:"shirts",price:212,oldPrice:232,image:"images/image%207%203.png",rating:5,colour:"green",sizes:["M","L","XL"],sale:true},
+{id:"courage-tee",name:"Courage Graphic T-shirt",category:"t-shirts",price:145,image:"images/image%208%205.png",rating:4,colour:"orange",sizes:["S","M","L","XL"],sale:false},
+{id:"bermuda-shorts",name:"Loose Fit Bermuda Shorts",category:"shorts",price:80,image:"images/image%209%205.png",rating:3,colour:"blue",sizes:["S","M","L","XL"],sale:false},
 {id:"faded-jeans",name:"Faded Skinny Jeans",category:"jeans",price:210,image:"images/image%2010-1.png",rating:4.5,colour:"black",sizes:["S","M","L"],sale:false}
 ];
 const grid=document.querySelector("#store-product-grid"),count=document.querySelector("#result-count"),heading=document.querySelector("#category-heading"),empty=document.querySelector("#empty-products"),range=document.querySelector("#price-range"),priceValue=document.querySelector("#price-value");
