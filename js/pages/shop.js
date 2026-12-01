@@ -298,11 +298,22 @@ filterToggle?.addEventListener("click", () => {
 const newsletterForm = document.querySelector(".newsletter-form");
 newsletterForm?.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (!newsletterForm.reportValidity()) return;
+  const emailInput = newsletterForm.querySelector('input[type="email"]');
+  const email = emailInput?.value.trim().toLowerCase();
   const message = newsletterForm.querySelector(".newsletter-message");
-  if (message)
-    message.textContent =
-      "Thanks for subscribing! Newsletter sign-up will be connected to the store backend later.";
+  try {
+    const saved = JSON.parse(localStorage.getItem("shopco-newsletter-subscribers") || "[]");
+    const subscribers = Array.isArray(saved) ? saved : [];
+    if (subscribers.some((subscriber) => subscriber.email === email)) {
+      if (message) message.textContent = "This email is already subscribed in this browser.";
+    } else {
+      subscribers.push({ email, createdAt: new Date().toISOString() });
+      localStorage.setItem("shopco-newsletter-subscribers", JSON.stringify(subscribers));
+      if (message) message.textContent = "Thanks for subscribing! Your email has been saved in this browser demo.";
+    }
+  } catch {
+    if (message) message.textContent = "We could not save your subscription in this browser. Please try again.";
+  }
   newsletterForm.reset();
 });
 
