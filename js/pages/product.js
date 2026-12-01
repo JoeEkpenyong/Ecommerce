@@ -1,5 +1,12 @@
 /* Product detail page interactions */
 document.addEventListener("DOMContentLoaded", () => {
+  const wishlistButton = document.querySelector("#product-wishlist-toggle");
+  const wishlistProduct = { id: "one-life-graphic-tshirt", name: "One Life Graphic T-Shirt", price: 260000, currency: "NGN", image: "images/image%201.png", rating: 4.5, colour: "olive", sizes: ["S","M","L","XL"] };
+  function readWishlist(){try{return JSON.parse(localStorage.getItem("shopco-wishlist")||"[]");}catch{return [];}}
+  function updateWishlistButton(){const saved=readWishlist().some(item=>item.id===wishlistProduct.id);if(wishlistButton){wishlistButton.setAttribute("aria-pressed",String(saved));wishlistButton.textContent=saved?"♥ Saved":"♡ Save";}}
+  updateWishlistButton();
+  wishlistButton?.addEventListener("click",()=>{let saved=readWishlist();const exists=saved.some(item=>item.id===wishlistProduct.id);saved=exists?saved.filter(item=>item.id!==wishlistProduct.id):[...saved,wishlistProduct];localStorage.setItem("shopco-wishlist",JSON.stringify(saved));updateWishlistButton();});
+
   const mainImage = document.querySelector("#main-product-image");
   const thumbnails = document.querySelectorAll(".product-thumbnail");
 
