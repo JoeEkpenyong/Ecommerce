@@ -1,4 +1,4 @@
-import { createNotification } from "./notifications.js";
+import { createNotification } from "./notificationService.js";
 
 const ORDER_KEY = "shopco-orders";
 
