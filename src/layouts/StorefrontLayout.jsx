@@ -1,11 +1,13 @@
 import { Outlet } from 'react-router-dom';
+import Header from '../components/common/Header.jsx';
+import Footer from '../components/common/Footer.jsx';
 
 export default function StorefrontLayout() {
   return (
     <>
-      <header className="site-header">SHOP.CO</header>
+      <Header />
       <main><Outlet /></main>
-      <footer className="site-footer">© SHOP.CO</footer>
+      <Footer />
     </>
   );
 }
