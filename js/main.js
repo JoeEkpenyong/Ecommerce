@@ -1023,7 +1023,6 @@ function initStorefrontNavigation() {
     header.append(actions);
   }
   const actionLinks = [
-    ["Wishlist", "wishlist.html"],
     ["Cart", "cart.html"],
     ["Account", "login.html"],
   ];
