@@ -82,7 +82,7 @@ export default function Home() {
           <h2 className="section-title">BROWSE BY DRESS STYLE</h2>
           <div className="style-grid">
             <Link to="/shop?style=casual" className="style-card style-casual"><img src={styles[0].image} alt="" /><span>Casual</span></Link>
-            <Link to="/shop?style=formal" className="style-card style-formal"><img src="https://images.unsplash.com/photo-150767立?auto=format&fit=crop&w=900&q=85" alt="" /><span>Formal</span></Link>
+            <Link to="/shop?style=formal" className="style-card style-formal"><img src="https://images.unsplash.com/photo-1592878904946-b3cd8ae243d0?auto=format&fit=crop&w=900&q=85" alt="" /><span>Formal</span></Link>
             <Link to="/shop?style=party" className="style-card style-party"><img src={styles[2].image} alt="" /><span>Party</span></Link>
             <Link to="/shop?style=gym" className="style-card style-gym"><img src={styles[3].image} alt="" /><span>Gym</span></Link>
           </div>
