@@ -1,5 +1,5 @@
 import { apiRequest } from "../config/supabase.js";
-import { recordPaymentConfirmation } from "./orderService.js";
+import { recordPaymentConfirmation } from "./orders.js";
 
 export function isPaymentConfigured() {
   return Boolean(window.PAYSTACK_PUBLIC_KEY);
