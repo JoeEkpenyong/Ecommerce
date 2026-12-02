@@ -637,3 +637,42 @@
 .product-purchase-notes strong {
   color: #222;
 }
+
+/* Match the homepage announcement and navigation typography exactly. */
+body > .announcement-bar,
+body > .announcement-bar p,
+body > .site-header,
+body > .site-header .header-inner,
+body > .site-header .main-navigation,
+body > .site-header .main-navigation a,
+body > .site-header .navigation-dropdown summary,
+body > .site-header .header-search,
+body > .site-header .header-search input,
+body > .site-header .header-actions {
+  font-family: Arial, Helvetica, sans-serif;
+}
+body > .announcement-bar {
+  font-size: 12px;
+  font-weight: 400;
+}
+body > .announcement-bar a {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: inherit;
+  font-weight: 600;
+}
+body > .site-header .site-logo {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 30px;
+  font-weight: 950;
+  letter-spacing: -1.8px;
+  line-height: 1;
+}
+body > .site-header .main-navigation a,
+body > .site-header .navigation-dropdown summary {
+  font-size: 13px;
+  font-weight: 400;
+}
+body > .site-header .header-search input {
+  font-size: 12px;
+  font-weight: 400;
+}
