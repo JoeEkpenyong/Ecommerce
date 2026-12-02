@@ -1,1 +1,40 @@
-/* Customer account styles. */
+/* Customer account area. */
+.account-layout { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 26px; align-items: start; }
+.account-sidebar { padding: 18px; border: 1px solid var(--shopco-line); border-radius: var(--shopco-radius); background: #fff; }
+.account-sidebar h2 { margin: 0 0 14px; font-size: 17px; }
+.account-nav { display: grid; gap: 5px; }
+.account-nav a { display: block; padding: 11px 12px; border-radius: 8px; color: #555; text-decoration: none; }
+.account-nav a:hover, .account-nav a[aria-current="page"] { background: #f2f2f2; color: #111; font-weight: 700; }
+.account-content { min-width: 0; }
+.account-content > .panel, .account-content > .stat-grid { margin-bottom: 20px; }
+.account-profile { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.account-avatar { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #eee; font-weight: 800; }
+.order-items { display: grid; gap: 12px; }
+.order-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--shopco-line); }
+.order-item:last-child { border-bottom: 0; }
+@media (max-width: 760px) {
+  .account-layout { grid-template-columns: 1fr; gap: 16px; }
+  .account-sidebar { padding: 12px; }
+  .account-nav { display: flex; overflow-x: auto; gap: 4px; }
+  .account-nav a { white-space: nowrap; }
+}
+
+/* Delivery address management on the customer profile page. */
+.address-panel { margin-top: 20px; }
+.address-heading p { margin: 6px 0 0; color: #666; }
+.address-list { display: grid; gap: 12px; margin: 18px 0 24px; }
+.address-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 16px; border: 1px solid var(--shopco-line); border-radius: 10px; }
+.address-card__details { min-width: 0; }
+.address-card__details p { margin: 7px 0 0; color: #666; line-height: 1.5; overflow-wrap: anywhere; }
+.address-card__heading, .address-card__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.address-default-badge { padding: 4px 8px; border-radius: 20px; background: #f0f0f0; color: #222; font-size: 12px; font-weight: 700; }
+.address-card__actions { flex-shrink: 0; }
+.address-remove { color: #a52d28; }
+.address-form-title { margin: 24px 0 16px; font-size: 17px; }
+.address-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.address-default-option { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.address-default-option input { width: auto; }
+@media (max-width: 560px) {
+  .address-card { flex-direction: column; }
+  .address-card__actions { width: 100%; }
+}
