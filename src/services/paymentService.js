@@ -1,5 +1,4 @@
 import { apiRequest } from "../config/supabase.js";
-import { apiRequest } from "../config/supabase.js";
 import { recordPaymentConfirmation } from "./orderService.js";
 
 export function isPaymentConfigured() {
