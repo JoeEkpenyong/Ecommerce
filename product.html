@@ -33,23 +33,19 @@
         <a href="register.html">Sign Up Now</a>
       </p>
       <button
-        type="button"
         class="announcement-close"
+        type="button"
         aria-label="Close announcement"
       >
         &times;
       </button>
     </div>
 
-    <!-- ==================================================
-         PRODUCT PAGE: SITE HEADER AND MAIN NAVIGATION
-    =================================================== -->
     <header class="site-header">
       <div class="header-inner">
-        <a href="index.html" class="site-logo" aria-label="SHOP.CO homepage">
-          SHOP.CO
-        </a>
-
+        <a class="site-logo" href="index.html" aria-label="SHOP.CO home"
+          >SHOP.CO</a
+        >
         <nav class="main-navigation" aria-label="Main navigation">
           <ul>
             <li>
@@ -67,25 +63,28 @@
             <li><a href="shop.html?view=brands">Brands</a></li>
           </ul>
         </nav>
-
         <form
           class="header-search"
           action="shop.html"
           method="get"
           role="search"
         >
-          <label for="site-search" class="visually-hidden"
-            >Search for products</label
+          <label class="visually-hidden" for="site-search"
+            >Search products</label
           >
+          <span aria-hidden="true" class="search-symbol">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <circle cx="10.8" cy="10.8" r="6.8"></circle>
+              <path d="m16 16 4.5 4.5"></path>
+            </svg>
+          </span>
           <input
-            type="search"
             id="site-search"
+            type="search"
             name="q"
             placeholder="Search for products..."
           />
-          <button type="submit" aria-label="Search">Search</button>
         </form>
-
         <div class="header-actions">
           <a href="cart.html" aria-label="Shopping cart" class="icon-link">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -94,6 +93,13 @@
               <circle cx="18" cy="20" r="1" />
             </svg>
             <span class="cart-count" data-cart-count hidden aria-label="0 items in cart">0</span>
+          </a>
+          <a href="login.html" aria-label="Account" class="icon-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="9" r="3"></circle>
+              <path d="M6.8 18.2a5.8 5.8 0 0 1 10.4 0"></path>
+            </svg>
           </a>
         </div>
       </div>
