@@ -11,6 +11,8 @@ import Wishlist from "../pages/storefront/Wishlist.jsx";
 import Login from "../pages/auth/Login.jsx";
 import Register from "../pages/auth/Register.jsx";
 import PlaceholderPage from "../pages/PlaceholderPage.jsx";
+import AccountPortal from "../pages/account/AccountPortal.jsx";
+import AdminPortal from "../pages/admin/AdminPortal.jsx";
 
 function AppRoutes() {
   return (
@@ -26,8 +28,8 @@ function AppRoutes() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/account/*" element={<PlaceholderPage title="Customer account" />} />
-        <Route path="/admin/*" element={<PlaceholderPage title="Store administration" />} />
+        <Route path="/account/*" element={<AccountPortal />} />
+        <Route path="/admin/*" element={<AdminPortal />} />
         <Route path="*" element={<PlaceholderPage title="Page not found" />} />
       </Route>
     </Routes>
