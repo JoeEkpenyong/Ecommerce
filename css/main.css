@@ -174,9 +174,18 @@ p {
   background: #f0f0f0;
 }
 .search-symbol {
-  font-size: 24px;
+  display: grid;
+  place-items: center;
   color: #777;
   line-height: 1;
+}
+.search-symbol svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
 }
 .header-search input {
   width: 100%;
