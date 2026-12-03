@@ -10,24 +10,6 @@ function SearchIcon() {
   );
 }
 
-function ShoppingBagIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 8h14l1 13H4L5 8Z" />
-      <path d="M9 9V6a3 3 0 0 1 6 0v3" />
-    </svg>
-  );
-}
-
-function AccountIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.5" />
-      <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
-    </svg>
-  );
-}
-
 function ChevronDownIcon() {
   return (
     <svg viewBox="0 0 12 8" aria-hidden="true">
@@ -94,9 +76,7 @@ export default function Header() {
           </nav>
 
           <form className={`header-search ${searchOpen ? 'search-open' : ''}`} onSubmit={submitSearch}>
-            <button className="search-submit-icon" type="submit" aria-label="Search products">
-              <SearchIcon />
-            </button>
+            <button className="search-submit-icon" type="submit" aria-label="Search products"><SearchIcon /></button>
             <input name="search" type="search" placeholder="Search for products..." aria-label="Search products" />
           </form>
 
@@ -105,10 +85,10 @@ export default function Header() {
               <SearchIcon />
             </button>
             <Link className="icon-button cart-link" to="/cart" aria-label="Shopping cart">
-              <ShoppingBagIcon />
+              <img src="/images/Vector%202.png" alt="" />
             </Link>
             <Link className="icon-button account-link" to="/login" aria-label="Your account">
-              <AccountIcon />
+              <img src="/images/Vector-1%202.png" alt="" />
             </Link>
           </div>
         </div>
