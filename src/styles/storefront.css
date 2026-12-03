@@ -135,3 +135,29 @@
  .footer-main{grid-template-columns:repeat(2,1fr);gap:24px 18px}
  .footer-about{grid-column:span 2}
 }
+
+
+/* Header navigation, search and original-style outline icons */
+.shop-navigation-item{position:relative;display:flex;align-items:center;height:100%}
+.shop-dropdown-trigger{display:inline-flex;align-items:center;gap:7px;padding:10px 0;border:0;background:transparent;color:#222;font:inherit;font-size:12px;cursor:pointer}
+.shop-dropdown-trigger svg{width:10px;height:7px;fill:none;stroke:currentColor;stroke-width:1.5;transition:transform .2s}
+.shop-open .shop-dropdown-trigger svg{transform:rotate(180deg)}
+.shop-dropdown-menu{position:absolute;top:calc(100% + 17px);left:-15px;z-index:30;display:none;min-width:165px;padding:9px;background:#fff;border:1px solid #eee;border-radius:12px;box-shadow:0 12px 28px #00000014}
+.shop-open .shop-dropdown-menu,.shop-navigation-item:hover .shop-dropdown-menu,.shop-navigation-item:focus-within .shop-dropdown-menu{display:grid}
+.shop-dropdown-menu a{padding:10px 12px;border-radius:7px;font-size:12px;color:#333}
+.shop-dropdown-menu a:hover{background:#f3f3f3;color:#000}
+.search-submit-icon{display:grid;place-items:center;flex:0 0 auto;width:22px;height:22px;padding:0;border:0;background:transparent;color:#777;cursor:pointer}
+.search-submit-icon svg,.mobile-search-toggle svg,.cart-link svg,.account-link svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.search-submit-icon svg{width:19px;height:19px}
+.header-actions .icon-button{width:30px;height:34px;padding:3px}
+.header-actions .cart-link svg{width:22px;height:22px}
+.header-actions .account-link svg{width:22px;height:22px}
+.mobile-search-toggle{display:none}
+@media(max-width:760px){
+ .shop-navigation-item{width:100%;display:block}
+ .shop-dropdown-trigger{width:100%;justify-content:space-between;padding:8px 0;font-size:14px}
+ .shop-dropdown-menu{position:static;min-width:0;margin:2px 0 8px 10px;padding:4px 0 4px 10px;border:0;border-left:1px solid #e5e5e5;border-radius:0;box-shadow:none}
+ .shop-dropdown-menu a{padding:9px 10px}
+ .mobile-search-toggle{display:inline-flex}
+ .header-search.search-open{position:absolute;top:60px;left:0;right:0;z-index:25;display:flex;max-width:none;height:52px;margin:0;padding:0 18px;border-radius:0 0 12px 12px;box-shadow:0 10px 18px #00000012}
+}
