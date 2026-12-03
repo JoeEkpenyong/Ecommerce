@@ -1,30 +1,48 @@
 import { Link } from 'react-router-dom';
 import { products } from '../../data/products.js';
 
-const newArrivals = products.slice(0, 4);
-const topProducts = products.slice(4, 8);
+const newArrivals = [
+  { ...products[0], displayName: 'T-shirt with Tape Details', displayPrice: 120, rating: '4.5/5' },
+  { ...products[3], displayName: 'Skinny Fit Jeans', displayPrice: 240, rating: '3.5/5' },
+  { ...products[4], displayName: 'Checkered Shirt', displayPrice: 180, rating: '4.5/5' },
+  { ...products[2], displayName: 'Sleeve Striped T-shirt', displayPrice: 130, oldPrice: 160, rating: '4.5/5' },
+];
+
+const topProducts = [
+  { ...products[6], displayName: 'Vertical Striped Shirt', displayPrice: 212, oldPrice: 232, rating: '5.0/5' },
+  { ...products[7], displayName: 'Courage Graphic T-shirt', displayPrice: 145, rating: '4.0/5' },
+  { ...products[8], displayName: 'Loose Fit Bermuda Shorts', displayPrice: 80, rating: '3.0/5' },
+  { ...products[9], displayName: 'Faded Skinny Jeans', displayPrice: 210, rating: '4.5/5' },
+];
 
 const styles = [
-  { name: 'Casual', className: 'style-casual', image: '/images/image%2011.png' },
-  { name: 'Formal', className: 'style-formal', image: '/images/image%2013.png' },
-  { name: 'Party', className: 'style-party', image: '/images/image%2012.png' },
-  { name: 'Gym', className: 'style-gym', image: '/images/image%2014.png' },
+  { name: 'Casual', image: '/images/image%2011.png', className: 'style-casual' },
+  { name: 'Formal', image: '/images/image%2013.png', className: 'style-formal' },
+  { name: 'Party', image: '/images/image%2012.png', className: 'style-party' },
+  { name: 'Gym', image: '/images/image%2014.png', className: 'style-gym' },
+];
+
+const testimonials = [
+  { name: 'Sarah M.', quote: "I'm blown away by the quality and style of the clothes I received from Shop.co. From casual wear to elegant dresses, every piece I've bought has exceeded my expectations." },
+  { name: 'Alex K.', quote: 'Finding clothes that align with my personal style used to be a challenge until I discovered Shop.co. The range of options they offer is truly remarkable, catering to a variety of tastes and occasions.' },
+  { name: 'James L.', quote: "As someone who's always on the lookout for unique fashion pieces, I'm thrilled to have stumbled upon Shop.co. The selection of clothes is not only diverse but also on-point with the latest trends." },
+  { name: 'Moo T.', quote: 'Great quality, a smooth shopping experience, and styles that make it easy to find something for every occasion.' },
 ];
 
 function ProductCard({ product }) {
-  const discount = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : null;
+  const oldPrice = product.oldPrice;
+  const discount = oldPrice ? Math.round((1 - product.displayPrice / oldPrice) * 100) : null;
   return (
     <article className="product-card">
       <Link to={`/product/${product.id}`} className="product-image">
-        <img src={product.image} alt={product.name} loading="lazy" />
-        {discount && <span className="sale-badge">-{discount}%</span>}
+        <img src={product.image} alt={product.displayName} loading="lazy" />
       </Link>
       <div className="product-info">
-        <Link to={`/product/${product.id}`} className="product-name">{product.name}</Link>
-        <div className="product-rating"><span aria-label={`${product.rating} out of 5 stars`}>★★★★★</span><small>{product.rating}/5</small></div>
+        <Link to={`/product/${product.id}`} className="product-name">{product.displayName}</Link>
+        <div className="product-rating"><span aria-label="5 stars">★★★★★</span><small>{product.rating}</small></div>
         <div className="product-price">
-          <strong>${product.price}</strong>
-          {product.oldPrice && <><del>${product.oldPrice}</del><span className="discount-text">-{discount}%</span></>}
+          <strong>${product.displayPrice}</strong>
+          {oldPrice && <><del>${oldPrice}</del><span className="discount-text">-{discount}%</span></>}
         </div>
       </div>
     </article>
@@ -46,8 +64,7 @@ export default function Home() {
     <>
       <section className="hero-section">
         <div className="hero-content">
-          <p className="eyebrow">NEW COLLECTION 2026</p>
-          <h1>FIND CLOTHES THAT MATCH YOUR <span>STYLE</span></h1>
+          <h1>FIND CLOTHES<br />THAT MATCHES<br />YOUR STYLE</h1>
           <p className="hero-description">Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style.</p>
           <Link className="primary-button" to="/shop">Shop Now</Link>
           <div className="hero-stats">
@@ -57,8 +74,8 @@ export default function Home() {
           </div>
         </div>
         <div className="hero-visual">
-          <img src="/images/Rectangle%202.png" alt="SHOP.CO fashion campaign featuring two models" />
-          <span className="sparkle sparkle-one">✳</span><span className="sparkle sparkle-two">✳</span>
+          <img src="/images/Rectangle%202.png" alt="Two models wearing the latest SHOP.CO collection" />
+          <span className="sparkle sparkle-one">✦</span><span className="sparkle sparkle-two">✦</span>
         </div>
       </section>
 
@@ -86,12 +103,16 @@ export default function Home() {
       <section className="testimonials-section section-container">
         <div className="testimonial-heading">
           <h2 className="section-title">OUR HAPPY CUSTOMERS</h2>
-          <div className="testimonial-arrows"><button type="button" aria-label="Previous testimonial">←</button><button type="button" aria-label="Next testimonial">→</button></div>
+          <div className="testimonial-arrows" aria-hidden="true"><span>←</span><span>→</span></div>
         </div>
         <div className="testimonial-grid">
-          <article className="testimonial-card"><div className="testimonial-stars">★★★★★</div><h3>Sarah M. <span>✓</span></h3><p>"I'm blown away by the quality and style of the clothes I received. From casual wear to elegant dresses, every piece I've bought has exceeded my expectations."</p></article>
-          <article className="testimonial-card"><div className="testimonial-stars">★★★★★</div><h3>Alex K. <span>✓</span></h3><p>"Finding clothes that align with my personal style used to be a challenge until I discovered SHOP.CO. The range of options is remarkable."</p></article>
-          <article className="testimonial-card"><div className="testimonial-stars">★★★★★</div><h3>James L. <span>✓</span></h3><p>"As someone who's always looking for unique fashion pieces, I'm thrilled to have found this store. The selection is fresh and the quality is outstanding."</p></article>
+          {testimonials.map((testimonial) => (
+            <article className="testimonial-card" key={testimonial.name}>
+              <div className="testimonial-stars">★★★★★</div>
+              <h3>{testimonial.name} <span>✓</span></h3>
+              <p>“{testimonial.quote}”</p>
+            </article>
+          ))}
         </div>
       </section>
     </>
