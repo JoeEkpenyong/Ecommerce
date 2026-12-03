@@ -164,39 +164,43 @@
 
 
 
-/* Hero model image: keep the full composition visible and anchor it neatly */
+/* Hero image: scale the models up while keeping the decorative stars visible */
 .hero-visual{
   position:relative;
   min-width:0;
   min-height:375px;
   height:100%;
-  display:flex;
-  align-items:flex-end;
-  justify-content:center;
   overflow:hidden;
 }
 .hero-visual img{
+  position:absolute;
+  inset:0;
   display:block;
   width:100%;
   height:100%;
-  max-height:520px;
-  object-fit:contain;
-  object-position:center bottom;
+  max-height:none;
+  object-fit:cover;
+  object-position:center 35%;
+  transform:scale(1.12);
+  transform-origin:center bottom;
+}
+.hero-visual .sparkle{
+  z-index:2;
+  pointer-events:none;
 }
 @media(max-width:760px){
   .hero-visual{
     width:100%;
-    height:clamp(280px,82vw,390px);
+    height:clamp(300px,90vw,420px);
     min-height:0;
-    align-items:flex-end;
-    justify-content:center;
   }
   .hero-visual img{
     width:100%;
     height:100%;
-    max-height:none;
-    object-fit:contain;
-    object-position:center bottom;
+    object-fit:cover;
+    object-position:center 35%;
+    transform:scale(1.1);
+    transform-origin:center bottom;
   }
   .sparkle-one{top:18px;right:8%}
   .sparkle-two{left:7%;top:42%}
