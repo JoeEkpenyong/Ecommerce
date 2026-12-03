@@ -336,3 +336,30 @@
   .footer-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px}
   .footer-about{grid-column:span 2}
 }
+
+
+/* Keep the hero models framed between the two decorative stars */
+.hero-visual{position:relative;isolation:isolate}
+.hero-visual img{
+  z-index:1;
+  width:116%;
+  height:100%;
+  left:-8%;
+  right:auto;
+  top:0;
+  bottom:0;
+  object-fit:contain;
+  object-position:center bottom;
+  transform:none;
+}
+.hero-visual .sparkle{z-index:3}
+@media(max-width:760px){
+  .hero-visual img{
+    width:112%;
+    left:-6%;
+    height:100%;
+    object-fit:contain;
+    object-position:center bottom;
+    transform:none;
+  }
+}
