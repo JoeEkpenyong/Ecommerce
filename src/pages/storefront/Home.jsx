@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { products } from '../../data/products.js';
 
@@ -32,6 +33,7 @@ const testimonials = [
 function ProductCard({ product }) {
   const oldPrice = product.oldPrice;
   const discount = oldPrice ? Math.round((1 - product.displayPrice / oldPrice) * 100) : null;
+
   return (
     <article className="product-card">
       <Link to={`/product/${product.id}`} className="product-image">
@@ -39,7 +41,10 @@ function ProductCard({ product }) {
       </Link>
       <div className="product-info">
         <Link to={`/product/${product.id}`} className="product-name">{product.displayName}</Link>
-        <div className="product-rating"><span aria-label="5 stars">★★★★★</span><small>{product.rating}</small></div>
+        <div className="product-rating">
+          <span aria-label="5 stars">★★★★★</span>
+          <small>{product.rating}</small>
+        </div>
         <div className="product-price">
           <strong>${product.displayPrice}</strong>
           {oldPrice && <><del>${oldPrice}</del><span className="discount-text">-{discount}%</span></>}
@@ -53,13 +58,25 @@ function ProductSection({ id, title, items }) {
   return (
     <section className="product-section section-container" id={id}>
       <h2 className="section-title">{title}</h2>
-      <div className="product-grid">{items.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+      <div className="product-grid">
+        {items.map((product) => <ProductCard key={product.id} product={product} />)}
+      </div>
       <Link className="outline-button view-all-button" to="/shop">View All</Link>
     </section>
   );
 }
 
 export default function Home() {
+  const testimonialTrack = useRef(null);
+
+  const moveTestimonials = (direction) => {
+    if (!testimonialTrack.current) return;
+    testimonialTrack.current.scrollBy({
+      left: direction * (testimonialTrack.current.querySelector('.testimonial-card')?.getBoundingClientRect().width || 280) + direction * 16,
+      behavior: 'smooth',
+    });
+  };
+
   return (
     <>
       <section className="hero-section">
@@ -75,7 +92,8 @@ export default function Home() {
         </div>
         <div className="hero-visual">
           <img src="/images/Rectangle%202.png" alt="Two models wearing the latest SHOP.CO collection" />
-          <span className="sparkle sparkle-one">✦</span><span className="sparkle sparkle-two">✦</span>
+          <span className="sparkle sparkle-one" aria-hidden="true">✦</span>
+          <span className="sparkle sparkle-two" aria-hidden="true">✦</span>
         </div>
       </section>
 
@@ -103,13 +121,16 @@ export default function Home() {
       <section className="testimonials-section section-container">
         <div className="testimonial-heading">
           <h2 className="section-title">OUR HAPPY CUSTOMERS</h2>
-          <div className="testimonial-arrows" aria-hidden="true"><span>←</span><span>→</span></div>
+          <div className="testimonial-arrows">
+            <button type="button" aria-label="Previous customer reviews" onClick={() => moveTestimonials(-1)}>←</button>
+            <button type="button" aria-label="Next customer reviews" onClick={() => moveTestimonials(1)}>→</button>
+          </div>
         </div>
-        <div className="testimonial-grid">
+        <div className="testimonial-grid" ref={testimonialTrack}>
           {testimonials.map((testimonial) => (
             <article className="testimonial-card" key={testimonial.name}>
-              <div className="testimonial-stars">★★★★★</div>
-              <h3>{testimonial.name} <span>✓</span></h3>
+              <div className="testimonial-stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <h3>{testimonial.name} <span aria-label="Verified customer">✓</span></h3>
               <p>“{testimonial.quote}”</p>
             </article>
           ))}
