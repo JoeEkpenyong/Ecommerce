@@ -10,6 +10,25 @@ function SearchIcon() {
   );
 }
 
+function CartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 7H6" />
+      <circle cx="10" cy="20" r="1.2" />
+      <circle cx="18" cy="20" r="1.2" />
+    </svg>
+  );
+}
+
+function AccountIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
+    </svg>
+  );
+}
+
 function ChevronDownIcon() {
   return (
     <svg viewBox="0 0 12 8" aria-hidden="true">
@@ -85,10 +104,10 @@ export default function Header() {
               <SearchIcon />
             </button>
             <Link className="icon-button cart-link" to="/cart" aria-label="Shopping cart">
-              <img src="/images/Vector%202.png" alt="" />
+              <CartIcon />
             </Link>
             <Link className="icon-button account-link" to="/login" aria-label="Your account">
-              <img src="/images/Vector-1%202.png" alt="" />
+              <AccountIcon />
             </Link>
           </div>
         </div>
