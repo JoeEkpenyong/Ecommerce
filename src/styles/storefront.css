@@ -363,3 +363,42 @@
     transform:none;
   }
 }
+
+
+/* Final hero composition: bring the models inward between the decorative stars */
+.hero-visual{
+  position:relative;
+  overflow:hidden;
+}
+.hero-visual img{
+  width:132%;
+  height:100%;
+  left:-19%;
+  top:0;
+  right:auto;
+  bottom:0;
+  object-fit:contain;
+  object-position:center bottom;
+  transform:none;
+}
+.hero-visual .sparkle-one{
+  top:10%;
+  right:7%;
+  z-index:3;
+}
+.hero-visual .sparkle-two{
+  left:3%;
+  top:44%;
+  z-index:3;
+}
+@media(max-width:760px){
+  .hero-visual img{
+    width:124%;
+    left:-12%;
+    height:100%;
+    object-fit:contain;
+    object-position:center bottom;
+  }
+  .hero-visual .sparkle-one{top:7%;right:7%}
+  .hero-visual .sparkle-two{left:4%;top:42%}
+}
