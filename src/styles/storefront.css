@@ -162,3 +162,42 @@
  .header-search.search-open{position:absolute;top:60px;left:0;right:0;z-index:25;display:flex;max-width:none;height:52px;margin:0;padding:0 18px;border-radius:0 0 12px 12px;box-shadow:0 10px 18px #00000012}
 }
 
+
+
+/* Hero model image: keep the full composition visible and anchor it neatly */
+.hero-visual{
+  position:relative;
+  min-width:0;
+  min-height:375px;
+  height:100%;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  overflow:hidden;
+}
+.hero-visual img{
+  display:block;
+  width:100%;
+  height:100%;
+  max-height:520px;
+  object-fit:contain;
+  object-position:center bottom;
+}
+@media(max-width:760px){
+  .hero-visual{
+    width:100%;
+    height:clamp(280px,82vw,390px);
+    min-height:0;
+    align-items:flex-end;
+    justify-content:center;
+  }
+  .hero-visual img{
+    width:100%;
+    height:100%;
+    max-height:none;
+    object-fit:contain;
+    object-position:center bottom;
+  }
+  .sparkle-one{top:18px;right:8%}
+  .sparkle-two{left:7%;top:42%}
+}
