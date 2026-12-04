@@ -2955,19 +2955,22 @@ small {
 }
 
 
-/* Center the complete desktop hero copy and statistics as one group,
-   leaving equal free space above and below the group. */
+/* Vertically center the complete desktop hero content group by its
+   actual height, so the free space above and below is equal. */
 @media (min-width: 1051px) {
   .hero-copy {
-    position: relative;
+    position: absolute;
     z-index: 3;
+    top: 50%;
+    left: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: flex-start;
-    width: 100%;
-    height: 100%;
+    width: 53%;
+    height: auto;
     padding: 0 24px 0 100px;
+    transform: translateY(-50%);
   }
 
   .hero-content {
