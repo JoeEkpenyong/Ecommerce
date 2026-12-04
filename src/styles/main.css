@@ -4,15 +4,7 @@
 @import './storefront.css';
 @import './responsive.css';
 
-/* SHOP.CO brand fonts — add the licensed font files to public/fonts/. */
-@font-face {
-  font-family: 'Integral CF';
-  src: url('/fonts/IntegralCF-Bold.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
+/* Archivo Black is the open-source display-font replacement for Integral CF. */
 :root {
   font-family: 'Satoshi', Arial, Helvetica, sans-serif;
   color: #000;
@@ -42,7 +34,7 @@ h2,
 h3,
 .section-title,
 .brand-logo {
-  font-family: 'Integral CF', Impact, sans-serif;
+  font-family: 'Archivo Black', Impact, sans-serif;
   font-weight: 700;
 }
 
