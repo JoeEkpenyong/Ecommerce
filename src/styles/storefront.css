@@ -8,6 +8,7 @@
 }
 
 .site-header {
+  margin: 24px auto;
   background: #fff;
   border-bottom: 1px solid #eee;
   position: relative;
@@ -1027,7 +1028,7 @@
 }
 /* Announcement and header sizing refinements */
 .announcement-bar {
-  min-height:25px;
+  min-height:38px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1050,13 +1051,14 @@
   line-height:22px
 }
 .header-inner {
-  max-width: var(--page-width);
-  min-height:54px;
-  padding:0 max(24px,calc((100vw - var(--page-width))/2));
-  margin: auto;
+  width: min(1240px, calc(100% - 48px));
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  margin: 0 auto;
   display: flex;
   align-items: center;
-  gap:24px
+  gap: 40px;
 }
 .brand-logo {
   display: inline-flex;
