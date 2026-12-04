@@ -76,10 +76,17 @@
   }
 
   .hero-visual .sparkle-two {
-    left: clamp(14px, 3vw, 30px);
-    top: 68%;
-    width: clamp(40px, 5.5vw, 56px);
-    height: auto;
+    display: block;
+    position: absolute;
+    left: clamp(18px, 3vw, 34px);
+    right: auto;
+    top: auto;
+    bottom: 30px;
+    width: 56px;
+    height: 56px;
+    z-index: 10;
+    visibility: visible;
+    opacity: 1;
   }
 }
 
