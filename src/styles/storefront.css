@@ -1882,8 +1882,12 @@
   z-index: 3;
 }
 .hero-visual .sparkle-two {
-  left: 2%;
-  top: 70%;
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  left: 750px;
+  top: 431px;
+  opacity: 1;
   z-index: 3;
 }
 @media(max-width:760px) {
