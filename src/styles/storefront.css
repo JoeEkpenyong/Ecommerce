@@ -1304,12 +1304,17 @@
   padding-bottom:clamp(25px,4vw,54px)
 }
 .hero-content h1 {
-  max-width:590px;
+  width: 577px;
+  height: 173px;
+  max-width: 100%;
   margin: 0;
-  font-size:clamp(36px,4.35vw,64px);
-  line-height:.98;
-  letter-spacing:-2.2px;
-  font-weight: 900
+  font-family: 'Integral CF', Impact, sans-serif;
+  font-size: 64px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 64px;
+  letter-spacing: 0;
+  vertical-align: middle;
 }
 .hero-description {
   max-width:470px;
@@ -1699,7 +1704,11 @@
     padding:42px 22px 24px
   }
 .hero-content h1 {
-    font-size:clamp(38px,10vw,54px)
+    width: 100%;
+    height: auto;
+    font-size: clamp(38px, 10vw, 54px);
+    line-height: 1;
+    letter-spacing: -2px;
   }
 .hero-stats {
     margin-top:27px
