@@ -1613,6 +1613,8 @@
   height:auto;
   flex:0 1 auto;
 }
+
+@media (max-width: 760px) {
 .hero-visual {
     position:absolute;
     inset:0;
