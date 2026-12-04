@@ -448,8 +448,27 @@
 .testimonials-section {
     padding: 20px 0 45px;
   }
-.testimonial-heading .section-title {
-    font-size: 27px;
+.testimonial-heading .testimonial-title {
+  display:flex;
+  align-items:center;
+  width:653px;
+  max-width:100%;
+  height:36px;
+  margin:0;
+}
+
+.testimonial-title-art {
+  display:block;
+  width:653px;
+  max-width:100%;
+  height:auto;
+  flex:0 1 auto;
+}
+
+.testimonial-heading .testimonial-title {
+    width:100%;
+    height:auto;
+    min-height:36px;
   }
 .testimonial-grid {
     grid-template-columns: 1fr;
