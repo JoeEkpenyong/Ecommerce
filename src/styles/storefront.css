@@ -1321,6 +1321,10 @@
   letter-spacing: 0;
   vertical-align: middle;
 }
+.hero-content > .primary-button {
+  margin-top: 8px;
+}
+
 .hero-description {
   width: 545px;
   height: 33px;
