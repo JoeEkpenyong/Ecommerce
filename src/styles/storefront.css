@@ -258,6 +258,20 @@
 
 
 
+.newsletter-panel h2 {
+  width: 551px;
+  max-width: 100%;
+  height: 94px;
+  margin: 0;
+  opacity: 1;
+  font-family: 'Integral CF', Impact, sans-serif;
+  font-weight: 700;
+  font-style: normal;
+  font-size: 40px;
+  line-height: 45px;
+  letter-spacing: 0;
+}
+
 .newsletter-form input, .newsletter-form button {
   width: 100%;
   min-height: 46px;
