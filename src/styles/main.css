@@ -2673,6 +2673,7 @@
   .hero-content {
     width: 100%;
     padding: 38px 20px 28px;
+    margin-top: 50%;
   }
 
   .hero-content h1 {
