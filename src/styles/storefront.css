@@ -1205,9 +1205,10 @@
   stroke-linecap:round;
   stroke-linejoin:round
 }
-.search-submit-icon svg {
-  width:19px;
-  height:19px
+.search-submit-icon svg,
+.mobile-search-toggle svg {
+  width: 20.274px;
+  height: 20.275px;
 }
 .header-actions .icon-button {
   width:30px;
