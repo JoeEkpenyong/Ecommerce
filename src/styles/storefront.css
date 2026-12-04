@@ -1236,8 +1236,11 @@
   height:20.250001907348633px
 }
 .header-actions .account-link svg {
-  width:21px;
-  height:21px
+  position:relative;
+  top:1.88px;
+  left:1.88px;
+  width:20.250003814697266px;
+  height:20.250003814697266px
 }
 .mobile-search-toggle {
   display:none
