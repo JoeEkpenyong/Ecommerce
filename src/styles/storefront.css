@@ -1059,10 +1059,17 @@
   gap:24px
 }
 .brand-logo {
-  font-size:25px;
-  font-weight: 900;
-  letter-spacing:-1.8px;
-  white-space: nowrap
+  display: inline-flex;
+  align-items: center;
+  width: 160px;
+  height: 22px;
+  font-family: 'Integral CF', Impact, sans-serif;
+  font-size: 32px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 100%;
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 .main-navigation {
   display: flex;
