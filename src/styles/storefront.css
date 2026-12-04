@@ -402,3 +402,18 @@
   .hero-visual .sparkle-one{top:7%;right:7%}
   .hero-visual .sparkle-two{left:4%;top:42%}
 }
+
+
+/* Increase the visible height of the hero models while anchoring the image at the bottom */
+.hero-visual img{
+  height:115%;
+  top:auto;
+  bottom:0;
+}
+@media(max-width:760px){
+  .hero-visual img{
+    height:115%;
+    top:auto;
+    bottom:0;
+  }
+}
