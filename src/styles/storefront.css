@@ -468,6 +468,13 @@
     left: 20px;
     font-size: 24px;
   }
+.testimonial-arrow-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  transform: matrix(0, -1, -1, 0, 0, 0);
+}
+
 .testimonials-section {
     padding: 20px 0 45px;
   }
