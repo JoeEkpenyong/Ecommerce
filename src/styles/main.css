@@ -1468,7 +1468,7 @@
   position:relative;
   z-index:2;
   width: min(620px, 100%);
-  padding: 76px 24px 50px max(24px, calc((100vw - var(--page-width))/2 - 108px));
+  padding: 76px 24px 50px clamp(24px, 3vw, 48px);
   align-self: center;
   padding-top:clamp(30px,5vw,68px);
   padding-bottom:clamp(25px,4vw,54px)
