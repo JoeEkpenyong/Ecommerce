@@ -3680,6 +3680,7 @@ small {
     width: 100%;
     height: auto;
     margin-top: 28px;
+    padding-left: clamp(20px, 3vw, 36px);
   }
 
   .hero-stats > div {
