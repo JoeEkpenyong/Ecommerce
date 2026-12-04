@@ -1811,23 +1811,22 @@
 }
 
 .hero-visual .sparkle-one {
-top:10%;
-right:7%;
-z-index:3;
+  top: 5%;
+  right: 5%;
+  z-index: 3;
 }
 .hero-visual .sparkle-two {
-left:3%;
-top:44%;
-z-index:3;
+  left: 2%;
+  top: 70%;
+  z-index: 3;
 }
 @media(max-width:760px) {
-
-.hero-visual .sparkle-one {
-    top:7%;
-    right:7%
+  .hero-visual .sparkle-one {
+    top: 4%;
+    right: 4%;
   }
-.hero-visual .sparkle-two {
-    left:4%;
-    top:42%
+  .hero-visual .sparkle-two {
+    left: 3%;
+    top: 70%;
   }
 }
