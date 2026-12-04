@@ -105,7 +105,7 @@ export default function Home() {
     <>
       <section className="hero-section">
         <div className="hero-content">
-          <h1>FIND CLOTHES<br />THAT MATCHES<br />YOUR STYLE</h1>
+          <h1><span>FIND CLOTHES</span><span>THAT MATCHES</span><span>YOUR STYLE</span></h1>
           <p className="hero-description">Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style.</p>
           <Link className="primary-button" to="/shop">Shop Now</Link>
           <div className="hero-stats">
