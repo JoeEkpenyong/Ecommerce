@@ -3644,3 +3644,23 @@ small {
   }
 }
 
+/* Keep the gap below the Shop Now button equal to the
+   description-to-button spacing at each responsive size. */
+@media (min-width: 1101px) {
+  .hero-stats {
+    margin-top: 32px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hero-stats {
+    margin-top: 28px;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-stats {
+    margin-top: 24px;
+  }
+}
+
