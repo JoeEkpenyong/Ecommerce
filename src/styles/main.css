@@ -2959,7 +2959,7 @@ small {
 @media (min-width: 1051px) {
   .hero-stats {
     position: absolute;
-    top: 607px;
+    top: 580px;
     left: 100px;
     z-index: 3;
     display: flex;
