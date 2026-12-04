@@ -1195,6 +1195,23 @@
   align-items: center;
   gap: 40px;
 }
+.footer-about .brand-logo {
+  display: flex;
+  align-items: center;
+  width: 167px;
+  height: 23px;
+  flex: none;
+  order: 0;
+  flex-grow: 0;
+  font-family: 'Integral CF', Impact, sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 33.4545px;
+  line-height: 40px;
+  letter-spacing: 0;
+  color: #000;
+}
+
 .brand-logo {
   display: inline-flex;
   align-items: center;
