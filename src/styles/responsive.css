@@ -1,13 +1,13 @@
-/* Keep the small left hero star visible above the model image at responsive widths. */
+/* Match the small hero star to its design reference position. */
 .hero-visual .sparkle-two {
   display: block !important;
   position: absolute !important;
-  left: clamp(14px, 3vw, 34px) !important;
-  right: auto !important;
-  top: auto !important;
-  bottom: 30px !important;
   width: 56px !important;
   height: 56px !important;
+  top: 431px !important;
+  left: 750px !important;
+  right: auto !important;
+  bottom: auto !important;
   z-index: 20 !important;
   visibility: visible !important;
   opacity: 1 !important;
@@ -106,15 +106,10 @@
 }
 
 
-/* Tablet hero spacing and left decorative star placement */
+/* Tablet hero spacing. The sparkle keeps its reference coordinates above. */
 @media (min-width: 761px) and (max-width: 1100px) {
   .hero-description {
     margin-bottom: 38px;
-  }
-
-  .hero-visual .sparkle-two {
-    left: clamp(14px, 3vw, 34px) !important;
-    bottom: 30px !important;
   }
 }
 
@@ -375,8 +370,8 @@
   }
 
   .hero-visual .sparkle-two {
-    width: 42px;
-    height: 42px;
+    width: 56px;
+    height: 56px;
   }
 
   .brand-strip {
