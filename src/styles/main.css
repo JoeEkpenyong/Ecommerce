@@ -1,3 +1,6 @@
+/* Load the main stylesheet before declaring local fonts and global styles. */
+@import './storefront.css';
+
 /* SHOP.CO brand fonts — add the licensed font files to public/fonts/. */
 @font-face {
   font-family: 'Integral CF';
@@ -14,7 +17,6 @@
   font-weight: 300 900;
   font-display: swap;
 }
-@import './storefront.css';
 
 :root {
   font-family: 'Satoshi', Arial, Helvetica, sans-serif;
