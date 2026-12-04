@@ -1,6 +1,7 @@
 /* Load the main stylesheet before declaring local fonts and global styles. */
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap');
 @import './storefront.css';
+@import './responsive.css';
 
 /* SHOP.CO brand fonts — add the licensed font files to public/fonts/. */
 @font-face {
