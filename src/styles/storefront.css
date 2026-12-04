@@ -308,7 +308,10 @@
     letter-spacing: -2px;
   }
 .hero-description {
+    width: 100%;
+    height: auto;
     font-size: 13px;
+    line-height: 19px;
     margin: 18px 0 24px;
   }
 .hero-stats {
@@ -1317,11 +1320,17 @@
   vertical-align: middle;
 }
 .hero-description {
-  max-width:470px;
-  margin:15px 0 18px;
+  width: 545px;
+  height: 33px;
+  max-width: 100%;
+  margin: 15px 0 18px;
   color: #606060;
-  font-size:clamp(11px,.92vw,14px);
-  line-height:1.48
+  font-family: 'Satoshi', Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 22px;
+  letter-spacing: 0;
 }
 .hero-stats {
   display: flex;
