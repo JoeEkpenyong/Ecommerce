@@ -20,7 +20,7 @@
   margin: 24px auto 44px;
   padding-bottom: 8px;
   background: #fff;
-  border-bottom: 1px solid #eee;
+  border-bottom: 0;
   position: relative;
   z-index: 10;
 
