@@ -1730,8 +1730,6 @@
   }
 }
 /* Keep the hero models framed between the two decorative stars */
-
-
 .hero-visual .sparkle {
   z-index:3
 }
