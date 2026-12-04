@@ -222,7 +222,9 @@
     gap: 15px;
   }
 .header-search {
-    max-width: 300px;
+    width: 577px;
+    flex: 0 0 577px;
+    max-width: 577px;
   }
 .hero-content {
     padding-left: 36px;
