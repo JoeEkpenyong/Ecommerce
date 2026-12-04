@@ -93,7 +93,7 @@
 /* Tablet hero spacing. The sparkle keeps its reference coordinates above. */
 @media (min-width: 761px) and (max-width: 1100px) {
   .hero-description {
-    margin-bottom: 38px;
+    margin-bottom: 32px;
   }
 }
 
