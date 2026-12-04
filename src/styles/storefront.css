@@ -1477,11 +1477,41 @@
 
 /* Top Selling heading uses the exact supplied SVG artwork */
 .product-section#top-selling .section-title {
-    width:100%;
-    height:auto;
-    min-height:36px;
-    margin-bottom:25px
-  }
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:343px;
+  max-width:100%;
+  height:36px;
+  margin:0 auto clamp(25px,3.5vw,42px);
+}
+
+.top-selling-heading-art {
+  display:block;
+  width:343px;
+  max-width:100%;
+  height:auto;
+  flex:0 1 auto;
+}
+
+/* Browse by Dress Style heading uses the supplied SVG artwork */
+.browse-panel .browse-style-heading {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:684px;
+  max-width:100%;
+  height:36px;
+  margin:0 auto 28px;
+}
+
+.browse-style-heading-art {
+  display:block;
+  width:684px;
+  max-width:100%;
+  height:auto;
+  flex:0 1 auto;
+}
 .hero-visual {
     position:absolute;
     inset:0;
@@ -1539,11 +1569,8 @@
 .product-section#top-selling .section-title {
     width:100%;
     height:auto;
-    min-height:58px;
-    font-size:clamp(30px,8vw,40px);
-    line-height:1;
-    margin-bottom:25px;
-    transform:none
+    min-height:36px;
+    margin-bottom:25px
   }
 .product-grid {
     grid-template-columns:repeat(2,minmax(0,1fr));
@@ -1595,6 +1622,13 @@
   z-index:3
 }
 @media(max-width:760px) {
+  .browse-panel .browse-style-heading {
+    width:100%;
+    height:auto;
+    min-height:36px;
+    margin-bottom:22px
+  }
+
 
 }
 /* Final hero composition: bring the models inward between the decorative stars */
