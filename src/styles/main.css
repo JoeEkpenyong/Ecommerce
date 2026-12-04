@@ -52,7 +52,8 @@
 }
 
 .hero-content h1 span {
-  display: inline;
+  display: block;
+  white-space: nowrap;
 }
 
 .primary-button {
@@ -1465,26 +1466,30 @@
   overflow: hidden;
 }
 .hero-content {
-  position:relative;
-  z-index:2;
-  width: min(620px, 100%);
-  padding: 76px 24px 50px clamp(24px, 3vw, 48px);
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 76px 24px 50px 100px;
   align-self: center;
-  padding-top:clamp(30px,5vw,68px);
-  padding-bottom:clamp(25px,4vw,54px)
+  padding-top: clamp(30px, 5vw, 68px);
+  padding-bottom: clamp(25px, 4vw, 54px);
 }
 .hero-content h1 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   width: 577px;
-  height: auto;
+  height: 173px;
   max-width: 100%;
   margin: 0;
-  font-family: 'Archivo Black', Impact, sans-serif;
+  font-family: 'Integral CF', 'Archivo Black', Impact, sans-serif;
   font-size: 64px;
   font-style: normal;
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 64px;
   letter-spacing: 0;
-  vertical-align: middle;
+  color: #000;
 }
 .hero-content > .primary-button {
   margin-top: 0;
