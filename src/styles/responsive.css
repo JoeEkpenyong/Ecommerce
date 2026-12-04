@@ -226,7 +226,7 @@
 }
 
 /* Phones and narrow tablets */
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .announcement-bar {
     min-height: 34px;
     padding: 7px 34px 7px 12px;
