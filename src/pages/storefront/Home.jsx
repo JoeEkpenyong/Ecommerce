@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { products } from '../../data/products.js';
+import { addToCart, products } from '../../data/products.js';
 
 const newArrivals = [
   { ...products[0], displayName: 'T-shirt with Tape Details', displayPrice: 120, rating: '4.5/5' },
@@ -31,14 +31,30 @@ const testimonials = [
 ];
 
 function ProductCard({ product }) {
+  const [added, setAdded] = useState(false);
   const oldPrice = product.oldPrice;
   const discount = oldPrice ? Math.round((1 - product.displayPrice / oldPrice) * 100) : null;
 
+  const handleQuickAdd = () => {
+    addToCart(product, product.sizes?.[0] || 'Large', product.colors?.[0] || '#111111');
+    setAdded(true);
+  };
+
   return (
     <article className="product-card">
-      <Link to={`/product/${product.id}`} className="product-image">
-        <img src={product.image} alt={product.displayName} loading="lazy" />
-      </Link>
+      <div className="product-media">
+        <Link to={`/product/${product.id}`} className="product-image">
+          <img src={product.image} alt={product.displayName} loading="lazy" />
+        </Link>
+        <button
+          type="button"
+          className={added ? 'quick-add-button is-added' : 'quick-add-button'}
+          onClick={handleQuickAdd}
+          aria-label={added ? `${product.displayName} added to cart` : `Add ${product.displayName} to cart`}
+        >
+          {added ? 'Added to Cart ✓' : 'Add to Cart'}
+        </button>
+      </div>
       <div className="product-info">
         <Link to={`/product/${product.id}`} className="product-name">{product.displayName}</Link>
         <div className="product-rating">
