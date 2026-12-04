@@ -2958,7 +2958,7 @@ small {
 /* Move the complete desktop hero content group upward together. */
 @media (min-width: 1051px) {
   .hero-content {
-    transform: translateY(-27px);
+    transform: translateY(-54px);
   }
 }
 
@@ -2966,7 +2966,7 @@ small {
 @media (min-width: 1051px) {
   .hero-stats {
     position: absolute;
-    top: 553px;
+    top: 526px;
     left: 100px;
     z-index: 3;
     display: flex;
