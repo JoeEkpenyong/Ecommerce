@@ -457,13 +457,7 @@
     grid-template-columns: 1fr;
   
 }
-.hero-content {
 
-    width: 100%;
-    padding: 52px 24px 34px;
-    margin-top: 50%;
-  
-}
 .hero-content h1 {
 
     font-size: clamp(39px, 11vw, 56px);
