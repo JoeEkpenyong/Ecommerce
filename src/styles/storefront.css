@@ -1295,11 +1295,14 @@
    HOMEPAGE — screenshot-matched desktop proportions
    ========================================================= */
 .hero-section {
-  min-height:clamp(330px,46vw,610px);
+  width: min(100%, 1440px);
+  height: 663px;
+  min-height: 663px;
+  margin: 0 auto;
   background: #f2f0f1;
   display: grid;
-  grid-template-columns:53% 47%;
-  overflow: hidden
+  grid-template-columns: 53% 47%;
+  overflow: hidden;
 }
 .hero-content {
   width: min(620px, 100%);
