@@ -1103,9 +1103,11 @@
   border-radius: 62px;
 }
 .header-search input {
-  width: 151px;
+  width: 100%;
+  min-width: 0;
   height: 22px;
-  flex: 0 1 151px;
+  flex: 1 1 auto;
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
