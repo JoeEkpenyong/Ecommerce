@@ -1712,3 +1712,59 @@
     right: 4%;
   }
 }
+
+
+/* Faint review cards peeking from both sides of the testimonial carousel */
+.testimonial-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 8px 0;
+}
+
+.testimonial-side-preview {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  width: 270px;
+  min-height: 210px;
+  padding: 22px;
+  border: 1px solid #e7e7e7;
+  border-radius: 18px;
+  background: #fff;
+  color: #111;
+  opacity: .24;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.testimonial-side-preview-left {
+  left: -205px;
+}
+
+.testimonial-side-preview-right {
+  right: -205px;
+}
+
+.testimonial-side-preview .testimonial-stars {
+  margin-bottom: 18px;
+}
+
+.testimonial-side-preview strong {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.testimonial-side-preview p {
+  margin: 0;
+  color: #666;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .testimonial-side-preview {
+    display: none;
+  }
+}
