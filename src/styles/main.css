@@ -3658,6 +3658,13 @@ small {
   }
 }
 
+/* Align tablet hero statistics with the Shop Now button. */
+@media (min-width: 761px) and (max-width: 1050px) {
+  .hero-stats {
+    padding-left: clamp(20px, 3vw, 36px);
+  }
+}
+
 @media (max-width: 760px) {
   .hero-stats {
     margin-top: 24px;
