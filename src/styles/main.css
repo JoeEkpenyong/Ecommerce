@@ -1728,7 +1728,9 @@
   box-shadow:0 12px 28px #00000014
 
 }
-.shop-open .shop-dropdown-menu {
+.shop-open .shop-dropdown-menu,
+.shop-navigation-item:not(.shop-open):hover .shop-dropdown-menu,
+.shop-navigation-item:not(.shop-open):focus-within .shop-dropdown-menu {
 
   display:grid
 
