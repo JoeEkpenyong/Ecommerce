@@ -104,15 +104,17 @@ export default function Home() {
   return (
     <>
       <section className="hero-section">
-        <div className="hero-content">
-          <h1><span>FIND CLOTHES</span><span>THAT MATCHES</span><span>YOUR STYLE</span></h1>
-          <p className="hero-description">Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style.</p>
-          <Link className="primary-button" to="/shop">Shop Now</Link>
-        </div>
-        <div className="hero-stats">
+        <div className="hero-copy">
+          <div className="hero-content">
+            <h1><span>FIND CLOTHES</span><span>THAT MATCHES</span><span>YOUR STYLE</span></h1>
+            <p className="hero-description">Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style.</p>
+            <Link className="primary-button" to="/shop">Shop Now</Link>
+          </div>
+          <div className="hero-stats">
           <div><strong>200+</strong><span>International Brands</span></div>
           <div><strong>2,000+</strong><span>High-Quality Products</span></div>
           <div><strong>30,000+</strong><span>Happy Customers</span></div>
+          </div>
         </div>
         <div className="hero-visual">
           <img src="/images/Rectangle%202.png" alt="Two models wearing the latest SHOP.CO collection" />
