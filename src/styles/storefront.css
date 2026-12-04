@@ -221,11 +221,6 @@
 .main-navigation {
     gap: 15px;
   }
-.header-search {
-    width: 577px;
-    flex: 0 0 577px;
-    max-width: 577px;
-  }
 .hero-content {
     padding-left: 36px;
   }
@@ -1094,7 +1089,7 @@
 .header-search {
   width: 577px;
   height: 48px;
-  flex: 1 1 577px;
+  flex: 0 0 577px;
   max-width: 577px;
   min-width: 0;
   display: flex;
@@ -1275,6 +1270,8 @@
     display:inline-flex
   }
 .header-search.search-open {
+    flex: 1 1 auto;
+    width: auto;
     position:absolute;
     top:60px;
     left:0;
