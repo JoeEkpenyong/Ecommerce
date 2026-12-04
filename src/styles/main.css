@@ -1769,9 +1769,8 @@
 }
 
 .hero-visual .sparkle-one {
-  top: 50%;
+  top: 5%;
   right: 5%;
-  transform: translateY(-50%);
   z-index: 3;
 }
 .hero-visual .sparkle-two {
@@ -2956,15 +2955,10 @@ small {
 }
 
 
-/* Vertically center the hero copy without changing button styling or spacing. */
+/* Move the complete desktop hero content group upward together. */
 @media (min-width: 1051px) {
   .hero-content {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-self: stretch;
-    height: 100%;
-    transform: none;
+    transform: translateY(-54px);
   }
 }
 
