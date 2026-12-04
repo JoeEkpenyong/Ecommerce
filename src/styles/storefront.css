@@ -1230,8 +1230,10 @@
   padding:3px
 }
 .header-actions .cart-link svg {
-  width:24px;
-  height:24px
+  position:relative;
+  top:1.88px;
+  width:22.12508773803711px;
+  height:20.250001907348633px
 }
 .header-actions .account-link svg {
   width:21px;
