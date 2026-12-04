@@ -212,7 +212,13 @@ export default function Home() {
             </button>
           </div>
         </div>
-        <div className="testimonial-grid" ref={testimonialTrack}>
+        <div className="testimonial-stage">
+          <article className="testimonial-side-preview testimonial-side-preview-left" aria-hidden="true">
+            <div className="testimonial-stars">★★★★★</div>
+            <strong>Happy customer</strong>
+            <p>“Great quality and a smooth shopping experience.”</p>
+          </article>
+          <div className="testimonial-grid" ref={testimonialTrack}>
           {testimonials.map((testimonial) => (
             <article className="testimonial-card" key={testimonial.name}>
               <div className="testimonial-stars" aria-label="5 out of 5 stars">{Array.from({ length: 5 }, (_, index) => <span key={index}>★</span>)}</div>
@@ -237,6 +243,12 @@ export default function Home() {
               <p>“{testimonial.quote}”</p>
             </article>
           ))}
+          </div>
+          <article className="testimonial-side-preview testimonial-side-preview-right" aria-hidden="true">
+            <div className="testimonial-stars">★★★★★</div>
+            <strong>More customer reviews</strong>
+            <p>“I love the styles and the quality of every piece.”</p>
+          </article>
         </div>
       </section>
     </>
