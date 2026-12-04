@@ -187,11 +187,16 @@
 
 .testimonial-stars {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 138.842px;
-  height: 22.579px;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 0;
+  width: 138.84px;
+  height: 22.58px;
   gap: 6.49px;
+  flex: none;
+  order: 0;
+  flex-grow: 0;
   opacity: 1;
   letter-spacing: 0;
   font-size: 22.579px;
