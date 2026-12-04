@@ -3656,19 +3656,6 @@ small {
   }
 }
 
-@media (min-width: 761px) and (max-width: 1100px) {
-  .hero-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: center;
-    gap: 16px;
-    width: 100%;
-    height: auto;
-    margin-top: 28px;
-    margin-left: -30px;
-  }
-}
-
 /* Keep tablet hero statistics aligned with the content above. */
 
 @media (max-width: 760px) {
@@ -3686,8 +3673,8 @@ small {
     gap: 16px;
     width: 100%;
     height: auto;
-    margin-top: 28px;
-    padding-left: clamp(20px, 3vw, 36px);
+    margin: 28px 0 0;
+    padding: 0;
   }
 
   .hero-stats > div {
