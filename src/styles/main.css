@@ -1728,7 +1728,7 @@
   box-shadow:0 12px 28px #00000014
 
 }
-.shop-open .shop-dropdown-menu,.shop-navigation-item:hover .shop-dropdown-menu,.shop-navigation-item:focus-within .shop-dropdown-menu {
+.shop-open .shop-dropdown-menu {
 
   display:grid
 
