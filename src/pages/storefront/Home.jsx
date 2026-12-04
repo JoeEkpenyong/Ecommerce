@@ -215,7 +215,7 @@ export default function Home() {
         <div className="testimonial-grid" ref={testimonialTrack}>
           {testimonials.map((testimonial) => (
             <article className="testimonial-card" key={testimonial.name}>
-              <div className="testimonial-stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <div className="testimonial-stars" aria-label="5 out of 5 stars">{Array.from({ length: 5 }, (_, index) => <span key={index}>★</span>)}</div>
               <h3>
                 {testimonial.name === 'Sarah M.' ? (
                   <svg width="80" height="16" viewBox="0 0 80 16" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sarah M." style={{ display: 'inline-block', verticalAlign: 'middle' }}>
