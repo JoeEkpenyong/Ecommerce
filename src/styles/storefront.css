@@ -1843,6 +1843,7 @@
 }
 
 .hero-visual img {
+<<<<<<< HEAD
   display:block;
   position:absolute;
   left:0;
@@ -1851,6 +1852,13 @@
   height:100%;
   object-fit:cover;
   object-position:center;
+=======
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right;
+>>>>>>> 72aef5a (committed)
 }
 
 .hero-visual .sparkle-one {
