@@ -48,6 +48,29 @@ h3,
   font-family: 'Integral CF', Impact, sans-serif;
   font-weight: 700;
 }
+
+/* Use Satoshi for numeric UI content, including prices, ratings and quantities. */
+.hero-stats strong,
+.product-rating small,
+.product-price,
+.product-price *,
+.sale-badge,
+.discount-text,
+.range-labels,
+.catalog-title p,
+.catalog-title label,
+.pagination,
+.detail-price,
+.quantity-control,
+.cart-item-price,
+.order-summary,
+.order-summary *,
+.success-message,
+.promo-notice, {
+  font-family: 'Satoshi', Arial, Helvetica, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 a { color: inherit; text-decoration: none; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
