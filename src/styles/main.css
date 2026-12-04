@@ -85,6 +85,35 @@ li,
   line-height: 1.6;
 }
 
+.testimonial-customer-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 15px;
+  margin: 0 0 12px;
+  font-family: 'Satoshi', Arial, Helvetica, sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 22px;
+  color: #000;
+}
+
+.testimonial-customer-name-sarah > span:first-child {
+  width: 82px;
+  height: 15px;
+  flex: none;
+  flex-grow: 0;
+}
+
+.testimonial-verified {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
 .testimonial-card p {
   width: 336px;
   max-width: 100%;
