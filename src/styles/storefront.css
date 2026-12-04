@@ -1204,7 +1204,7 @@
   color:#777;
   cursor:pointer
 }
-.search-submit-icon svg,.mobile-search-toggle svg,.cart-link svg,.account-link svg {
+.search-submit-icon svg,.mobile-search-toggle svg {
   display:block;
   width:21px;
   height:21px;
@@ -1213,6 +1213,11 @@
   stroke-width:1.7;
   stroke-linecap:round;
   stroke-linejoin:round
+}
+.cart-link svg,.account-link svg {
+  display:block;
+  fill:#000000;
+  stroke:none
 }
 .search-submit-icon svg,
 .mobile-search-toggle svg {
@@ -1225,12 +1230,12 @@
   padding:3px
 }
 .header-actions .cart-link svg {
-  width:22px;
-  height:22px
+  width:24px;
+  height:24px
 }
 .header-actions .account-link svg {
-  width:22px;
-  height:22px
+  width:21px;
+  height:21px
 }
 .mobile-search-toggle {
   display:none
