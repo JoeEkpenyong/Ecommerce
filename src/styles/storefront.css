@@ -1389,11 +1389,6 @@
   right:8%;
   font-size:clamp(48px,6vw,82px)
 }
-.sparkle-two {
-  left:0;
-  top:45%;
-  font-size:clamp(28px,3.3vw,44px)
-}
 .brand-strip {
   min-height:clamp(58px,7.5vw,88px);
   padding: 24px max(24px, calc((100vw - var(--page-width))/2));
@@ -1895,13 +1890,4 @@
     top: 4%;
     right: 4%;
   }
-  .hero-visual .sparkle-two {
-  position: absolute;
-  width: 56px;
-  height: 56px;
-  top: 431px;
-  left: 750px;
-  opacity: 1;
-  z-index: 3;
-}
 }
