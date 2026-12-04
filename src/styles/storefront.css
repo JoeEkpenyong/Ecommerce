@@ -279,9 +279,28 @@
   border-radius: 25px;
   padding: 0 18px;
 }
+.newsletter-email-field {
+  position: relative;
+  width: 100%;
+}
+
+.newsletter-email-icon {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  width: 24px;
+  height: 24px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 .newsletter-form input {
   background: #fff;
   color: #000;
+}
+
+.newsletter-email-field input {
+  padding-left: 54px;
 }
 .newsletter-form button {
   background: #fff;
