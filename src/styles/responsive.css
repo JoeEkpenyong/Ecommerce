@@ -14,6 +14,18 @@
   pointer-events: none;
 }
 
+/* Keep the desktop header dimensions from constraining tablet and mobile layouts. */
+@media (max-width: 1100px) {
+  .site-header {
+    margin: 0;
+  }
+
+  .header-inner {
+    width: 100%;
+    height: auto;
+  }
+}
+
 /* Responsive layout system for all implemented SHOP.CO storefront pages. */
 
 /* Scale the fixed desktop hero canvas down for tablet widths. */
