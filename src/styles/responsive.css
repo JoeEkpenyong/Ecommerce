@@ -16,6 +16,15 @@
 
 /* Responsive layout system for all implemented SHOP.CO storefront pages. */
 
+/* Scale the fixed desktop hero canvas down for tablet widths. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hero-section {
+    width: 100%;
+    height: auto;
+    min-height: clamp(520px, 60vw, 663px);
+  }
+}
+
 /* Medium desktops and tablets */
 @media (max-width: 1100px) {
   .header-inner {
