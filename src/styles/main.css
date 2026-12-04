@@ -3658,7 +3658,14 @@ small {
 
 @media (min-width: 761px) and (max-width: 1100px) {
   .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    height: auto;
     margin-top: 28px;
+    margin-left: -30px;
   }
 }
 
