@@ -2955,27 +2955,26 @@ small {
 }
 
 
-/* Vertically center the complete hero content group on wide desktop screens. */
-@media (min-width: 1101px) {
+/* Move the complete desktop hero content group upward together. */
+@media (min-width: 1051px) {
   .hero-content {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-self: stretch;
-    height: 100%;
-    padding: 0 24px 0 100px;
-    transform: none;
+    transform: translateY(-54px);
   }
+}
 
+/* Desktop hero statistics: match the Figma frame measurements. */
+@media (min-width: 1051px) {
   .hero-stats {
-    position: static;
+    position: absolute;
+    top: 526px;
+    left: 100px;
     z-index: 3;
     display: flex;
     align-items: flex-start;
-    width: min(596px, 100%);
+    width: 596px;
     height: 74px;
     gap: 32px;
-    margin: 32px 0 0;
+    margin: 0;
   }
 
   .hero-stats div {
@@ -3007,8 +3006,8 @@ small {
   }
 }
 
-/* Keep statistics in normal document flow on tablet and mobile. */
-@media (max-width: 1100px) {
+/* Keep the statistics in normal document flow on smaller screens. */
+@media (max-width: 1050px) {
   .hero-stats {
     position: static;
     width: 100%;
