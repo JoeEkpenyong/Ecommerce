@@ -3575,3 +3575,72 @@ small {
   }
 
 }
+
+/* Final responsive hero alignment adjustments.
+   Move the hero copy as one group to preserve spacing between its elements. */
+@media (min-width: 761px) and (max-width: 1050px) {
+  .hero-copy {
+    transform: translateY(-20px);
+  }
+
+  .hero-content {
+    padding: clamp(28px, 4vw, 44px) clamp(20px, 3vw, 36px);
+  }
+
+  .hero-content h1 {
+    width: 100%;
+    height: auto;
+    font-size: clamp(40px, 5.3vw, 58px);
+    line-height: 1.02;
+    letter-spacing: -1px;
+  }
+
+  .hero-description {
+    width: 100%;
+    margin: 20px 0 28px;
+    font-size: clamp(14px, 1.5vw, 16px);
+    line-height: 1.55;
+  }
+
+  .hero-content > .primary-button {
+    margin-top: 0;
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-copy {
+    transform: translateY(-10px);
+  }
+
+  .hero-content {
+    width: 100%;
+    margin-top: 0;
+    padding: 32px 20px 24px;
+  }
+
+  .hero-content h1 {
+    width: 100%;
+    height: auto;
+    font-size: clamp(36px, 9vw, 48px);
+    line-height: 1.05;
+    letter-spacing: -1.5px;
+  }
+
+  .hero-description {
+    width: 100%;
+    height: auto;
+    margin: 18px 0 24px;
+    font-size: 14px;
+    line-height: 1.55;
+    transform: none;
+  }
+
+  .hero-content > .primary-button {
+    width: 100%;
+    max-width: 360px;
+    margin-top: 0;
+    transform: none;
+  }
+}
+
