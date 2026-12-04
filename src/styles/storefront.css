@@ -1457,8 +1457,7 @@
   padding:clamp(42px,5.5vw,72px) 0 clamp(28px,4vw,48px);
   text-align: center
 }
-.product-section#new-arrivals .section-title,
-.product-section#top-selling .section-title {
+.product-section#new-arrivals .section-title {
   width:403px;
   max-width:100%;
   height:58px;
@@ -1471,6 +1470,26 @@
   letter-spacing:0;
   text-align:center;
   vertical-align:middle;
+}
+
+/* Top Selling heading — match the supplied Figma measurements */
+.product-section#top-selling .section-title {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:346px;
+  max-width:100%;
+  height:58px;
+  margin:0 auto clamp(25px,3.5vw,42px);
+  transform:translateX(-1px);
+  font-family:'Integral CF',Impact,sans-serif;
+  font-size:48px;
+  font-style:normal;
+  font-weight:700;
+  line-height:58px;
+  letter-spacing:0;
+  text-align:center;
+  color:#000;
 }
 .product-section+.product-section {
   border-top:1px solid #ededed;
@@ -1839,13 +1858,15 @@
 .product-section {
     padding:42px 0 24px
   }
-.product-section#new-arrivals .section-title {
+.product-section#new-arrivals .section-title,
+.product-section#top-selling .section-title {
     width:100%;
     height:auto;
     min-height:58px;
     font-size:clamp(30px,8vw,40px);
     line-height:1;
-    margin-bottom:25px
+    margin-bottom:25px;
+    transform:none
   }
 .product-grid {
     grid-template-columns:repeat(2,minmax(0,1fr));
