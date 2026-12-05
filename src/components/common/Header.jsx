@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 function SearchIcon() {
   return (
@@ -62,6 +63,7 @@ export default function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [announcementVisible, setAnnouncementVisible] = useState(true);
   const navigate = useNavigate();
+  const { user, isAdmin } = useAuth();
 
   const closeMenu = () => {
     setMenuOpen(false);
@@ -126,7 +128,7 @@ export default function Header() {
             <Link className="icon-button cart-link" to="/cart" aria-label="Shopping cart">
               <CartIcon />
             </Link>
-            <Link className="icon-button account-link" to="/login" aria-label="Your account">
+            <Link className="icon-button account-link" to={user ? (isAdmin ? "/admin" : "/account") : "/login"} aria-label={user ? "Your account" : "Log in"}>
               <AccountIcon />
             </Link>
           </div>

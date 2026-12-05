@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { addToCart, getProduct, products } from '../../data/products.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { getWishlist, toggleWishlist } from '../../services/storeService.js';
 import '../../styles/ProductDetails.css';
 
 const reviewPreviews = [
@@ -25,6 +27,9 @@ function Stars({ rating = 5 }) {
 
 export default function ProductDetails() {
   const { productId } = useParams();
+  const { user } = useAuth();
+  const owner = user?.id || 'guest';
+  const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
   const product = getProduct(productId);
   const [size, setSize] = useState(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
   const [color, setColor] = useState(product.colors[0]);
@@ -41,8 +46,9 @@ export default function ProductDetails() {
     setQuantity(1);
     setActiveImage(0);
     setMessage('');
+    setSaved(getWishlist(owner).includes(String(productId)));
     setVisibleReviews(6);
-  }, [product.id]);
+  }, [product.id, owner, productId]);
 
   const relatedProducts = [
     ...products.filter((item) => item.id !== product.id && item.category === product.category),
@@ -138,6 +144,7 @@ export default function ProductDetails() {
             </div>
           </div>
 
+          <button className={saved ? "pd-wishlist-button is-saved" : "pd-wishlist-button"} type="button" aria-pressed={saved} onClick={() => setSaved(toggleWishlist(product.id, owner).includes(String(product.id)))}>{saved ? "♥ Saved to Wishlist" : "♡ Add to Wishlist"}</button>
           <div className="pd-purchase-row">
             <div className="pd-quantity" aria-label="Quantity">
               <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity">−</button>

@@ -571,3 +571,5 @@
     font-size: 13px;
   }
 }
+
+.pd-wishlist-button{display:block;margin:18px 0 0;padding:10px 16px;border:1px solid #ddd;border-radius:24px;background:#fff;font-size:12px;font-weight:700;cursor:pointer}.pd-wishlist-button.is-saved{border-color:#111;background:#111;color:#fff}

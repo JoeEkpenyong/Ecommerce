@@ -226,7 +226,8 @@ export default function Shop() {
                   <option value="popular">Most Popular</option>
                   <option value="low">Price: Low to High</option>
                   <option value="high">Price: High to Low</option>
-                  <option value="rating">Top Rated</option>\n                  <option value="discount">Biggest Discount</option>
+                  <option value="rating">Top Rated</option>
+                  <option value="discount">Biggest Discount</option>
                 </select>
               </label>
             </div>
