@@ -2385,12 +2385,7 @@
     padding-left: max(28px, calc((100vw - var(--page-width)) / 2));
   }
 
-  .hero-content h1 {
-    width: 100%;
-    height: auto;
-    font-size: clamp(42px, 5.3vw, 58px);
-    line-height: 1.02;
-  }
+  
 
   .hero-description {
     width: 100%;
@@ -2633,11 +2628,7 @@
     margin-top: 50%;
   }
 
-  .hero-content h1 {
-    font-size: clamp(38px, 10vw, 56px);
-    line-height: 1;
-    letter-spacing: -1.5px;
-  }
+  
 
   .hero-description {
     margin: 22px 0 24px;
@@ -3125,9 +3116,7 @@
     min-width: 27px;
   }
 
-  .hero-content h1 {
-    font-size: 36px;
-  }
+  
 
   .hero-stats {
     grid-template-columns: 1fr;
@@ -3550,13 +3539,7 @@ small {
     padding: clamp(28px, 4vw, 44px) clamp(20px, 3vw, 36px);
   }
 
-  .hero-content h1 {
-    width: 100%;
-    height: auto;
-    font-size: clamp(40px, 5.3vw, 58px);
-    line-height: 1.02;
-    letter-spacing: -1px;
-  }
+  
 
   .hero-description {
     width: 100%;
@@ -3676,7 +3659,6 @@ small {
     padding: clamp(24px, 3.2vw, 36px) clamp(20px, 3vw, 36px) 0;
   }
 
-  .hero-content h1,
   .hero-description {
     max-width: 100%;
   }
@@ -4888,23 +4870,5 @@ small {
     position: relative;
   }
 
-  .hero-content h1 {
-    position: absolute;
-    width: 577px;
-    height: 173px;
-    left: 100px;
-    top: 237px;
-    margin: 0;
-    font-family: 'Integral CF', sans-serif;
-    font-style: normal;
-    font-weight: 700;
-    font-size: 64px;
-    line-height: 64px;
-    leading-trim: both;
-    text-edge: cap;
-    display: flex;
-    align-items: center;
-    color: #000000;
-    box-sizing: border-box;
-  }
+  
 }
