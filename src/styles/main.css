@@ -4644,8 +4644,6 @@ small {
 }
 .header-actions .cart-link svg { width: 21px; height: 21px; }
 .header-actions .account-link svg { width: 19px; height: 19px; }
-.menu-toggle,
-.mobile-search-toggle { display: none; }
 
 @media (max-width: 1100px) and (min-width: 901px) {
   .header-inner {
