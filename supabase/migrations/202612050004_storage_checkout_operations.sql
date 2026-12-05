@@ -83,7 +83,7 @@ declare
   currency_value char(3);
   line jsonb;
 begin
-  if p_user_id is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+  if p_user_id is null or p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'Please provide at least one product.';
   end if;
   if coalesce(p_address->>'recipient_name','') = '' or coalesce(p_address->>'phone','') = ''
@@ -112,6 +112,10 @@ begin
     end if;
     item_variant := null;
     item_price := product_row.price;
+    if exists(select 1 from public.product_variants where product_id=product_row.id and active=true)
+      and item_size is null and item_color is null then
+      raise exception 'Please select a size or colour for %.', product_row.name;
+    end if;
 
     if item_size is not null or item_color is not null then
       select * into variant_row from public.product_variants
@@ -160,6 +164,7 @@ begin
         and active = true;
     item_size := nullif(item->>'size',''); item_color := nullif(item->>'color','');
     item_variant := null; item_price := product_row.price;
+    variant_row := null;
     if item_size is not null or item_color is not null then
       select * into variant_row from public.product_variants where product_id=product_row.id and active=true
         and size is not distinct from item_size and color is not distinct from item_color;
@@ -204,8 +209,6 @@ begin
         quantity_on_hand=quantity_on_hand-reservation.quantity,
         quantity_reserved=quantity_reserved-reservation.quantity
         where id=reservation.inventory_id;
-      insert into public.inventory_movements(inventory_id,movement_type,quantity_change,reason,reference_type,reference_id)
-        values(reservation.inventory_id,'sale',-reservation.quantity,'Paid order','order',p_order_id);
       update public.inventory_reservations set status='committed',updated_at=now() where id=reservation.id;
     end loop;
     update public.orders set status='paid',updated_at=now() where id=p_order_id and status='pending_payment';
