@@ -11,15 +11,14 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authorization } } });
   const { data: { user } } = await userClient.auth.getUser();
   if (!user) return reply({ error: "Invalid session." }, 401);
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).single();
+  const { data: profile } = await userClient.from("profiles").select("role").eq("id", user.id).single();
   if (profile?.role !== "admin") return reply({ error: "Administrator access required." }, 403);
   try {
     const body = await req.json();
     if (!body.inventory_id || !Number.isInteger(body.quantity_on_hand) || body.quantity_on_hand < 0) {
       return reply({ error: "A valid inventory ID and non-negative whole-number stock quantity are required." }, 400);
     }
-    const { data, error } = await admin.rpc("admin_adjust_shopco_inventory", {
+    const { data, error } = await userClient.rpc("admin_adjust_shopco_inventory", {
       p_inventory_id: body.inventory_id,
       p_quantity_on_hand: body.quantity_on_hand,
       p_reorder_level: Number.isInteger(body.reorder_level) && body.reorder_level >= 0 ? body.reorder_level : null,
