@@ -1,29 +1,13 @@
 /* =========================================================
-   SHOP.CO — AUTHENTICATION PAGES
-   Login and account registration page layout and form controls.
+   SHOP.CO — AUTHENTICATION
+   Login and registration layouts, form controls and feedback.
    ========================================================= */
 
-/* -------------------- Shared simple page shell for auth routes -------------------- */
-.page-container {
-  width: min(520px, calc(100% - 48px));
-  min-height: 55vh;
-  margin: 0 auto;
-  padding: 76px 0;
-}
-
-.page-container > h1 {
-  margin: 0;
-  font-size: clamp(32px, 4vw, 42px);
-  font-weight: 900;
-  letter-spacing: -1.4px;
-  text-align: center;
-}
-
-/* -------------------- Authentication page shell -------------------- */
+/* -------------------- Full-page split layout -------------------- */
 .auth-page {
   display: grid;
   min-height: 100vh;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr);
+  grid-template-columns: minmax(0, 0.92fr) minmax(420px, 1.08fr);
   background: #fff;
 }
 
@@ -32,130 +16,314 @@
   min-height: 100%;
   flex-direction: column;
   justify-content: space-between;
-  padding: 42px max(32px, calc((100vw - 1200px) / 2));
+  padding: 42px clamp(32px, 6vw, 90px);
   color: #fff;
-  background: #000;
+  background: #090909;
 }
 
-.auth-brand-panel .brand-logo {
-  color: #fff;
-}
-
-.auth-brand-panel h2 {
-  max-width: 480px;
-  margin: auto 0;
-  font-size: clamp(38px, 5vw, 64px);
+.auth-brand-logo,
+.auth-mobile-logo {
+  width: fit-content;
+  font-size: 30px;
   font-weight: 900;
-  letter-spacing: -2px;
+  letter-spacing: -1.8px;
   line-height: 1;
 }
 
-.auth-brand-panel p {
-  max-width: 390px;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 14px;
-  line-height: 1.7;
+.auth-brand-logo {
+  color: #fff;
 }
 
+.auth-brand-message {
+  max-width: 510px;
+  margin: auto 0;
+  padding: 70px 0;
+}
+
+.auth-eyebrow {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #aaa;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.auth-brand-message h2 {
+  max-width: 500px;
+  margin: 0 0 22px;
+  font-size: clamp(42px, 5.2vw, 72px);
+  font-weight: 900;
+  letter-spacing: -3.5px;
+  line-height: 0.99;
+}
+
+.auth-brand-message p {
+  max-width: 370px;
+  margin: 0;
+  color: #bcbcbc;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.auth-brand-note {
+  color: #888;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+/* -------------------- Form panel and heading -------------------- */
 .auth-form-panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 45px 32px;
+  padding: 64px clamp(28px, 7vw, 100px);
 }
 
-.auth-form {
-  width: min(100%, 420px);
+.auth-form-wrap {
+  width: min(100%, 440px);
 }
 
-.auth-form h1 {
+.auth-mobile-logo {
+  display: none;
+  margin-bottom: 42px;
+  color: #000;
+}
+
+.auth-eyebrow-dark {
+  margin-bottom: 13px;
+  color: #777;
+}
+
+.auth-form-wrap h1 {
   margin: 0 0 10px;
-  font-size: 34px;
+  font-size: clamp(30px, 3.3vw, 40px);
   font-weight: 900;
-  letter-spacing: -1px;
+  letter-spacing: -1.8px;
+  line-height: 1.1;
 }
 
-.auth-form > p {
-  margin: 0 0 28px;
-  color: rgba(0, 0, 0, 0.6);
+.auth-intro {
+  margin: 0 0 32px;
+  color: #777;
   font-size: 14px;
+  line-height: 1.7;
 }
 
-/* -------------------- Authentication labels and fields -------------------- */
-.auth-form label {
+/* -------------------- Form fields -------------------- */
+.auth-form {
+  display: grid;
+  gap: 19px;
+}
+
+.auth-field {
+  min-width: 0;
+}
+
+.auth-field label {
   display: block;
-  margin: 0 0 7px;
+  margin-bottom: 8px;
+  color: #171717;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.auth-form input {
+.auth-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.auth-label-row label {
+  margin-bottom: 8px;
+}
+
+.auth-field input {
+  display: block;
   width: 100%;
-  min-height: 50px;
-  margin-bottom: 17px;
-  padding: 0 15px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  min-height: 54px;
+  padding: 0 16px;
+  border: 1px solid #e5e5e5;
   border-radius: 10px;
-  outline: 0;
-  background: #fff;
+  outline: none;
+  background: #f7f7f7;
+  color: #111;
   font-size: 14px;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
 
-.auth-form input:focus {
-  border-color: #000;
+.auth-field input::placeholder {
+  color: #a0a0a0;
 }
 
-.auth-form button {
-  width: 100%;
-  min-height: 52px;
-  margin-top: 8px;
+.auth-field input:focus {
+  border-color: #111;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 5%);
+}
+
+.auth-password-wrap {
+  position: relative;
+}
+
+.auth-password-wrap input {
+  padding-right: 70px;
+}
+
+.auth-show-password,
+.auth-text-button {
+  padding: 0;
   border: 0;
-  border-radius: 28px;
-  color: #fff;
-  background: #000;
-  font-weight: 600;
+  background: transparent;
+  color: #333;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.auth-form button:hover {
-  background: #333;
+.auth-show-password {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
 }
 
-.auth-form a {
-  color: #000;
-  font-weight: 600;
+.auth-text-button {
+  margin-bottom: 8px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
+.auth-submit {
+  width: 100%;
+  min-height: 55px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: #000;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #333;
+}
+
+.auth-submit:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.auth-feedback {
+  margin: -2px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #f0caca;
+  border-radius: 9px;
+  background: #fff5f5;
+  color: #9b2424;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.auth-feedback.is-success {
+  border-color: #c8e8d1;
+  background: #f2fbf4;
+  color: #216b37;
+}
+
 .auth-switch {
-  margin-top: 20px;
-  color: rgba(0, 0, 0, 0.6);
+  margin: 25px 0 0;
+  color: #777;
   font-size: 13px;
   text-align: center;
 }
 
-/* -------------------- Responsive authentication layout -------------------- */
-@media (max-width: 760px) {
+.auth-switch a {
+  color: #000;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-back-link {
+  display: block;
+  width: fit-content;
+  margin: 25px auto 0;
+  color: #777;
+  font-size: 12px;
+  transition: color 160ms ease;
+}
+
+.auth-back-link:hover {
+  color: #000;
+}
+
+/* -------------------- Tablet and mobile layout -------------------- */
+@media (max-width: 900px) {
   .auth-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 0.8fr) minmax(390px, 1.2fr);
   }
 
   .auth-brand-panel {
-    min-height: 220px;
-    padding: 25px 24px;
+    padding: 35px 30px;
   }
 
-  .auth-brand-panel h2 {
-    margin: 35px 0 10px;
-    font-size: 38px;
-  }
-
-  .auth-brand-panel p {
-    margin-bottom: 0;
+  .auth-brand-message h2 {
+    font-size: clamp(40px, 6vw, 58px);
   }
 
   .auth-form-panel {
-    padding: 38px 24px 55px;
+    padding: 48px 36px;
+  }
+}
+
+@media (max-width: 700px) {
+  .auth-page {
+    display: block;
+    min-height: 100vh;
+  }
+
+  .auth-brand-panel {
+    display: none;
+  }
+
+  .auth-form-panel {
+    min-height: 100vh;
+    align-items: flex-start;
+    padding: 36px 24px 48px;
+  }
+
+  .auth-form-wrap {
+    width: min(100%, 440px);
+    margin: 0 auto;
+  }
+
+  .auth-mobile-logo {
+    display: block;
+  }
+
+  .auth-form-wrap h1 {
+    font-size: 32px;
+  }
+
+  .auth-intro {
+    margin-bottom: 27px;
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-form-panel {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .auth-mobile-logo {
+    font-size: 27px;
   }
 }
