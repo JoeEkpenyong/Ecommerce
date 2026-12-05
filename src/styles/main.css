@@ -4866,3 +4866,15 @@ small {
   .brand-logo { font-size: 25px; }
   .header-actions { gap: 10px; }
 }
+
+
+/* The standalone search-toggle icon belongs to the mobile header only.
+   The search-field icon remains visible inside the desktop search bar. */
+.header-actions .mobile-search-toggle {
+  display: none !important;
+}
+@media (max-width: 900px) {
+  .header-actions .mobile-search-toggle {
+    display: flex !important;
+  }
+}
