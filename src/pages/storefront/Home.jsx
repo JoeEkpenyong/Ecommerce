@@ -32,8 +32,8 @@ const testimonials = [
 
 function ProductCard({ product }) {
   const [added, setAdded] = useState(false);
-  const displayName = displayName || product.name;
-  const displayPrice = displayPrice ?? product.price;
+  const displayName = product.displayName || product.name;
+  const displayPrice = product.displayPrice ?? product.price;
   const oldPrice = product.oldPrice;
   const discount = oldPrice ? Math.round((1 - displayPrice / oldPrice) * 100) : null;
 
