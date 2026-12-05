@@ -56,12 +56,6 @@
   color: #555;
 
 }
-.hero-content h1 span {
-
-  display: block;
-  white-space: nowrap;
-
-}
 .primary-button {
 
   min-width: 190px;
@@ -456,13 +450,6 @@
 .hero-section {
 
     grid-template-columns: 1fr;
-  
-}
-
-.hero-content h1 {
-
-    font-size: clamp(39px, 11vw, 56px);
-    letter-spacing: -2px;
   
 }
 .hero-description {
@@ -1902,25 +1889,6 @@
   padding-bottom: clamp(25px, 4vw, 54px);
 
 }
-.hero-content h1 {
-
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  width: 577px;
-  height: 173px;
-  max-width: 100%;
-  margin: 0;
-  font-family: 'Integral CF', 'Archivo Black', Impact, sans-serif;
-  font-size: 64px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 64px;
-  letter-spacing: 0;
-  color: #000;
-
-}
 .hero-content > .primary-button {
 
   margin-top: 0;
@@ -2091,15 +2059,6 @@
 .hero-content {
 
     padding:42px 22px 24px
-  
-}
-.hero-content h1 {
-
-    width: 100%;
-    height: auto;
-    font-size: clamp(38px, 10vw, 54px);
-    line-height: 1;
-    letter-spacing: -2px;
   
 }
 .hero-stats {
@@ -3623,14 +3582,6 @@ small {
     padding: 32px 20px 24px;
   }
 
-  .hero-content h1 {
-    width: 100%;
-    height: auto;
-    font-size: clamp(36px, 9vw, 48px);
-    line-height: 1.05;
-    letter-spacing: -1.5px;
-  }
-
   .hero-description {
     width: 100%;
     height: auto;
@@ -3791,13 +3742,6 @@ small {
 .hero-content {
   align-self: auto;
   padding: clamp(36px, 5.2vw, 76px) 24px 24px max(32px, calc((100vw - 1240px) / 2));
-}
-
-.hero-content h1 {
-  max-width: 100%;
-  font-size: clamp(42px, 4.45vw, 64px);
-  line-height: 1;
-  letter-spacing: -1.6px;
 }
 
 .hero-description {
@@ -4277,14 +4221,6 @@ small {
 
   .hero-content {
     padding: 38px 20px 12px;
-  }
-
-  .hero-content h1 {
-    width: 100%;
-    height: auto;
-    font-size: clamp(38px, 10vw, 54px);
-    line-height: .98;
-    letter-spacing: -1.5px;
   }
 
   .hero-description {
@@ -4970,18 +4906,5 @@ small {
     align-items: center;
     color: #000000;
     box-sizing: border-box;
-  }
-}
-
-@media (max-width: 1100px) {
-  .hero-content h1 {
-    position: static;
-    width: auto;
-    height: auto;
-    left: auto;
-    top: auto;
-    margin: revert;
-    font-size: clamp(39px, 6vw, 56px);
-    line-height: 1;
   }
 }
