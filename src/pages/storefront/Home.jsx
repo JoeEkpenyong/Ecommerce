@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { addToCart, products } from '../../data/products.js';
+import { addToCart, getProducts, products } from '../../data/products.js';
 
 const newArrivals = [
   { ...products[0], displayName: 'T-shirt with Tape Details', displayPrice: 120, rating: '4.5/5' },
@@ -32,8 +32,10 @@ const testimonials = [
 
 function ProductCard({ product }) {
   const [added, setAdded] = useState(false);
+  const displayName = displayName || product.name;
+  const displayPrice = displayPrice ?? product.price;
   const oldPrice = product.oldPrice;
-  const discount = oldPrice ? Math.round((1 - product.displayPrice / oldPrice) * 100) : null;
+  const discount = oldPrice ? Math.round((1 - displayPrice / oldPrice) * 100) : null;
 
   const handleQuickAdd = () => {
     addToCart(product, product.sizes?.[0] || 'Large', product.colors?.[0] || '#111111');
@@ -44,25 +46,25 @@ function ProductCard({ product }) {
     <article className="product-card">
       <div className="product-media">
         <Link to={`/product/${product.id}`} className="product-image">
-          <img src={product.image} alt={product.displayName} loading="lazy" />
+          <img src={product.image} alt={displayName} loading="lazy" />
         </Link>
         <button
           type="button"
           className={added ? 'quick-add-button is-added' : 'quick-add-button'}
           onClick={handleQuickAdd}
-          aria-label={added ? `${product.displayName} added to cart` : `Add ${product.displayName} to cart`}
+          aria-label={added ? `${displayName} added to cart` : `Add ${displayName} to cart`}
         >
           {added ? 'Added to Cart ✓' : 'Add to Cart'}
         </button>
       </div>
       <div className="product-info">
-        <Link to={`/product/${product.id}`} className="product-name">{product.displayName}</Link>
+        <Link to={`/product/${product.id}`} className="product-name">{displayName}</Link>
         <div className="product-rating">
           <span aria-label="5 stars">★★★★★</span>
           <small>{product.rating}</small>
         </div>
         <div className="product-price">
-          <strong>${product.displayPrice}</strong>
+          <strong>${displayPrice}</strong>
           {oldPrice && <><del>${oldPrice}</del><span className="discount-text">-{discount}%</span></>}
         </div>
       </div>
@@ -179,8 +181,8 @@ export default function Home() {
         </div>
       </section>
 
-      <ProductSection id="new-arrivals" title="NEW ARRIVALS" items={newArrivals} />
-      <ProductSection id="top-selling" title="TOP SELLING" items={topProducts} />
+      <ProductSection id="new-arrivals" title="NEW ARRIVALS" items={getProducts().slice(0, 4)} />
+      <ProductSection id="top-selling" title="TOP SELLING" items={getProducts().slice(-4)} />
 
       <section className="browse-section section-container">
         <div className="browse-panel">
