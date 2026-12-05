@@ -15,6 +15,8 @@ import ResetPassword from '../pages/auth/ResetPassword.jsx';
 import AuthCallback from '../pages/auth/AuthCallback.jsx';
 import AccountPage from '../pages/account/AccountPage.jsx';
 import AdminPage from '../pages/admin/AdminPage.jsx';
+import MediaManager from '../pages/admin/MediaManager.jsx';
+import SupportRequests from '../pages/account/SupportRequests.jsx';
 import { RequireAdmin, RequireAuth } from '../components/auth/RouteGuards.jsx';
 
 export default function AppRoutes() {
@@ -34,6 +36,7 @@ export default function AppRoutes() {
           <Route path="/account/profile" element={<AccountPage section="profile" />} />
           <Route path="/account/orders" element={<AccountPage section="orders" />} />
           <Route path="/account/wishlist" element={<AccountPage section="wishlist" />} />
+          <Route path="/account/support-requests" element={<SupportRequests />} />
           <Route path="/wishlist" element={<Navigate to="/account/wishlist" replace />} />
         </Route>
         <Route element={<RequireAdmin />}>
@@ -41,6 +44,7 @@ export default function AppRoutes() {
           <Route path="/admin/products" element={<AdminPage section="products" />} />
           <Route path="/admin/orders" element={<AdminPage section="orders" />} />
           <Route path="/admin/customers" element={<AdminPage section="customers" />} />
+          <Route path="/admin/media" element={<MediaManager />} />
         </Route>
       </Route>
       <Route path="/login" element={<Login />} />
