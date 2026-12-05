@@ -1,8 +1,266 @@
-import {useMemo,useState} from 'react';
-import {Link,useSearchParams} from 'react-router-dom';
-import {addToCart,products} from '../../data/products.js';
-const categories=["T-shirts","Shorts","Shirts","Hoodies","Jeans"],sizes=["XX-Small","X-Small","Small","Medium","Large","X-Large","XX-Large"],colors=["#00c12b","#f50606","#f5dd06","#f57906","#06caf5","#063af5","#7d06f5","#f506a4","#ffffff","#111111"];
-function Card({p}){const [added,setAdded]=useState(false);const d=p.oldPrice?Math.round((1-p.price/p.oldPrice)*100):0;const quickAdd=()=>{addToCart(p,p.sizes?.[0]||'Large',p.colors?.[0]||'#111111');setAdded(true)};return <article className="product-card"><div className="product-media"><Link to={'/product/'+p.id} className="product-image"><img src={p.image} alt={p.name}/>{d>0&&<span className="sale-badge">-{d}%</span>}</Link><button type="button" className={added?'quick-add-button is-added':'quick-add-button'} onClick={quickAdd} aria-label={added?'Added '+p.name+' to cart':'Add '+p.name+' to cart'}>{added?'Added to Cart ✓':'Add to Cart'}</button></div><div className="product-info"><Link to={'/product/'+p.id} className="product-name">{p.name}</Link><div className="product-rating"><span>★★★★★</span><small>{p.rating}/5</small></div><div className="product-price"><strong>${p.price}</strong>{p.oldPrice&&<><del>${p.oldPrice}</del><span className="discount-text">-{d}%</span></>}</div></div></article>}
-export default function Shop(){const [params]=useSearchParams();const [category,C]=useState("");const [style,S]=useState(params.get("style")||"");const [size,Z]=useState("");const [color,K]=useState("");const [max,M]=useState(300);const [sort,T]=useState("recommended");const [page,P]=useState(1);
-const list=useMemo(()=>{let a=products.filter(p=>(!category||p.category===category)&&(!style||p.style.toLowerCase()===style.toLowerCase())&&(!size||p.sizes.includes(size))&&(!color||p.colors.includes(color))&&p.price<=max&&p.name.toLowerCase().includes((params.get("search")||"").toLowerCase()));if(sort==="low")a.sort((x,y)=>x.price-y.price);if(sort==="high")a.sort((x,y)=>y.price-x.price);if(sort==="rating")a.sort((x,y)=>y.rating-x.rating);return a},[category,style,size,color,max,sort,params]);const pages=Math.max(1,Math.ceil(list.length/6)),shown=list.slice((page-1)*6,page*6);
-return <div className="section-container catalog-page"><div className="breadcrumbs"><Link to="/">Home</Link> / <span>Casual</span></div><div className="catalog-layout"><aside className="filter-panel"><div className="filter-heading"><h2>Filters</h2><button onClick={()=>{C("");S("");Z("");K("");M(300);P(1)}}>Reset</button></div><div className="filter-group"><h3>Categories</h3>{categories.map(c=><button key={c} className={category===c?"filter-choice selected":"filter-choice"} onClick={()=>{C(category===c?"":c);P(1)}}>{c}<span>›</span></button>)}</div><div className="filter-group"><h3>Price</h3><input type="range" min="50" max="300" value={max} onChange={e=>M(+e.target.value)}/><div className="range-labels"><span>$50</span><b>${max}</b></div></div><div className="filter-group"><h3>Colors</h3><div className="color-options">{colors.map(c=><button key={c} aria-label={'Choose '+c} className={color===c?"color-dot chosen":"color-dot"} style={{background:c}} onClick={()=>K(color===c?"":c)}/>)}</div></div><div className="filter-group"><h3>Size</h3><div className="size-options">{sizes.map(s=><button key={s} className={size===s?"size-chip selected":"size-chip"} onClick={()=>Z(size===s?"":s)}>{s}</button>)}</div></div><div className="filter-group"><h3>Dress Style</h3>{["Casual","Formal","Party","Gym"].map(s=><button key={s} className={style===s?"filter-choice selected":"filter-choice"} onClick={()=>S(style===s?"":s)}>{s}<span>›</span></button>)}</div><button className="primary-button filter-apply" onClick={()=>P(1)}>Apply Filter</button></aside><section className="catalog-results"><div className="catalog-title"><div><h1>Casual</h1><p>Showing {list.length?(page-1)*6+1:0}-{Math.min(page*6,list.length)} of {list.length} Products</p></div><label>Sort by <select value={sort} onChange={e=>{T(e.target.value);P(1)}}><option value="recommended">Most popular</option><option value="low">Price: Low to High</option><option value="high">Price: High to Low</option><option value="rating">Top rated</option></select></label></div>{shown.length?<div className="product-grid">{shown.map(p=><Card p={p} key={p.id}/>)}</div>:<p className="empty-state">No products match these filters. Try changing your selection.</p>}<div className="pagination"><button disabled={page===1} onClick={()=>P(page-1)}>← Previous</button><span>Page {page} of {pages}</span><button disabled={page===pages} onClick={()=>P(page+1)}>Next →</button></div></section></div></div>}
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { addToCart, products } from '../../data/products.js';
+import '../../styles/Shop.css';
+
+const categories = ['T-shirts', 'Shorts', 'Shirts', 'Hoodies', 'Jeans'];
+const sizes = ['XX-Small', 'X-Small', 'Small', 'Medium', 'Large', 'X-Large', 'XX-Large', '3X-Large', '4X-Large'];
+const colors = [
+  { name: 'Green', value: '#00c12b' },
+  { name: 'Red', value: '#f50606' },
+  { name: 'Yellow', value: '#f5dd06' },
+  { name: 'Orange', value: '#f57906' },
+  { name: 'Cyan', value: '#06caf5' },
+  { name: 'Blue', value: '#063af5' },
+  { name: 'Purple', value: '#7d06f5' },
+  { name: 'Pink', value: '#f506a4' },
+  { name: 'White', value: '#ffffff' },
+  { name: 'Black', value: '#111111' },
+];
+const dressStyles = ['Casual', 'Formal', 'Party', 'Gym'];
+const pageSize = 9;
+
+function ProductCard({ product }) {
+  const [added, setAdded] = useState(false);
+  const discount = product.oldPrice
+    ? Math.round((1 - product.price / product.oldPrice) * 100)
+    : 0;
+
+  const handleQuickAdd = () => {
+    addToCart(product, product.sizes?.[0] || 'Large', product.colors?.[0] || '#111111');
+    setAdded(true);
+  };
+
+  return (
+    <article className="catalog-product-card">
+      <div className="catalog-product-media">
+        <Link to={`/product/${product.id}`} className="catalog-product-image">
+          <img src={product.image} alt={product.name} loading="lazy" />
+        </Link>
+        <button
+          className={added ? 'catalog-quick-add is-added' : 'catalog-quick-add'}
+          type="button"
+          onClick={handleQuickAdd}
+        >
+          {added ? 'Added to Cart ✓' : 'Add to Cart'}
+        </button>
+      </div>
+      <div className="catalog-product-info">
+        <Link to={`/product/${product.id}`} className="catalog-product-name">{product.name}</Link>
+        <div className="catalog-product-rating">
+          <span aria-label={`${product.rating} out of 5 stars`}>
+            {'★'.repeat(Math.floor(product.rating))}{product.rating % 1 ? '◐' : ''}
+          </span>
+          <small>{product.rating.toFixed(1)}/5</small>
+        </div>
+        <div className="catalog-product-price">
+          <strong>${product.price}</strong>
+          {product.oldPrice && (
+            <>
+              <del>${product.oldPrice}</del>
+              <span className="catalog-discount">-{discount}%</span>
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function Shop() {
+  const [params] = useSearchParams();
+  const [category, setCategory] = useState('');
+  const [style, setStyle] = useState(params.get('style') || '');
+  const [size, setSize] = useState('');
+  const [color, setColor] = useState('');
+  const [minPrice, setMinPrice] = useState(50);
+  const [maxPrice, setMaxPrice] = useState(300);
+  const [sort, setSort] = useState('popular');
+  const [page, setPage] = useState(1);
+
+  const filteredProducts = useMemo(() => {
+    const search = (params.get('search') || '').toLowerCase();
+    const result = products.filter((product) => (
+      (!category || product.category === category)
+      && (!style || product.style.toLowerCase() === style.toLowerCase())
+      && (!size || product.sizes.includes(size))
+      && (!color || product.colors.includes(color))
+      && product.price >= minPrice
+      && product.price <= maxPrice
+      && product.name.toLowerCase().includes(search)
+    ));
+
+    if (sort === 'low') result.sort((a, b) => a.price - b.price);
+    if (sort === 'high') result.sort((a, b) => b.price - a.price);
+    if (sort === 'rating') result.sort((a, b) => b.rating - a.rating);
+    if (sort === 'popular') result.sort((a, b) => b.reviews - a.reviews);
+    return result;
+  }, [category, style, size, color, minPrice, maxPrice, sort, params]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const visibleProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const hasFilters = category || style || size || color || minPrice > 50 || maxPrice < 300;
+
+  const resetFilters = () => {
+    setCategory('');
+    setStyle('');
+    setSize('');
+    setColor('');
+    setMinPrice(50);
+    setMaxPrice(300);
+    setPage(1);
+  };
+
+  const choose = (setter, value, current) => {
+    setter(current === value ? '' : value);
+    setPage(1);
+  };
+
+  return (
+    <main className="shop-category-page">
+      <nav className="shop-category-breadcrumbs" aria-label="Breadcrumb">
+        <Link to="/">Home</Link><span>›</span>
+        <span>{style || category || 'Casual'}</span>
+      </nav>
+
+      <div className="shop-category-layout">
+        <aside className="shop-filter-panel" aria-label="Product filters">
+          <div className="shop-filter-heading">
+            <h2>Filters</h2>
+            <button type="button" onClick={resetFilters} aria-label="Reset all filters" title="Reset filters">☷</button>
+          </div>
+
+          <section className="shop-filter-group">
+            <h3>Categories</h3>
+            {categories.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={category === item ? 'shop-filter-choice selected' : 'shop-filter-choice'}
+                onClick={() => choose(setCategory, item, category)}
+              >
+                {item}<span>›</span>
+              </button>
+            ))}
+          </section>
+
+          <section className="shop-filter-group">
+            <h3>Price</h3>
+            <div className="shop-price-ranges">
+              <label>
+                <span>Minimum</span>
+                <input aria-label="Minimum price" type="range" min="50" max="300" step="5" value={minPrice} onChange={(event) => { setMinPrice(Math.min(Number(event.target.value), maxPrice)); setPage(1); }} />
+                <strong>${minPrice}</strong>
+              </label>
+              <label>
+                <span>Maximum</span>
+                <input aria-label="Maximum price" type="range" min="50" max="300" step="5" value={maxPrice} onChange={(event) => { setMaxPrice(Math.max(Number(event.target.value), minPrice)); setPage(1); }} />
+                <strong>${maxPrice}</strong>
+              </label>
+            </div>
+          </section>
+
+          <section className="shop-filter-group">
+            <h3>Colors</h3>
+            <div className="shop-color-options">
+              {colors.map((item) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  aria-label={item.name}
+                  aria-pressed={color === item.value}
+                  title={item.name}
+                  className={color === item.value ? 'shop-color-dot chosen' : 'shop-color-dot'}
+                  style={{ backgroundColor: item.value }}
+                  onClick={() => choose(setColor, item.value, color)}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section className="shop-filter-group">
+            <h3>Size</h3>
+            <div className="shop-size-options">
+              {sizes.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={size === item ? 'shop-size-chip selected' : 'shop-size-chip'}
+                  aria-pressed={size === item}
+                  onClick={() => choose(setSize, item, size)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="shop-filter-group shop-dress-style-group">
+            <h3>Dress Style</h3>
+            {dressStyles.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={style === item ? 'shop-filter-choice selected' : 'shop-filter-choice'}
+                onClick={() => choose(setStyle, item, style)}
+              >
+                {item}<span>›</span>
+              </button>
+            ))}
+          </section>
+
+          <button className="shop-apply-filter" type="button" onClick={() => setPage(1)}>Apply Filter</button>
+          {hasFilters && <button className="shop-clear-filters" type="button" onClick={resetFilters}>Clear all filters</button>}
+        </aside>
+
+        <section className="shop-category-results">
+          <div className="shop-category-titlebar">
+            <h1>{style || category || 'Casual'}</h1>
+            <div className="shop-category-sort">
+              <span>Showing {filteredProducts.length ? (currentPage - 1) * pageSize + 1 : 0}-{Math.min(currentPage * pageSize, filteredProducts.length)} of {filteredProducts.length} Products</span>
+              <label>Sort by:
+                <select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+                  <option value="popular">Most Popular</option>
+                  <option value="low">Price: Low to High</option>
+                  <option value="high">Price: High to Low</option>
+                  <option value="rating">Top Rated</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {visibleProducts.length ? (
+            <div className="shop-category-product-grid">
+              {visibleProducts.map((product) => <ProductCard product={product} key={product.id} />)}
+            </div>
+          ) : (
+            <div className="shop-category-empty">
+              <h2>No products found</h2>
+              <p>Try changing your filters to see more products.</p>
+              <button type="button" onClick={resetFilters}>Clear filters</button>
+            </div>
+          )}
+
+          <nav className="shop-category-pagination" aria-label="Product pages">
+            <button type="button" disabled={currentPage === 1} onClick={() => setPage((value) => value - 1)}>← <span>Previous</span></button>
+            <div className="shop-page-numbers">
+              {Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
+                <button
+                  type="button"
+                  key={number}
+                  className={currentPage === number ? 'active' : ''}
+                  aria-current={currentPage === number ? 'page' : undefined}
+                  onClick={() => setPage(number)}
+                >
+                  {number}
+                </button>
+              ))}
+            </div>
+            <button type="button" disabled={currentPage === totalPages} onClick={() => setPage((value) => value + 1)}><span>Next</span> →</button>
+          </nav>
+        </section>
+      </div>
+    </main>
+  );
+}
