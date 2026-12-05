@@ -5328,3 +5328,58 @@ small {
   .home-page .hero-visual .sparkle-one { width: 66px; height: 66px; }
   .home-page .hero-visual .sparkle-two { width: 40px; height: 40px; }
 }
+
+/* =========================================================
+   Homepage hero image and proportions — aligned to
+   public/images/Homepage.jpg reference.
+   ========================================================= */
+@media (min-width: 1101px) {
+  .home-page .hero-section {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: clamp(620px, 46vw, 700px);
+    min-height: 620px;
+  }
+
+  .home-page .hero-copy {
+    padding-top: clamp(64px, 5.2vw, 78px);
+    padding-bottom: 48px;
+  }
+
+  .home-page .hero-heading,
+  .home-page .hero-content h1 {
+    max-width: 610px;
+    font-size: clamp(54px, 4.45vw, 64px);
+    line-height: 0.99;
+    letter-spacing: -1.8px;
+  }
+
+  .home-page .hero-visual img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right center;
+    transform: none;
+  }
+}
+
+/* The source hero artwork has intentional empty space on its left.
+   Crop from the right so the models remain prominent at every width. */
+@media (max-width: 1100px) {
+  .home-page .hero-visual img {
+    object-fit: cover;
+    object-position: right center;
+    transform: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-page .hero-visual {
+    height: clamp(300px, 92vw, 390px);
+  }
+
+  .home-page .hero-visual img {
+    object-position: 86% center;
+  }
+}
+
