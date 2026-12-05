@@ -4866,3 +4866,17 @@ small {
   .brand-logo { font-size: 25px; }
   .header-actions { gap: 10px; }
 }
+
+
+/* Show the standalone search-toggle icon only on mobile screens.
+   The search icon inside the desktop search field remains visible. */
+@media (min-width: 901px) {
+  .header-actions .mobile-search-toggle {
+    display: none !important;
+  }
+}
+@media (max-width: 900px) {
+  .header-actions .mobile-search-toggle {
+    display: flex !important;
+  }
+}
