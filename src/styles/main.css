@@ -4880,3 +4880,48 @@ small {
     display: flex !important;
   }
 }
+
+
+/* Hero statistics: match the supplied desktop Figma dimensions. */
+@media (min-width: 1101px) {
+  .hero-stats {
+    display: flex;
+    align-items: flex-start;
+    width: 596px;
+    max-width: 100%;
+    height: 74px;
+    gap: 32px;
+    box-sizing: border-box;
+  }
+
+  .hero-stats > div {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    height: 74px;
+    gap: 5px;
+    padding: 0 16px 0 0;
+    border-right: 1px solid #d3d3d3;
+    box-sizing: border-box;
+  }
+
+  .hero-stats > div:last-child {
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .hero-stats strong {
+    width: auto;
+    height: 54px;
+    font-size: 40px;
+    line-height: 54px;
+    white-space: nowrap;
+  }
+
+  .hero-stats span {
+    font-size: 11px;
+    line-height: 15px;
+    white-space: nowrap;
+  }
+}
