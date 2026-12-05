@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addToCart, products } from '../../data/products.js';
+import { addToCart, getProducts } from '../../data/products.js';
 import '../../styles/Shop.css';
 
 const categories = ['T-shirts', 'Shorts', 'Shirts', 'Hoodies', 'Jeans'];
@@ -81,7 +81,7 @@ export default function Shop() {
 
   const filteredProducts = useMemo(() => {
     const search = (params.get('search') || '').toLowerCase();
-    const result = products.filter((product) => (
+    const result = getProducts().filter((product) => (
       (!category || product.category === category)
       && (!style || product.style.toLowerCase() === style.toLowerCase())
       && (!size || product.sizes.includes(size))

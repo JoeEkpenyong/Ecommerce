@@ -15,7 +15,7 @@ export default function Contact() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    setNotice('Your message is ready, but message delivery has not been connected yet. Please check back when customer support is enabled.');
+    const messages = JSON.parse(localStorage.getItem('shopco-contact-messages') || '[]');\n    messages.unshift({ ...form, createdAt: new Date().toISOString() });\n    localStorage.setItem('shopco-contact-messages', JSON.stringify(messages));\n    setForm(initialForm);\n    setNotice('Your message has been saved in this browser. It has not been emailed to support.');
   };
 
   return (
@@ -42,7 +42,7 @@ export default function Contact() {
           <label>Your message<textarea name="message" rows="5" value={form.message} onChange={updateField} placeholder="Tell us how we can help..." required /></label>
           {notice && <p className="contact-notice" role="status">{notice}</p>}
           <button className="contact-submit" type="submit">Send message <span>→</span></button>
-          <p className="contact-form-note">This form is a front-end preview. Message delivery will work once a support service is connected.</p>
+          <p className="contact-form-note">Your message is saved locally in this browser. Email delivery is not configured.</p>
         </form>
       </div>
     </main>

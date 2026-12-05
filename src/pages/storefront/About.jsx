@@ -18,7 +18,7 @@ export default function About() {
           <Link className="about-cta" to="/shop">Explore the collection <span>→</span></Link>
         </div>
         <div className="about-hero-image">
-          <img src="/images/Rectangle%202.png" alt="Fashion models showcasing contemporary outfits" />
+          <img src="/images/Homepage.jpg" alt="Fashion models showcasing contemporary outfits" />
         </div>
       </section>
 

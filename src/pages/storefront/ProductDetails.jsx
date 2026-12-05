@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { addToCart, getProduct, products } from '../../data/products.js';
+import { addToCart, getProduct, getProducts } from '../../data/products.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
 import '../../styles/ProductDetails.css';
@@ -51,8 +51,8 @@ export default function ProductDetails() {
   }, [product.id, owner, productId]);
 
   const relatedProducts = [
-    ...products.filter((item) => item.id !== product.id && item.category === product.category),
-    ...products.filter((item) => item.id !== product.id && item.category !== product.category),
+    ...getProducts().filter((item) => item.id !== product.id && item.category === product.category),
+    ...getProducts().filter((item) => item.id !== product.id && item.category !== product.category),
   ].slice(0, 4);
 
   const discount = product.oldPrice
