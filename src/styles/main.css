@@ -4872,3 +4872,22 @@ small {
 
   
 }
+
+/* Figma typography and placement: FIND CLOTHES THAT MATCHES YOUR STYLE */
+.hero-content h1 {
+  position: absolute;
+  width: 577px;
+  height: 173px;
+  left: 100px;
+  top: 237px;
+  font-family: 'Integral CF';
+  font-style: normal;
+  font-weight: 700;
+  font-size: 64px;
+  line-height: 64px;
+  leading-trim: both;
+  text-edge: cap;
+  display: flex;
+  align-items: center;
+  color: #000000;
+}
