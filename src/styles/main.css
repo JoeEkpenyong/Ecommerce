@@ -4891,3 +4891,12 @@ small {
   align-items: center;
   color: #000000;
 }
+
+/* SHOP.CO hero heading artwork */
+.hero-heading-svg {
+  position: absolute;
+  width: 552px;
+  height: 176px;
+  left: 100px;
+  top: 237px;
+}
