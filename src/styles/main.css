@@ -4972,7 +4972,7 @@ small {
   .hero-visual {
     position: absolute;
     top: 0;
-    right: 50px;
+    right: 0;
     left: auto;
     width: 50%;
     height: 100%;
@@ -4983,9 +4983,10 @@ small {
 
   .hero-visual img {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: -50px;
     display: block;
-    width: 100%;
+    width: calc(100% + 50px);
     height: 100%;
     object-fit: cover;
     object-position: center;
