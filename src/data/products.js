@@ -1,3 +1,5 @@
+import { readStorage, writeStorage } from '../utils/storage.js';
+
 export const products = [
   { id: "1", name: "Gradient Graphic T-shirt", category: "T-shirts", style: "Casual", price: 145, oldPrice: 180, rating: 4.5, reviews: 120, image: "/images/image%207.png", colors: ["#111111", "#ffffff", "#e7c9a9"], sizes: ["Small", "Medium", "Large", "X-Large"], description: "A comfortable everyday T-shirt with a modern graphic finish." },
   { id: "2", name: "Relaxed White Pocket T-shirt", category: "T-shirts", style: "Casual", price: 180, rating: 4.0, reviews: 85, image: "/images/image%2011.png", colors: ["#1c315e", "#ffffff", "#222222"], sizes: ["Small", "Medium", "Large", "X-Large"], description: "A relaxed white cotton T-shirt with a practical chest pocket." },
@@ -14,23 +16,15 @@ export const products = [
 ];
 
 export const getProducts = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem('shopco-admin-products') || 'null');
-    return Array.isArray(saved) ? saved : products;
-  } catch { return products; }
+  const saved = readStorage('shopco-admin-products', null);
+  return Array.isArray(saved) ? saved : products;
 };
 
 export const getProduct = (id) => getProducts().find((product) => String(product.id) === String(id)) || products[0];
 
-export const readCart = () => {
-  try {
-    return JSON.parse(localStorage.getItem("shopco-cart") || "[]");
-  } catch {
-    return [];
-  }
-};
+export const readCart = () => readStorage('shopco-cart', []);
 
-export const saveCart = (cart) => localStorage.setItem("shopco-cart", JSON.stringify(cart));
+export const saveCart = (cart) => writeStorage('shopco-cart', cart);
 
 export const addToCart = (product, size = "Large", color = "#111111", quantity = 1) => {
   const cart = readCart();
