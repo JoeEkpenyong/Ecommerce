@@ -8,9 +8,33 @@ This repository is a **single-vendor store**. Customers buy from SHOP.CO; there 
 2. Copy its Project URL and anon/public key into a local `.env` file using `.env.example`.
 3. Never put the service-role key or Paystack secret in a Vite environment variable.
 4. Install the Supabase CLI and link this repository to your project.
-5. Run `supabase db push` to apply the migrations in `supabase/migrations`.
+5. Run `supabase db push` to apply all migrations in `supabase/migrations`, including the commerce database expansion migration.
 
-## 2. Configure Supabase Authentication
+## 2. Database modules
+
+The PostgreSQL schema is split into the initial store foundation and an additive expansion migration.
+
+| Area | Tables |
+|---|---|
+| Customer accounts | `profiles`, `addresses` |
+| Catalogue | `categories`, `products`, `product_variants` |
+| Stock control | `inventory`, `inventory_movements` |
+| Customer shopping | `carts`, `cart_items`, `wishlists` |
+| Orders and payment | `orders`, `order_items`, `payments` |
+| Delivery | `shipments` |
+| After-sales | `returns`, `refunds`, `disputes`, `dispute_messages` |
+| Engagement | `reviews`, `coupons`, `coupon_redemptions`, `notifications` |
+| Store operations | `contact_messages`, `audit_logs` |
+
+Product variations store size, colour and additional attributes independently of the product. Inventory rows track on-hand and reserved quantities and inventory movements are recorded when stock changes. The old `products.stock_quantity` field remains for compatibility with the current checkout Edge Function and demo catalogue; migrate checkout to variant inventory before relying on the new stock ledger for live sales.
+
+## 3. Database security
+
+Row Level Security is enabled for the new tables. Customers can access their own carts, wishlists, orders, addresses, returns, disputes, notifications, refunds and shipments. Published reviews and active catalogue information can be read publicly. Only administrators can manage catalogue records, inventory, shipments, refunds, coupons, review moderation and audit logs.
+
+Audit records are written by database triggers for sensitive data changes. Browser clients cannot insert or edit audit log entries directly. The administrator UI's route guard is only a user-interface check; PostgreSQL RLS is the actual data access boundary.
+
+## 4. Configure Supabase Authentication
 
 In Supabase Dashboard → Authentication → URL Configuration:
 
@@ -22,12 +46,10 @@ In Supabase Dashboard → Authentication → URL Configuration:
   - `https://YOUR_DEPLOYED_DOMAIN/reset-password`
 - Enable Email provider under Authentication → Providers → Email.
 - Keep email confirmation enabled for customer registration.
-- Configure the confirmation and password-recovery email templates to use the Supabase confirmation URL variable, normally `{{ .ConfirmationURL }}`.
-- Configure SMTP before production so confirmation and recovery emails are reliably delivered. Supabase's default email service is intended for limited testing.
+- Configure confirmation and password-recovery email templates to use the Supabase confirmation URL variable, normally `{{ .ConfirmationURL }}`.
+- Configure SMTP before production so confirmation and recovery emails are reliably delivered.
 
-The app uses Supabase Auth's persistent browser session, automatic token refresh, PKCE flow, and URL callback detection. Customers can register, confirm their email, log in, request a password reset, and set a new password.
-
-## 3. Configure an administrator
+## 5. Configure an administrator
 
 Create a normal user through the registration page and confirm the email. In Supabase SQL editor, find that user's UUID in Authentication → Users, then run:
 
@@ -37,13 +59,13 @@ set role = 'admin'
 where id = 'PASTE_AUTH_USER_UUID_HERE';
 ```
 
-Only trusted project owners should promote administrators. Never allow customers to set their own role. The browser reads the protected profile role to decide whether to show admin routes, while database row-level security independently enforces access.
+Only trusted project owners should promote administrators. Never allow customers to set their own role.
 
-## 4. Add catalogue records
+## 6. Connect the frontend database services
 
-The migration seeds the current twelve sample storefront products with the prices and USD currency already shown in the UI, and assigns 20 as placeholder stock for each. Replace these sample prices and stock quantities with your actual business values before launch.
+The reusable Supabase data-access functions are in `src/services/databaseService.js`. They cover catalogue queries, product variants, customer carts, wishlists, reviews, shipment and refund status, dispute messages, coupon lookup, inventory administration, product administration and audit-log retrieval. Existing pages still contain some demo/local-storage flows; migrate those screens to these functions before treating every database module as live in the storefront.
 
-## 5. Configure Paystack
+## 7. Configure Paystack
 
 Set these secrets for Supabase Edge Functions (not in the frontend):
 
@@ -65,12 +87,14 @@ supabase secrets set SHOPCO_SHIPPING_FEE=0
 
 In the Paystack dashboard, register the deployed `payment-webhook` function URL as a webhook. Use test credentials first. Never trust a browser redirect as proof of payment: the verify function and signed webhook verify the provider response.
 
-## 6. Deploy the frontend
+## 8. Deploy the frontend
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel Project → Settings → Environment Variables, then redeploy.
 
-## Important implementation notes
+## Important production notes
 
-- Database row-level security separates customer-owned records from administrator access.
-- Orders and prices are calculated on the server from database product records, not trusted from browser-submitted prices.
-- The service-role key must remain a Supabase function secret. It must never be committed to Git or exposed to the browser.
+- The migration seeds sample products with placeholder inventory. Confirm all product prices, currencies, SKUs and quantities before launch.
+- Existing checkout still uses the original product stock field; the new inventory ledger is ready but checkout must be migrated to atomic variant-level reservations before live inventory operations.
+- Coupon lookup is available in the client data service, but coupon usage limits and redemption must be enforced atomically in the trusted checkout Edge Function before enabling coupons for real orders.
+- Refund rows are records of refund workflow; actual Paystack refunds must be executed and verified by a secured server-side Edge Function.
+- Never expose the Supabase service-role key or Paystack secret in browser code or commit them to Git.
