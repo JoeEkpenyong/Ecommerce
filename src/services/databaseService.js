@@ -152,6 +152,12 @@ export async function validateCoupon(code) {
 }
 
 // Admin functions: PostgreSQL RLS still checks the administrator role for every operation.
+export async function adminUpsertCategory(category) {
+  const { data, error } = await db().from('categories').upsert(category).select().single();
+  if (error) throw error;
+  return data;
+}
+
 export async function adminUpsertProduct(product) {
   const { data, error } = await db().from('products').upsert(product).select().single();
   if (error) throw error;
