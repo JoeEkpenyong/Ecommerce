@@ -6,7 +6,7 @@ SHOP.CO is a single-vendor store. Customers purchase from SHOP.CO; there are no 
 The migrations are additive and must be applied in filename order. The first three were previously applied manually in the Supabase SQL Editor. Apply the new migration \`202612050004_storage_checkout_operations.sql\` in SQL Editor after those three, or use the Supabase CLI after linking the project.
 
 ## Storage buckets
-The migration creates:
+The migrations create:
 - \`product-images\` and \`category-images\`: public read, administrator-only upload/update/delete.
 - \`customer-evidence\`, \`return-attachments\`, and \`application-media\`: private. Authenticated users may upload/read only within a folder named with their own auth UUID; administrators may read/manage evidence using Storage policies.
 
@@ -16,6 +16,7 @@ Use \`src/services/storageService.js\` for validated uploads. Store returned obj
 Deploy after applying the migration:
 \`\`\`bash
 supabase functions deploy create-order
+supabase functions deploy adjust-inventory
 supabase functions deploy initialize-payment
 supabase functions deploy verify-payment
 supabase functions deploy payment-webhook
