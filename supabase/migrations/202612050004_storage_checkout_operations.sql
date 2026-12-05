@@ -104,6 +104,12 @@ begin
 
     item_size := nullif(item->>'size','');
     item_color := nullif(item->>'color','');
+    if item_size is not null and cardinality(product_row.sizes) > 0 and not (item_size = any(product_row.sizes)) then
+      raise exception 'The selected size is unavailable for %.', product_row.name;
+    end if;
+    if item_color is not null and cardinality(product_row.colors) > 0 and not (item_color = any(product_row.colors)) then
+      raise exception 'The selected colour is unavailable for %.', product_row.name;
+    end if;
     item_variant := null;
     item_price := product_row.price;
 
@@ -225,18 +231,16 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare result_row public.inventory%rowtype; previous_quantity integer;
+declare result_row public.inventory%rowtype;
 begin
   if not public.is_admin() then raise exception 'Administrator access required.'; end if;
   if p_quantity_on_hand < 0 then raise exception 'Stock cannot be negative.'; end if;
-  select quantity_on_hand into previous_quantity from public.inventory where id=p_inventory_id for update;
+  perform 1 from public.inventory where id=p_inventory_id for update;
   update public.inventory set quantity_on_hand=p_quantity_on_hand,
     reorder_level=coalesce(p_reorder_level,reorder_level)
     where id=p_inventory_id and p_quantity_on_hand >= quantity_reserved
     returning * into result_row;
   if result_row.id is null then raise exception 'Stock cannot be lower than reserved quantity.'; end if;
-  insert into public.inventory_movements(inventory_id,movement_type,quantity_change,reason,created_by)
-    values(p_inventory_id,'adjustment',p_quantity_on_hand-previous_quantity,p_reason,auth.uid());
   return result_row;
 end;
 $$;
