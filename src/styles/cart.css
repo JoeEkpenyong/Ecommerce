@@ -300,3 +300,37 @@
     padding: 20px 17px;
   }
 }
+
+
+/* -------------------- Empty-cart icon and secondary navigation -------------------- */
+.cart-empty-icon {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: #f1f1f1;
+  font-size: 30px;
+}
+
+.cart-continue-link {
+  display: block;
+  width: fit-content;
+  margin: 17px auto 0;
+  color: #666;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cart-continue-link:hover {
+  color: #000;
+}
+
+.cart-page button:focus-visible,
+.cart-page a:focus-visible,
+.cart-page input:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
