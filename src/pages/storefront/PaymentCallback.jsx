@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { verifyPaystackPayment } from '../../services/commerceService.js';
+import { saveCart } from '../../data/products.js';
+import { removeSession } from '../../utils/storage.js';
 import '../../styles/checkout.css';
 export default function PaymentCallback() {
   const [params] = useSearchParams();
@@ -11,6 +13,7 @@ export default function PaymentCallback() {
     if (!reference) { setStatus('failed'); setMessage('No payment reference was returned. Check your orders before trying again.'); return; }
     verifyPaystackPayment(reference).then((result) => {
       setStatus(result.paid ? 'success' : 'failed');
+      if (result.paid) { saveCart([]); removeSession('shopco-checkout-draft'); }
       setMessage(result.paid ? 'Your payment has been confirmed. Your order is now recorded.' : 'Paystack has not confirmed this payment. Review your order or contact support.');
     }).catch((error) => { setStatus('failed'); setMessage(error.message || 'We could not verify this payment. Contact support with your payment reference.'); });
   }, [params]);
