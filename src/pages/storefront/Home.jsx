@@ -102,7 +102,7 @@ export default function Home() {
   };
 
   return (
-    <>
+    <div className="home-page">
       <section className="hero-section">
         <div className="hero-copy">
           <div className="hero-content">
@@ -235,6 +235,6 @@ export default function Home() {
           </article>
         </div>
       </section>
-    </>
+    </div>
   );
 }
