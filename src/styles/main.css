@@ -4925,3 +4925,22 @@ small {
     white-space: nowrap;
   }
 }
+
+
+/* Desktop hero statistics — match Figma Frame 57 exactly. */
+@media (min-width: 1101px) {
+  .hero-stats {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    gap: 32px;
+    position: absolute;
+    width: 596px;
+    height: 74px;
+    left: 100px;
+    top: 607px;
+    margin: 0;
+    box-sizing: border-box;
+  }
+}
