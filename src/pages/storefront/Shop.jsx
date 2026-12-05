@@ -94,7 +94,8 @@ export default function Shop() {
     if (sort === 'low') result.sort((a, b) => a.price - b.price);
     if (sort === 'high') result.sort((a, b) => b.price - a.price);
     if (sort === 'rating') result.sort((a, b) => b.rating - a.rating);
-    if (sort === 'popular') result.sort((a, b) => b.reviews - a.reviews);\n    if (sort === 'discount') result.sort((a, b) => ((b.oldPrice ? (b.oldPrice - b.price) / b.oldPrice : 0) - (a.oldPrice ? (a.oldPrice - a.price) / a.oldPrice : 0)));
+    if (sort === 'popular') result.sort((a, b) => b.reviews - a.reviews);
+    if (sort === 'discount') result.sort((a, b) => ((b.oldPrice ? (b.oldPrice - b.price) / b.oldPrice : 0) - (a.oldPrice ? (a.oldPrice - a.price) / a.oldPrice : 0)));
     return result;
   }, [category, style, size, color, minPrice, maxPrice, sort, params]);
 
