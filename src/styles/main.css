@@ -4944,3 +4944,44 @@ small {
     box-sizing: border-box;
   }
 }
+
+
+/* Hero headline — match the supplied Figma typography and placement. */
+@media (min-width: 1101px) {
+  .hero-section {
+    position: relative;
+  }
+
+  .hero-content h1 {
+    position: absolute;
+    width: 577px;
+    height: 173px;
+    left: 100px;
+    top: 237px;
+    margin: 0;
+    font-family: 'Integral CF', sans-serif;
+    font-style: normal;
+    font-weight: 700;
+    font-size: 64px;
+    line-height: 64px;
+    leading-trim: both;
+    text-edge: cap;
+    display: flex;
+    align-items: center;
+    color: #000000;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 1100px) {
+  .hero-content h1 {
+    position: static;
+    width: auto;
+    height: auto;
+    left: auto;
+    top: auto;
+    margin: revert;
+    font-size: clamp(39px, 6vw, 56px);
+    line-height: 1;
+  }
+}
