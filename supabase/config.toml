@@ -1,0 +1,7 @@
+project_id = "shopco-ecommerce"
+
+[functions.payment-webhook]
+verify_jwt = false
+
+[functions.scheduled-maintenance]
+verify_jwt = false

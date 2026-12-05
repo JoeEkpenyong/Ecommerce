@@ -20,7 +20,27 @@ export async function verifyPaystackPayment(reference) {
 export async function getMyOrders() { const { data, error } = await clientOrThrow().from('orders').select('*,order_items(*)').order('created_at',{ascending:false}); if(error)throw error; return data||[]; }
 export async function getMyAddresses() { const { data,error }=await clientOrThrow().from('addresses').select('*').order('is_default',{ascending:false}); if(error)throw error; return data||[]; }
 export async function saveMyAddress(address) { const client=clientOrThrow(); const {data:{user}}=await client.auth.getUser(); if(!user)throw new Error('Please sign in first.'); if(address.is_default)await client.from('addresses').update({is_default:false}).eq('user_id',user.id); const query=address.id?client.from('addresses').update(address).eq('id',address.id):client.from('addresses').insert({...address,user_id:user.id}); const {error}=await query; if(error)throw error; }
-export async function createReturnRequest({orderId,orderItemId,reason,details}) { const client=clientOrThrow(),{data:{user}}=await client.auth.getUser(); const {error}=await client.from('returns').insert({order_id:orderId,order_item_id:orderItemId||null,user_id:user.id,reason,details}); if(error)throw error; }
-export async function createDispute({orderId,subject,description}) { const client=clientOrThrow(),{data:{user}}=await client.auth.getUser(); const {error}=await client.from('disputes').insert({order_id:orderId,user_id:user.id,subject,description}); if(error)throw error; }
+export async function createReturnRequest({orderId,orderItemId,reason,details,attachmentPaths=[]}) { const client=clientOrThrow(),{data:{user}}=await client.auth.getUser(); if(!user)throw new Error('Please sign in first.'); const {error}=await client.from('returns').insert({order_id:orderId,order_item_id:orderItemId||null,user_id:user.id,reason,details,attachment_paths:attachmentPaths}); if(error)throw error; }
+export async function createDispute({orderId,subject,description,evidencePaths=[]}) { const client=clientOrThrow(),{data:{user}}=await client.auth.getUser(); if(!user)throw new Error('Please sign in first.'); const {error}=await client.from('disputes').insert({order_id:orderId,user_id:user.id,subject,description,evidence_paths:evidencePaths}); if(error)throw error; }
 export async function getMyNotifications() { const {data,error}=await clientOrThrow().from('notifications').select('*').order('created_at',{ascending:false}); if(error)throw error; return data||[]; }
 export async function markNotificationRead(id) { const {error}=await clientOrThrow().from('notifications').update({read_at:new Date().toISOString()}).eq('id',id); if(error)throw error; }
+
+
+export async function processAdminRefund(refundId) {
+  const { data, error } = await clientOrThrow().functions.invoke('process-refund', { body: { refund_id: refundId } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+export async function resolveAdminDispute({ disputeId, status, resolution }) {
+  const { data, error } = await clientOrThrow().functions.invoke('resolve-dispute', { body: { dispute_id: disputeId, status, resolution } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data.dispute;
+}
+export async function sendAdminNotification({ userId, title, message, email }) {
+  const { data, error } = await clientOrThrow().functions.invoke('send-notification', { body: { user_id: userId, title, message, email } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
