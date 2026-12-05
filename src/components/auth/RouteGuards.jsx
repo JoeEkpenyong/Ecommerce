@@ -1,1 +1,18 @@
-import{Navigate,Outlet}from'react-router-dom';import{useAuth}from'../../context/AuthContext.jsx';export function RequireAuth(){const{user,loading}=useAuth();if(loading)return <main className="access-state">Checking your access…</main>;return user?<Outlet/>:<Navigate to="/login" replace/>;}export function RequireAdmin(){const{user,loading,isAdmin}=useAuth();if(loading)return <main className="access-state">Checking your access…</main>;if(!user)return <Navigate to="/login" replace/>;return isAdmin?<Outlet/>:<main className="access-state"><h1>Access restricted</h1><p>Administrator permission is required.</p></main>;}
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
+import Loading from '../ui/Loading.jsx';
+
+export function RequireAuth() {
+  const { user, loading } = useAuth();
+  if (loading) return <Loading label="Checking your account..." fullPage />;
+  return user ? <Outlet /> : <Navigate to="/login" replace />;
+}
+
+export function RequireAdmin() {
+  const { user, loading, isAdmin } = useAuth();
+  if (loading) return <Loading label="Checking administrator access..." fullPage />;
+  if (!user) return <Navigate to="/login" replace />;
+  return isAdmin
+    ? <Outlet />
+    : <main className="access-state"><h1>Access restricted</h1><p>Administrator permission is required.</p></main>;
+}
