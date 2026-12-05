@@ -10,8 +10,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [messageType, setMessageType] = useState('error');
+  const [message, setMessage] = useState(location.state?.notice || '');
+  const [messageType, setMessageType] = useState(location.state?.notice ? 'success' : 'error');
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -47,7 +47,7 @@ export default function Login() {
             <button className="auth-show-password" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button>
           </div>
         </div>
-        {message && <p className={`auth-feedback ${messageType === 'success' ? 'is-success' : ''}`} role="alert">{message}</p>}
+        {message && <p className={`auth-feedback ${messageType === 'success' ? 'is-success' : ''}`} role={messageType === 'success' ? 'status' : 'alert'}>{message}</p>}
         <button className="auth-submit" type="submit" disabled={loading}>{loading ? 'Logging in...' : 'Log in'}</button>
       </form>
       <p className="auth-switch">Don't have an account? <Link to="/register">Sign up</Link></p>

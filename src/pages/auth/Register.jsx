@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/auth/AuthLayout.jsx';
 import { registerCustomer, resendSignupConfirmation } from '../../services/authService.js';
 
 export default function Register() {
+  const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,13 +36,13 @@ export default function Register() {
       if (error) throw error;
 
       if (data.session) {
-        setMessageType('success');
-        setMessage('Your account is ready. You are now signed in.');
-      } else {
-        setRegisteredEmail(email.trim());
-        setMessageType('success');
-        setMessage('Your account has been created. Check your inbox and spam folder for the email confirmation link.');
+        navigate('/', { replace: true });
+        return;
       }
+
+      setRegisteredEmail(email.trim());
+      setMessageType('success');
+      setMessage('Your account has been created. Check your inbox and spam folder for the email confirmation link.');
       setPassword('');
       setConfirmPassword('');
     } catch (error) {
