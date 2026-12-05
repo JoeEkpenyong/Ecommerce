@@ -5174,7 +5174,7 @@ small {
     height: 100%;
     object-fit: contain;
     object-position: center center;
-    transform: scale(0.92);
+    transform: translateX(-24%) scale(0.92);
   }
 
   .home-page .hero-visual .sparkle {
