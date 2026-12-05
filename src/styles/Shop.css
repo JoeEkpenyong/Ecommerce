@@ -533,3 +533,33 @@
     padding: 0 8px;
   }
 }
+
+
+/* -------------------- Additional catalogue structure -------------------- */
+.shop-category-results {
+  min-width: 0;
+}
+
+.shop-dress-style-group {
+  display: grid;
+  gap: 10px;
+}
+
+.shop-dress-style-group .shop-filter-choice {
+  min-height: 30px;
+}
+
+.shop-category-page button:focus-visible,
+.shop-category-page a:focus-visible,
+.shop-category-page select:focus-visible,
+.shop-category-page input:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .shop-dress-style-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+}
