@@ -82,6 +82,8 @@ declare
   subtotal_value numeric(12,2) := 0;
   currency_value char(3);
   line jsonb;
+  requested_quantities jsonb := '{}'::jsonb;
+  requested_qty integer;
 begin
   if p_user_id is null or p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'Please provide at least one product.';
@@ -98,8 +100,9 @@ begin
     qty := (item->>'quantity')::integer;
     if qty is null or qty < 1 or qty > 50 then raise exception 'Invalid item quantity.'; end if;
     select * into product_row from public.products
-      where (id::text = coalesce(item->>'product_id','') or slug = coalesce(item->>'product_slug',''))
-        and active = true for update;
+      where active = true
+        and ((nullif(item->>'product_id','') is not null and id::text = item->>'product_id')
+          or (nullif(item->>'product_id','') is null and nullif(item->>'product_slug','') is not null and slug = item->>'product_slug')) for update;
     if not found then raise exception 'A selected product is unavailable.'; end if;
 
     item_size := nullif(item->>'size','');
@@ -142,9 +145,11 @@ begin
     if not found then
       raise exception 'Inventory has not been configured for %.', product_row.name;
     end if;
-    if inventory_row.quantity_on_hand - inventory_row.quantity_reserved < qty then
+    requested_qty := coalesce((requested_quantities->>inventory_row.id::text)::integer,0) + qty;
+    if inventory_row.quantity_on_hand - inventory_row.quantity_reserved < requested_qty then
       raise exception 'Insufficient available stock for %.', product_row.name;
     end if;
+    requested_quantities := jsonb_set(requested_quantities, array[inventory_row.id::text], to_jsonb(requested_qty), true);
     subtotal_value := subtotal_value + item_price * qty;
   end loop;
 
@@ -160,8 +165,9 @@ begin
   for item in select value from jsonb_array_elements(p_items) loop
     qty := (item->>'quantity')::integer;
     select * into product_row from public.products
-      where (id::text = coalesce(item->>'product_id','') or slug = coalesce(item->>'product_slug',''))
-        and active = true;
+      where active = true
+        and ((nullif(item->>'product_id','') is not null and id::text = item->>'product_id')
+          or (nullif(item->>'product_id','') is null and nullif(item->>'product_slug','') is not null and slug = item->>'product_slug'));
     item_size := nullif(item->>'size',''); item_color := nullif(item->>'color','');
     item_variant := null; item_price := product_row.price;
     variant_row := null;
