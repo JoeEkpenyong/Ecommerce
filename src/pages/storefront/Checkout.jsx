@@ -64,7 +64,6 @@ export default function Checkout() {
           state: form.state, postal_code: form.postalCode, country: form.country,
         },
       });
-      removeSession(draftKey);
       await beginPaystackPayment(order.id);
     } catch (error) {
       const message = error.message || 'Checkout could not be completed.';
