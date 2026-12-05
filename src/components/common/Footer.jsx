@@ -1,6 +1,17 @@
-import { useState } from 'react';\nimport { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function Footer() {
+  const [newsletterMessage, setNewsletterMessage] = useState('');
+  const subscribe = (event) => {
+    event.preventDefault();
+    const email = event.currentTarget.elements.email.value.trim().toLowerCase();
+    const subscribers = JSON.parse(localStorage.getItem('shopco-newsletter') || '[]');
+    if (!subscribers.includes(email)) subscribers.push(email);
+    localStorage.setItem('shopco-newsletter', JSON.stringify(subscribers));
+    setNewsletterMessage('You are on the local demo subscriber list.');
+    event.currentTarget.reset();
+  };
   return (
     <footer className="site-footer">
       <div className="newsletter-panel">
@@ -15,6 +26,7 @@ export default function Footer() {
           </div>
           <button type="submit">Subscribe to Newsletter</button>
         </form>
+        {newsletterMessage && <p className="newsletter-feedback" role="status">{newsletterMessage}</p>}
       </div>
       <div className="footer-main">
         <div className="footer-about">

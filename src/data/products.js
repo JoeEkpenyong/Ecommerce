@@ -13,7 +13,14 @@ export const products = [
   { id: "12", name: "Training Performance Tee", category: "T-shirts", style: "Gym", price: 95, rating: 4, reviews: 38, image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85", colors: ["#111111", "#555555"], sizes: ["Small", "Medium", "Large", "X-Large"], description: "Lightweight comfort for workouts and active days." }
 ];
 
-export const getProducts = () => {\n  try {\n    const saved = JSON.parse(localStorage.getItem('shopco-admin-products') || 'null');\n    return Array.isArray(saved) ? saved : products;\n  } catch { return products; }\n};\n\nexport const getProduct = (id) => getProducts().find((product) => String(product.id) === String(id)) || products[0];
+export const getProducts = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('shopco-admin-products') || 'null');
+    return Array.isArray(saved) ? saved : products;
+  } catch { return products; }
+};
+
+export const getProduct = (id) => getProducts().find((product) => String(product.id) === String(id)) || products[0];
 
 export const readCart = () => {
   try {

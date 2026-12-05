@@ -15,7 +15,11 @@ export default function Contact() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const messages = JSON.parse(localStorage.getItem('shopco-contact-messages') || '[]');\n    messages.unshift({ ...form, createdAt: new Date().toISOString() });\n    localStorage.setItem('shopco-contact-messages', JSON.stringify(messages));\n    setForm(initialForm);\n    setNotice('Your message has been saved in this browser. It has not been emailed to support.');
+    const messages = JSON.parse(localStorage.getItem('shopco-contact-messages') || '[]');
+    messages.unshift({ ...form, createdAt: new Date().toISOString() });
+    localStorage.setItem('shopco-contact-messages', JSON.stringify(messages));
+    setForm(initialForm);
+    setNotice('Your message has been saved in this browser. It has not been emailed to support.');
   };
 
   return (
