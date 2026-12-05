@@ -69,8 +69,9 @@ function ProductCard({ product }) {
 
 export default function Shop() {
   const [params] = useSearchParams();
-  const [category, setCategory] = useState(params.get('category') || '');
-  const [style, setStyle] = useState(params.get('style') || '');
+  const requestedCategory = params.get('category') || '';
+  const [category, setCategory] = useState(categories.find((item) => item.toLowerCase() === requestedCategory.toLowerCase()) || '');
+  const [style, setStyle] = useState(params.get('style') || dressStyles.find((item) => item.toLowerCase() === requestedCategory.toLowerCase()) || '');
   const [size, setSize] = useState('');
   const [color, setColor] = useState('');
   const [minPrice, setMinPrice] = useState(50);
