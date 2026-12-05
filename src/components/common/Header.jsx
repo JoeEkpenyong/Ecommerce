@@ -66,6 +66,7 @@ export default function Header() {
   const closeMenu = () => {
     setMenuOpen(false);
     setShopOpen(false);
+    setSearchOpen(false);
   };
 
   const submitSearch = (event) => {
@@ -100,7 +101,7 @@ export default function Header() {
               <button className="shop-dropdown-trigger" type="button" aria-expanded={shopOpen} onClick={() => setShopOpen(!shopOpen)}>
                 Shop <ChevronDownIcon />
               </button>
-              <div className="shop-dropdown-menu">
+              <div className={`shop-dropdown-menu ${shopOpen ? 'is-open' : ''}`}>
                 <Link to="/shop" onClick={closeMenu}>All Products</Link>
                 <Link to="/shop?category=casual" onClick={closeMenu}>Casual</Link>
                 <Link to="/shop?category=formal" onClick={closeMenu}>Formal</Link>
@@ -109,8 +110,8 @@ export default function Header() {
               </div>
             </div>
             <NavLink to="/shop?sort=discount" onClick={closeMenu}>On Sale</NavLink>
-            <a href="/#new-arrivals" onClick={closeMenu}>New Arrivals</a>
-            <a href="/#brands" onClick={closeMenu}>Brands</a>
+            <Link to="/#new-arrivals" onClick={closeMenu}>New Arrivals</Link>
+            <Link to="/#brands" onClick={closeMenu}>Brands</Link>
           </nav>
 
           <form className={`header-search ${searchOpen ? 'search-open' : ''}`} onSubmit={submitSearch}>
