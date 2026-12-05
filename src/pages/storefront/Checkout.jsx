@@ -1,1 +1,46 @@
-import{useMemo,useState}from'react';import{Link}from'react-router-dom';import{getProduct,readCart,saveCart}from'../../data/products.js';import{createOrder}from'../../services/storeService.js';import{useAuth}from'../../context/AuthContext.jsx';import'../../styles/checkout.css';const blank={firstName:'',lastName:'',email:'',phone:'',address:'',city:'',state:'',postalCode:'',country:'Nigeria'};export default function Checkout(){const[form,setForm]=useState(blank),[items]=useState(readCart),[order,setOrder]=useState(null),{user}=useAuth();const subtotal=useMemo(()=>items.reduce((s,i)=>s+(getProduct(i.id)?.price||0)*i.quantity,0),[items]),delivery=subtotal?15:0,total=subtotal+delivery;const update=e=>setForm(f=>({...f,[e.target.name]:e.target.value}));const submit=e=>{e.preventDefault();const o=createOrder({userId:user?.id||null,name:form.firstName+' '+form.lastName,email:form.email,phone:form.phone,address:[form.address,form.city,form.state,form.postalCode,form.country].filter(Boolean).join(', '),items:items.map(i=>({...i,product:getProduct(i.id)?.name,unitPrice:getProduct(i.id)?.price})),subtotal,delivery,total,paymentStatus:'Unpaid'});setOrder(o);saveCart([]);};if(order)return <main className="checkout-page section-container"><section className="checkout-empty"><h1>Thank you for your order!</h1><p>Reference: <b>{order.id}</b></p><p>Payment status: Unpaid. This record is stored in this browser only.</p><Link className="checkout-primary-button" to={user?'/account/orders':'/shop'}>Continue</Link></section></main>;if(!items.length)return <main className="checkout-page section-container"><section className="checkout-empty"><h1>Your cart is empty</h1><Link className="checkout-primary-button" to="/shop">Continue shopping</Link></section></main>;return <main className="checkout-page section-container"><header className="checkout-heading"><span className="checkout-step-label">ALMOST THERE</span><h1>Checkout</h1><p>Enter your delivery details and review your order.</p></header><div className="checkout-layout"><form className="checkout-form" onSubmit={submit}><section className="checkout-card"><div className="checkout-section-heading"><span>01</span><div><h2>Contact information</h2><p>How can we reach you?</p></div></div><div className="checkout-fields two-columns">{[['firstName','First name','text'],['lastName','Last name','text'],['email','Email address','email'],['phone','Phone number','tel']].map(([n,l,t])=><label key={n}>{l}<input name={n} type={t} value={form[n]} onChange={update} required/></label>)}</div></section><section className="checkout-card"><div className="checkout-section-heading"><span>02</span><div><h2>Delivery address</h2><p>Where should we deliver?</p></div></div><div className="checkout-fields two-columns">{[['address','Street address'],['city','City'],['state','State'],['postalCode','Postal code'],['country','Country']].map(([n,l])=><label key={n} className={n==='address'?'field-full':''}>{l}<input name={n} value={form[n]} onChange={update} required={n!=='postalCode'}/></label>)}</div></section><p className="checkout-security-note">Placing this order saves an unpaid order in this browser. Live payment is not connected.</p><button className="checkout-primary-button checkout-submit">Place order →</button></form><aside className="checkout-order-card"><h2>Your order</h2>{items.map(i=>{const p=getProduct(i.id);return <div className="checkout-order-item" key={i.key}><img src={p.image} alt={p.name}/><div><strong>{p.name}</strong><small>{i.size} · Qty {i.quantity}</small></div><b>${(p.price*i.quantity).toFixed(2)}</b></div>})}<div className="checkout-total-row"><span>Subtotal</span><strong>${subtotal.toFixed(2)}</strong></div><div className="checkout-total-row"><span>Delivery</span><strong>${delivery.toFixed(2)}</strong></div><div className="checkout-total-row checkout-grand-total"><span>Total</span><strong>${total.toFixed(2)}</strong></div><Link to="/cart">← Return to cart</Link></aside></div></main>;}
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { getProduct, readCart } from '../../data/products.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { createCheckoutOrder, beginPaystackPayment } from '../../services/commerceService.js';
+import '../../styles/checkout.css';
+
+const blank = { firstName: '', lastName: '', phone: '', address: '', city: '', state: '', postalCode: '', country: 'Nigeria' };
+export default function Checkout() {
+  const [form, setForm] = useState(blank);
+  const [items] = useState(readCart);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState('');
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const subtotal = useMemo(() => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0), [items]);
+  const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!user) { navigate('/login', { state: { from: '/checkout' } }); return; }
+    setLoading(true); setNotice('');
+    try {
+      const order = await createCheckoutOrder({ items: items.map((item) => {
+        const p = getProduct(item.id);
+        return { productSlug: p.slug || p.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''), size: item.size, color: item.color, quantity: item.quantity };
+      }), address: { recipient_name: (form.firstName + ' ' + form.lastName).trim(), phone: form.phone, address_line1: form.address, city: form.city, state: form.state, postal_code: form.postalCode, country: form.country } });
+      await beginPaystackPayment(order.id);
+    } catch (error) { setNotice(error.message || 'Checkout could not be completed.'); setLoading(false); }
+  };
+  if (!items.length) return <main className="checkout-page section-container"><section className="checkout-empty"><h1>Your cart is empty</h1><Link className="checkout-primary-button" to="/shop">Continue shopping</Link></section></main>;
+  return <main className="checkout-page section-container">
+    <header className="checkout-heading"><span className="checkout-step-label">ALMOST THERE</span><h1>Checkout</h1><p>Sign in and enter your delivery details to continue to secure payment.</p></header>
+    {!user && <p className="checkout-security-note">You must <Link to="/login">sign in</Link> before placing an order.</p>}
+    <div className="checkout-layout"><form className="checkout-form" onSubmit={submit}>
+      <section className="checkout-card"><div className="checkout-section-heading"><span>01</span><div><h2>Contact information</h2><p>How can we reach you?</p></div></div><div className="checkout-fields two-columns">
+        <label>First name<input name="firstName" value={form.firstName} onChange={update} required /></label><label>Last name<input name="lastName" value={form.lastName} onChange={update} required /></label><label>Email address<input value={user?.email || ''} disabled /></label><label>Phone number<input name="phone" type="tel" value={form.phone} onChange={update} required /></label>
+      </div></section>
+      <section className="checkout-card"><div className="checkout-section-heading"><span>02</span><div><h2>Delivery address</h2><p>Where should we deliver?</p></div></div><div className="checkout-fields two-columns">
+        <label className="field-full">Street address<input name="address" value={form.address} onChange={update} required /></label><label>City<input name="city" value={form.city} onChange={update} required /></label><label>State<input name="state" value={form.state} onChange={update} required /></label><label>Postal code<input name="postalCode" value={form.postalCode} onChange={update} /></label><label>Country<input name="country" value={form.country} onChange={update} required /></label>
+      </div></section>
+      {notice && <p className="checkout-security-note" role="alert">{notice}</p>}
+      <p className="checkout-security-note">The server checks current prices and available stock. Payment is verified with Paystack.</p>
+      <button className="checkout-primary-button checkout-submit" type="submit" disabled={loading || !user}>{loading ? 'Preparing secure payment...' : 'Continue to secure payment →'}</button>
+    </form><aside className="checkout-order-card"><h2>Your order</h2>{items.map((item) => { const p = getProduct(item.id); return <div className="checkout-order-item" key={item.key}><img src={p.image} alt={p.name}/><div><strong>{p.name}</strong><small>{item.size} · Qty {item.quantity}</small></div><b>{'$' + (p.price * item.quantity).toFixed(2)}</b></div>; })}<div className="checkout-total-row"><span>Subtotal</span><strong>{'$' + subtotal.toFixed(2)}</strong></div><div className="checkout-total-row checkout-grand-total"><span>Shipping and final total</span><strong>Calculated securely</strong></div><Link to="/cart">← Return to cart</Link></aside></div>
+  </main>;
+}

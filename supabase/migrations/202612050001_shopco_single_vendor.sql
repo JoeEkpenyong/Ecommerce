@@ -223,3 +223,25 @@ create policy "admin manages contact messages" on public.contact_messages for al
 -- Admin accounts are promoted manually by a trusted project owner:
 -- update public.profiles set role = 'admin' where id = '<AUTH_USER_UUID>';
 -- Never expose the service-role key in browser code.
+
+
+-- Initial SHOP.CO catalogue records matching the current demo storefront.
+insert into public.categories (name, slug) values
+('T-shirts','t-shirts'),('Jeans','jeans'),('Shirts','shirts'),('Shorts','shorts'),('Jackets','jackets')
+on conflict (slug) do nothing;
+
+insert into public.products (name,slug,description,price,compare_at_price,currency,image_url,sizes,colors,stock_quantity,active,featured)
+values
+('Gradient Graphic T-shirt','gradient-graphic-t-shirt','A comfortable everyday T-shirt with a modern graphic finish.',145,180,'USD','/images/image%207.png',array['Small','Medium','Large','X-Large'],array['#111111','#ffffff','#e7c9a9'],20,true,true),
+('Relaxed White Pocket T-shirt','relaxed-white-pocket-t-shirt','A relaxed white cotton T-shirt with a practical chest pocket.',180,null,'USD','/images/image%2011.png',array['Small','Medium','Large','X-Large'],array['#1c315e','#ffffff','#222222'],20,true,true),
+('Orange Vertical Stripe T-shirt','orange-vertical-stripe-t-shirt','A bold striped T-shirt with a sporty colour combination.',120,150,'USD','/images/image%2010.png',array['Small','Medium','Large','X-Large'],array['#111111','#d8d8d8'],20,true,true),
+('Skinny Fit Jeans','skinny-fit-jeans','A slim, comfortable fit made for everyday styling.',240,260,'USD','/images/image%208.png',array['Small','Medium','Large','X-Large'],array['#243b63','#111111'],20,true,false),
+('Checkered Shirt','checkered-shirt','A classic check shirt that works from weekdays to weekends.',180,null,'USD','/images/image%209.png',array['Small','Medium','Large','X-Large'],array['#9b2929','#263b30'],20,true,false),
+('Off-Shoulder Knit Sweater','off-shoulder-knit-sweater','A soft knit sweater with an elegant off-shoulder neckline.',130,160,'USD','/images/image%2012.png',array['Small','Medium','Large','X-Large'],array['#ffffff','#111111'],20,true,false),
+('Vertical Striped Shirt','vertical-striped-shirt','A crisp vertical stripe shirt for a polished outfit.',212,232,'USD','/images/image%207-1.png',array['Small','Medium','Large','X-Large'],array['#ffffff','#9fb4c8'],20,true,false),
+('Courage Graphic T-shirt','courage-graphic-t-shirt','A bold graphic tee for casual days.',145,null,'USD','/images/image%208-1.png',array['Small','Medium','Large','X-Large'],array['#111111','#e5e5e5'],20,true,false),
+('Loose Fit Bermuda Shorts','loose-fit-bermuda-shorts','Easy-wearing shorts with a relaxed silhouette.',80,null,'USD','/images/image%209-1.png',array['Small','Medium','Large','X-Large'],array['#111111','#b6a58f'],20,true,false),
+('Faded Skinny Jeans','faded-skinny-jeans','A faded denim finish with a modern slim fit.',210,null,'USD','/images/image%2010-1.png',array['Small','Medium','Large','X-Large'],array['#52657c','#111111'],20,true,false),
+('Classic Fit Blazer','classic-fit-blazer','A tailored blazer for smart occasions.',290,null,'USD','/images/image%2013.png',array['Small','Medium','Large','X-Large'],array['#111111','#263b50'],20,true,false),
+('Training Performance Tee','training-performance-tee','Lightweight comfort for workouts and active days.',95,null,'USD','https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=85',array['Small','Medium','Large','X-Large'],array['#111111','#555555'],20,true,false)
+on conflict (slug) do nothing;

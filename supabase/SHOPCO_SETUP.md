@@ -24,7 +24,7 @@ Only trusted project owners should promote administrators. Never allow customers
 
 ## 3. Add catalogue records
 
-The migration creates the database catalogue but does not invent your real stock, SKU, final selling prices, or product photos. Add your actual categories and products in the Supabase Table Editor or through the admin product workflow after signing in as an administrator. Product prices are stored in the currency recorded on each product (NGN by default); confirm your actual pricing before enabling payments.
+The migration seeds the current twelve sample storefront products with the prices and USD currency already shown in the UI, and assigns 20 as placeholder stock for each. Replace these sample prices and stock quantities with your actual business values before launch. Product prices are stored in the currency recorded on each product.
 
 ## 4. Configure Paystack
 
