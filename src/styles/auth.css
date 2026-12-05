@@ -1,1 +1,145 @@
-/* AUTH STYLESHEET — Reserved for login, registration and authentication screens. */
+/* =========================================================
+   SHOP.CO — AUTHENTICATION PAGES
+   Login and account registration page layout and form controls.
+   ========================================================= */
+
+/* -------------------- Authentication page shell -------------------- */
+.auth-page {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.9fr);
+  background: #fff;
+}
+
+.auth-brand-panel {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 42px max(32px, calc((100vw - 1200px) / 2));
+  color: #fff;
+  background: #000;
+}
+
+.auth-brand-panel .brand-logo {
+  color: #fff;
+}
+
+.auth-brand-panel h2 {
+  max-width: 480px;
+  margin: auto 0;
+  font-size: clamp(38px, 5vw, 64px);
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+
+.auth-brand-panel p {
+  max-width: 390px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.auth-form-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 45px 32px;
+}
+
+.auth-form {
+  width: min(100%, 420px);
+}
+
+.auth-form h1 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.auth-form > p {
+  margin: 0 0 28px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+}
+
+/* -------------------- Authentication labels and fields -------------------- */
+.auth-form label {
+  display: block;
+  margin: 0 0 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: 50px;
+  margin-bottom: 17px;
+  padding: 0 15px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  outline: 0;
+  background: #fff;
+  font-size: 14px;
+}
+
+.auth-form input:focus {
+  border-color: #000;
+}
+
+.auth-form button {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 28px;
+  color: #fff;
+  background: #000;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-form button:hover {
+  background: #333;
+}
+
+.auth-form a {
+  color: #000;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-switch {
+  margin-top: 20px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* -------------------- Responsive authentication layout -------------------- */
+@media (max-width: 760px) {
+  .auth-page {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-brand-panel {
+    min-height: 220px;
+    padding: 25px 24px;
+  }
+
+  .auth-brand-panel h2 {
+    margin: 35px 0 10px;
+    font-size: 38px;
+  }
+
+  .auth-brand-panel p {
+    margin-bottom: 0;
+  }
+
+  .auth-form-panel {
+    padding: 38px 24px 55px;
+  }
+}

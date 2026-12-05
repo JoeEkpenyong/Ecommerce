@@ -1,1 +1,573 @@
-/* PRODUCT DETAILS STYLESHEET — Reserved for product gallery, options, reviews and related products. */
+/* =========================================================
+   SHOP.CO — PRODUCT DETAILS PAGE
+   Product gallery, product choices, reviews, FAQs and related items.
+   ========================================================= */
+
+/* -------------------- Product page and breadcrumbs -------------------- */
+.product-detail-page {
+  width: min(1240px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 26px 0 70px;
+}
+
+.pd-breadcrumbs {
+  margin-bottom: 28px;
+}
+
+/* -------------------- Main product gallery and information -------------------- */
+.pd-product-layout {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1.15fr) minmax(330px, 0.95fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.pd-thumbnails {
+  display: grid;
+  gap: 12px;
+}
+
+.pd-thumbnail {
+  overflow: hidden;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: #f0f0f0;
+  cursor: pointer;
+}
+
+.pd-thumbnail.is-active {
+  border: 1px solid #000;
+}
+
+.pd-thumbnail img,
+.pd-main-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pd-main-image {
+  overflow: hidden;
+  aspect-ratio: 0.92;
+  border-radius: 20px;
+  background: #f0f0f0;
+}
+
+.pd-product-info {
+  padding-left: 16px;
+}
+
+.pd-product-info h1 {
+  margin: 0 0 12px;
+  font-size: clamp(30px, 3.3vw, 40px);
+  font-weight: 900;
+  letter-spacing: -1.4px;
+  line-height: 1.08;
+}
+
+.pd-rating-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pd-stars {
+  color: #ffc633;
+  font-size: 19px;
+  letter-spacing: 2px;
+}
+
+.pd-rating-line small {
+  font-size: 13px;
+}
+
+.pd-price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pd-price-line strong {
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.pd-price-line del {
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.pd-discount {
+  padding: 5px 11px;
+  border-radius: 22px;
+  color: #ff3333;
+  background: rgba(255, 51, 51, 0.1);
+  font-size: 12px;
+}
+
+.pd-description {
+  margin: 0 0 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* -------------------- Colour and size selectors -------------------- */
+.pd-option-group {
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.pd-option-group h2 {
+  margin: 0 0 13px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.pd-color-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pd-color-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.13);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+}
+
+.pd-color-button span {
+  font-size: 17px;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.pd-color-button[aria-pressed="true"] {
+  outline: 2px solid #000;
+  outline-offset: 3px;
+}
+
+.pd-size-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pd-size-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 24px;
+  color: rgba(0, 0, 0, 0.6);
+  background: #f0f0f0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pd-size-button:hover,
+.pd-size-button.is-selected {
+  color: #fff;
+  background: #000;
+}
+
+/* -------------------- Quantity and add-to-cart actions -------------------- */
+.pd-purchase-row {
+  display: grid;
+  grid-template-columns: 125px minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.pd-quantity {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-radius: 30px;
+  background: #f0f0f0;
+  font-weight: 600;
+}
+
+.pd-quantity button {
+  width: 27px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.pd-add-cart {
+  min-height: 52px;
+  border: 1px solid #000;
+  border-radius: 30px;
+  color: #fff;
+  background: #000;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.pd-add-cart:hover {
+  color: #000;
+  background: #fff;
+}
+
+.pd-cart-feedback {
+  margin: 12px 0 0;
+  color: #237a3b;
+  font-size: 13px;
+}
+
+.pd-cart-feedback a {
+  color: #000;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* -------------------- Product information tabs -------------------- */
+.pd-tabs {
+  margin-top: 58px;
+}
+
+.pd-tab-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.pd-tab-list button {
+  min-height: 58px;
+  padding: 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: rgba(0, 0, 0, 0.55);
+  background: transparent;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.pd-tab-list button.is-active {
+  border-bottom-color: #000;
+  color: #000;
+  font-weight: 600;
+}
+
+.pd-tab-content {
+  min-height: 180px;
+  padding: 26px 0;
+  color: rgba(0, 0, 0, 0.7);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* -------------------- Reviews and review controls -------------------- */
+.pd-reviews-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.pd-reviews-heading h2 {
+  margin: 0;
+  color: #000;
+  font-size: 22px;
+}
+
+.pd-reviews-heading h2 small {
+  color: rgba(0, 0, 0, 0.5);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.pd-review-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pd-review-actions select,
+.pd-review-actions button {
+  min-height: 42px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 24px;
+  background: #f0f0f0;
+  font-size: 13px;
+}
+
+.pd-review-actions button {
+  color: #fff;
+  background: #000;
+  cursor: pointer;
+}
+
+.pd-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pd-review-card {
+  padding: 22px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 18px;
+}
+
+.pd-review-card p {
+  margin: 9px 0 13px;
+  font-size: 13px;
+}
+
+.pd-review-card small {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.pd-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #237a3b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pd-load-reviews {
+  display: block;
+  min-height: 45px;
+  margin: 22px auto 0;
+  padding: 0 28px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 25px;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* -------------------- FAQs and related products -------------------- */
+.pd-faq-list {
+  display: grid;
+  gap: 12px;
+}
+
+.pd-faq-list details {
+  padding: 17px 20px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 13px;
+}
+
+.pd-faq-list summary {
+  color: #000;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pd-faq-list p {
+  margin-bottom: 0;
+}
+
+.pd-related {
+  margin-top: 35px;
+}
+
+.pd-related > h2 {
+  margin: 0 0 30px;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 900;
+  letter-spacing: -1.2px;
+  text-align: center;
+}
+
+.pd-related-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.pd-related-card {
+  min-width: 0;
+}
+
+.pd-related-image {
+  overflow: hidden;
+  aspect-ratio: 1 / 1.15;
+  border-radius: 17px;
+  background: #f0f0f0;
+}
+
+.pd-related-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 250ms ease;
+}
+
+.pd-related-card:hover .pd-related-image img {
+  transform: scale(1.04);
+}
+
+.pd-related-card h3 {
+  overflow: hidden;
+  margin: 11px 0 5px;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-related-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffc633;
+  font-size: 14px;
+}
+
+.pd-related-rating small {
+  color: #000;
+  font-size: 12px;
+}
+
+.pd-related-price {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 5px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.pd-related-price del {
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 16px;
+}
+
+/* -------------------- Tablet and mobile product page -------------------- */
+@media (max-width: 950px) {
+  .pd-product-layout {
+    grid-template-columns: 78px minmax(0, 1fr) minmax(270px, 0.95fr);
+    gap: 13px;
+  }
+
+  .pd-product-info {
+    padding-left: 5px;
+  }
+
+  .pd-product-info h1 {
+    font-size: 30px;
+  }
+
+  .pd-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px 14px;
+  }
+}
+
+@media (max-width: 700px) {
+  .product-detail-page {
+    width: calc(100% - 32px);
+    padding-top: 18px;
+  }
+
+  .pd-breadcrumbs {
+    gap: 7px;
+    margin-bottom: 18px;
+    font-size: 12px;
+  }
+
+  .pd-product-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .pd-main-image {
+    grid-row: 1;
+    aspect-ratio: 1 / 1.05;
+    border-radius: 16px;
+  }
+
+  .pd-thumbnails {
+    grid-row: 2;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pd-thumbnail {
+    border-radius: 12px;
+  }
+
+  .pd-product-info {
+    grid-row: 3;
+    padding: 14px 0 0;
+  }
+
+  .pd-product-info h1 {
+    font-size: 30px;
+  }
+
+  .pd-price-line strong {
+    font-size: 26px;
+  }
+
+  .pd-price-line del {
+    font-size: 23px;
+  }
+
+  .pd-tabs {
+    margin-top: 42px;
+  }
+
+  .pd-tab-list button {
+    min-height: 50px;
+    padding: 7px 3px;
+    font-size: 12px;
+  }
+
+  .pd-reviews-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pd-review-actions {
+    width: 100%;
+  }
+
+  .pd-review-actions select {
+    flex: 1;
+  }
+
+  .pd-review-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pd-related {
+    margin-top: 20px;
+  }
+
+  .pd-related-grid {
+    gap: 22px 12px;
+  }
+
+  .pd-related-card h3 {
+    font-size: 13px;
+  }
+}

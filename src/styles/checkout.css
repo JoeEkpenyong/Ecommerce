@@ -1,1 +1,31 @@
-/* CHECKOUT STYLESHEET — Reserved for cart, checkout, payment and order confirmation screens. */
+/* =========================================================
+   SHOP.CO — CHECKOUT AND GENERAL INFORMATION PAGES
+   Checkout placeholder, About and Contact page foundations.
+   ========================================================= */
+
+/* -------------------- Shared standalone page container -------------------- */
+.page-container {
+  width: min(1000px, calc(100% - 48px));
+  min-height: 45vh;
+  margin: 0 auto;
+  padding: 58px 0 80px;
+}
+
+.page-container > h1 {
+  margin: 0 0 24px;
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 900;
+  letter-spacing: -1.5px;
+}
+
+/* -------------------- Checkout page -------------------- */
+.page-container:has(> h1:first-child) {
+  color: #000;
+}
+
+@media (max-width: 640px) {
+  .page-container {
+    width: calc(100% - 32px);
+    padding: 38px 0 55px;
+  }
+}

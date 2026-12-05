@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import '../../styles/cart.css';
 import {Link} from 'react-router-dom';
 import {getProduct,readCart,saveCart} from '../../data/products.js';
 export default function Cart(){const [items,I]=useState(readCart),[promo,P]=useState(""),[discount,D]=useState(0),[notice,N]=useState("");const update=(key,n)=>{const a=items.map(i=>i.key===key?{...i,quantity:Math.max(1,i.quantity+n)}:i);I(a);saveCart(a)};const remove=key=>{const a=items.filter(i=>i.key!==key);I(a);saveCart(a)};const subtotal=items.reduce((s,i)=>s+getProduct(i.id).price*i.quantity,0),delivery=subtotal?15:0,total=subtotal+delivery-discount;const apply=()=>{if(promo.trim().toUpperCase()==="SHOP10"&&subtotal){D(Math.round(subtotal*.1));N("10% discount applied.")}else{D(0);N("Enter the valid code SHOP10 to receive 10% off.")}};
