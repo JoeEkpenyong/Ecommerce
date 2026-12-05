@@ -3,6 +3,22 @@
    Login and account registration page layout and form controls.
    ========================================================= */
 
+/* -------------------- Shared simple page shell for auth routes -------------------- */
+.page-container {
+  width: min(520px, calc(100% - 48px));
+  min-height: 55vh;
+  margin: 0 auto;
+  padding: 76px 0;
+}
+
+.page-container > h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 42px);
+  font-weight: 900;
+  letter-spacing: -1.4px;
+  text-align: center;
+}
+
 /* -------------------- Authentication page shell -------------------- */
 .auth-page {
   display: grid;
