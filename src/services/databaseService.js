@@ -170,13 +170,13 @@ export async function adminUpsertVariant(variant) {
   return data;
 }
 
-export async function adminAdjustInventory({ inventoryId, quantityOnHand, reorderLevel }) {
-  const { data, error } = await db().from('inventory').update({
-    quantity_on_hand: quantityOnHand,
-    ...(reorderLevel !== undefined ? { reorder_level: reorderLevel } : {}),
-  }).eq('id', inventoryId).select().single();
+export async function adminAdjustInventory({ inventoryId, quantityOnHand, reorderLevel, reason }) {
+  const { data, error } = await db().functions.invoke('adjust-inventory', {
+    body: { inventory_id: inventoryId, quantity_on_hand: quantityOnHand, reorder_level: reorderLevel, reason },
+  });
   if (error) throw error;
-  return data;
+  if (data?.error) throw new Error(data.error);
+  return data.inventory;
 }
 
 export async function adminUpsertShipment(shipment) {
