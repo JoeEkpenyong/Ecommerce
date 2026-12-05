@@ -69,13 +69,13 @@ function ProductCard({ product }) {
 
 export default function Shop() {
   const [params] = useSearchParams();
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(params.get('category') || '');
   const [style, setStyle] = useState(params.get('style') || '');
   const [size, setSize] = useState('');
   const [color, setColor] = useState('');
   const [minPrice, setMinPrice] = useState(50);
   const [maxPrice, setMaxPrice] = useState(300);
-  const [sort, setSort] = useState('popular');
+  const [sort, setSort] = useState(params.get('sort') === 'discount' ? 'discount' : 'popular');
   const [page, setPage] = useState(1);
 
   const filteredProducts = useMemo(() => {
@@ -93,7 +93,7 @@ export default function Shop() {
     if (sort === 'low') result.sort((a, b) => a.price - b.price);
     if (sort === 'high') result.sort((a, b) => b.price - a.price);
     if (sort === 'rating') result.sort((a, b) => b.rating - a.rating);
-    if (sort === 'popular') result.sort((a, b) => b.reviews - a.reviews);
+    if (sort === 'popular') result.sort((a, b) => b.reviews - a.reviews);\n    if (sort === 'discount') result.sort((a, b) => ((b.oldPrice ? (b.oldPrice - b.price) / b.oldPrice : 0) - (a.oldPrice ? (a.oldPrice - a.price) / a.oldPrice : 0)));
     return result;
   }, [category, style, size, color, minPrice, maxPrice, sort, params]);
 
@@ -224,7 +224,7 @@ export default function Shop() {
                   <option value="popular">Most Popular</option>
                   <option value="low">Price: Low to High</option>
                   <option value="high">Price: High to Low</option>
-                  <option value="rating">Top Rated</option>
+                  <option value="rating">Top Rated</option>\n                  <option value="discount">Biggest Discount</option>
                 </select>
               </label>
             </div>

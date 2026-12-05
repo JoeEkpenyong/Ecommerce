@@ -1,31 +1,660 @@
 /* =========================================================
-   SHOP.CO — CHECKOUT AND GENERAL INFORMATION PAGES
-   Checkout placeholder, About and Contact page foundations.
+   SHOP.CO — CHECKOUT, ABOUT AND CONTACT PAGES
+   Structured page layouts, responsive forms and content sections.
    ========================================================= */
 
-/* -------------------- Shared standalone page container -------------------- */
-.page-container {
-  width: min(1000px, calc(100% - 48px));
-  min-height: 45vh;
+/* -------------------- Shared checkout typography and layout -------------------- */
+.checkout-page,
+.contact-page {
+  width: min(1180px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 58px 0 80px;
+  padding: 30px 0 88px;
 }
 
-.page-container > h1 {
-  margin: 0 0 24px;
-  font-size: clamp(32px, 4vw, 44px);
-  font-weight: 900;
-  letter-spacing: -1.5px;
+.checkout-breadcrumbs,
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  color: #777;
+  font-size: 13px;
 }
 
-/* -------------------- Checkout page -------------------- */
-.page-container:has(> h1:first-child) {
+.checkout-breadcrumbs a:hover,
+.breadcrumbs a:hover {
   color: #000;
 }
 
+.checkout-heading {
+  margin-bottom: 30px;
+}
+
+.checkout-step-label,
+.about-eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #777;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.checkout-heading h1,
+.contact-heading h1 {
+  margin: 0 0 10px;
+  font-size: clamp(36px, 5vw, 52px);
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 1.05;
+}
+
+.checkout-heading > p,
+.contact-heading > p {
+  margin: 0;
+  color: #777;
+  font-size: 14px;
+}
+
+/* -------------------- Checkout two-column layout -------------------- */
+.checkout-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.8fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.checkout-form {
+  display: grid;
+  gap: 18px;
+}
+
+.checkout-card,
+.checkout-order-card,
+.contact-form {
+  padding: 26px;
+  border: 1px solid #e8e8e8;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.checkout-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.checkout-section-heading > span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #f0f0f0;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.checkout-section-heading h2,
+.checkout-order-card h2,
+.contact-form h2 {
+  margin: 0 0 5px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.checkout-section-heading p {
+  margin: 0;
+  color: #777;
+  font-size: 12px;
+}
+
+.checkout-fields {
+  display: grid;
+  gap: 17px 14px;
+}
+
+.checkout-fields.two-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.checkout-fields label,
+.contact-form label {
+  display: grid;
+  gap: 7px;
+  color: #222;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.checkout-fields input,
+.contact-form input,
+.contact-form select,
+.contact-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid #e5e5e5;
+  border-radius: 9px;
+  outline: 0;
+  background: #f8f8f8;
+  color: #111;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.checkout-fields input:focus,
+.contact-form input:focus,
+.contact-form select:focus,
+.contact-form textarea:focus {
+  border-color: #111;
+  background: #fff;
+}
+
+.checkout-fields .field-full {
+  grid-column: 1 / -1;
+}
+
+.optional-label {
+  color: #999;
+  font-weight: 400;
+}
+
+.checkout-security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f5f5f5;
+}
+
+.checkout-security-note p {
+  margin: 0;
+  color: #666;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.checkout-notice,
+.contact-notice {
+  margin: 0;
+  padding: 13px 15px;
+  border: 1px solid #e8d9b3;
+  border-radius: 9px;
+  background: #fffaf0;
+  color: #70531a;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.checkout-primary-button,
+.contact-submit,
+.about-cta {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 25px;
+  border: 0;
+  border-radius: 999px;
+  background: #000;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.checkout-primary-button:hover,
+.contact-submit:hover,
+.about-cta:hover {
+  transform: translateY(-1px);
+  background: #333;
+}
+
+.checkout-submit {
+  width: 100%;
+}
+
+/* -------------------- Checkout order summary -------------------- */
+.checkout-order-card {
+  position: sticky;
+  top: 24px;
+}
+
+.checkout-order-card h2 {
+  margin-bottom: 20px;
+}
+
+.checkout-order-items {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid #ededed;
+}
+
+.checkout-order-item {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+}
+
+.checkout-order-item img {
+  width: 58px;
+  height: 66px;
+  border-radius: 8px;
+  background: #f0f0f0;
+  object-fit: cover;
+}
+
+.checkout-order-item div {
+  display: grid;
+  gap: 5px;
+}
+
+.checkout-order-item strong {
+  font-size: 12px;
+}
+
+.checkout-order-item small {
+  color: #777;
+  font-size: 11px;
+}
+
+.checkout-order-item > b {
+  font-size: 12px;
+}
+
+.checkout-total-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 17px;
+  color: #777;
+  font-size: 13px;
+}
+
+.checkout-total-row strong {
+  color: #111;
+}
+
+.checkout-grand-total {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #ededed;
+  color: #111;
+  font-size: 16px;
+}
+
+.checkout-grand-total strong {
+  font-size: 21px;
+}
+
+.checkout-edit-cart {
+  display: inline-block;
+  margin-top: 24px;
+  color: #555;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.checkout-empty {
+  display: grid;
+  min-height: 390px;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.checkout-empty h1 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  letter-spacing: -1.5px;
+}
+
+.checkout-empty p {
+  margin: 0 0 22px;
+  color: #777;
+  font-size: 14px;
+}
+
+/* -------------------- About page -------------------- */
+.about-page {
+  overflow: hidden;
+}
+
+.about-hero {
+  display: grid;
+  min-height: 510px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #f0eeed;
+}
+
+.about-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 70px max(32px, calc((100vw - 1180px) / 2));
+  padding-right: 45px;
+}
+
+.about-hero-inner h1 {
+  max-width: 580px;
+  margin: 0 0 22px;
+  font-size: clamp(42px, 5.4vw, 72px);
+  font-weight: 900;
+  letter-spacing: -3px;
+  line-height: 0.98;
+}
+
+.about-hero-inner h1 span {
+  color: #777;
+}
+
+.about-hero-inner > p {
+  max-width: 460px;
+  margin: 0 0 28px;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.about-hero-image {
+  min-height: 510px;
+  overflow: hidden;
+}
+
+.about-hero-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.about-story {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  padding-top: 100px;
+  padding-bottom: 100px;
+}
+
+.about-story-heading h2,
+.about-values h2,
+.about-bottom-cta h2 {
+  max-width: 500px;
+  margin: 0;
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 900;
+  letter-spacing: -1.8px;
+  line-height: 1.08;
+}
+
+.about-dark-eyebrow {
+  color: #777;
+}
+
+.about-story-copy {
+  align-self: end;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.about-story-copy p:first-child {
+  margin-top: 0;
+}
+
+.about-story-copy p:last-child {
+  margin-bottom: 0;
+}
+
+.about-values {
+  padding: 78px 0 90px;
+  background: #f5f5f5;
+}
+
+.about-values h2 {
+  margin-bottom: 35px;
+}
+
+.about-value-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.about-value-card {
+  min-height: 220px;
+  padding: 25px;
+  border: 1px solid #e5e5e5;
+  border-radius: 15px;
+  background: #fff;
+}
+
+.about-value-card > span {
+  color: #999;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.about-value-card h3 {
+  margin: 35px 0 10px;
+  font-size: 19px;
+}
+
+.about-value-card p {
+  margin: 0;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.about-bottom-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding-top: 75px;
+  padding-bottom: 80px;
+}
+
+/* -------------------- Contact page -------------------- */
+.contact-page {
+  padding-top: 65px;
+}
+
+.contact-heading {
+  max-width: 650px;
+  margin-bottom: 42px;
+}
+
+.contact-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 55px;
+}
+
+.contact-intro h2 {
+  margin: 0 0 13px;
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+
+.contact-intro > p {
+  margin: 0 0 28px;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.contact-help-card {
+  margin-top: 13px;
+  padding: 20px;
+  border: 1px solid #e8e8e8;
+  border-radius: 13px;
+}
+
+.contact-help-card > span {
+  color: #888;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.contact-help-card h3 {
+  margin: 9px 0 6px;
+  font-size: 16px;
+}
+
+.contact-help-card p {
+  margin: 0 0 12px;
+  color: #777;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.contact-help-card a {
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.contact-form {
+  display: grid;
+  gap: 17px;
+}
+
+.contact-form h2 {
+  margin-bottom: 4px;
+}
+
+.contact-form textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+.contact-submit {
+  width: 100%;
+}
+
+.contact-form-note {
+  margin: -5px 0 0;
+  color: #999;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* -------------------- Responsive page layouts -------------------- */
+@media (max-width: 850px) {
+  .checkout-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-order-card {
+    position: static;
+    grid-row: 1;
+  }
+
+  .about-story {
+    gap: 35px;
+  }
+
+  .contact-layout {
+    gap: 25px;
+  }
+}
+
 @media (max-width: 640px) {
-  .page-container {
+  .checkout-page,
+  .contact-page {
     width: calc(100% - 32px);
-    padding: 38px 0 55px;
+    padding-top: 22px;
+    padding-bottom: 55px;
+  }
+
+  .checkout-card,
+  .checkout-order-card,
+  .contact-form {
+    padding: 19px;
+    border-radius: 14px;
+  }
+
+  .checkout-fields.two-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-fields .field-full {
+    grid-column: auto;
+  }
+
+  .about-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .about-hero-inner {
+    padding: 65px 24px 45px;
+  }
+
+  .about-hero-inner h1 {
+    font-size: 47px;
+  }
+
+  .about-hero-image {
+    min-height: 310px;
+    max-height: 380px;
+  }
+
+  .about-story {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding-top: 65px;
+    padding-bottom: 65px;
+  }
+
+  .about-values {
+    padding: 60px 0;
+  }
+
+  .about-value-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-value-card {
+    min-height: 175px;
+  }
+
+  .about-value-card h3 {
+    margin-top: 22px;
+  }
+
+  .about-bottom-cta {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-top: 60px;
+    padding-bottom: 65px;
+  }
+
+  .contact-page {
+    padding-top: 42px;
+  }
+
+  .contact-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-heading {
+    margin-bottom: 30px;
   }
 }
