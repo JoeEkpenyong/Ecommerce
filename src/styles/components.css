@@ -1,0 +1,217 @@
+/* =========================================================
+   SHOP.CO — SHARED COMPONENTS
+   Reusable buttons, visually-hidden labels and shared cards.
+   ========================================================= */
+
+/* Accessible text that remains available to screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Shared button foundation. */
+.primary-button,
+.outline-button {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 42px;
+  border: 1px solid #000;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.primary-button {
+  color: #fff;
+  background: #000;
+}
+
+.primary-button:hover {
+  color: #000;
+  background: #fff;
+}
+
+.outline-button {
+  color: #000;
+  background: #fff;
+}
+
+.outline-button:hover {
+  color: #fff;
+  background: #000;
+}
+
+.primary-button:active,
+.outline-button:active {
+  transform: translateY(1px);
+}
+
+/* Shared content width used by homepage sections. */
+.section-container {
+  width: min(var(--page-width), calc(100% - (var(--page-gutter) * 2)));
+  margin-right: auto;
+  margin-left: auto;
+}
+
+/* Shared product card structure on the homepage. */
+.product-card {
+  min-width: 0;
+}
+
+.product-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1.16;
+  border-radius: 18px;
+  background: #f0eeed;
+}
+
+.product-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 350ms ease;
+}
+
+.product-card:hover .product-image img {
+  transform: scale(1.045);
+}
+
+.product-info {
+  display: grid;
+  gap: 6px;
+  padding-top: 13px;
+}
+
+.product-name {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-rating {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+}
+
+.product-rating > span {
+  color: #ffc633;
+  letter-spacing: 1px;
+}
+
+.product-rating small {
+  color: #000;
+  font-size: 13px;
+}
+
+.product-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.product-price strong {
+  font-size: inherit;
+}
+
+.product-price del {
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 20px;
+}
+
+.discount-text {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  color: #ff3333;
+  background: rgba(255, 51, 51, 0.1);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Quick-add appears over the product image on hover or keyboard focus. */
+.quick-add-button {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  min-height: 42px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: #fff;
+  background: #000;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms ease, background-color 180ms ease;
+  cursor: pointer;
+}
+
+.product-card:hover .quick-add-button,
+.quick-add-button:focus-visible,
+.quick-add-button.is-added {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.quick-add-button:hover,
+.quick-add-button.is-added {
+  background: #333;
+}
+
+@media (hover: none) {
+  .quick-add-button {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .primary-button,
+  .outline-button {
+    min-height: 52px;
+    padding: 0 28px;
+  }
+
+  .product-name {
+    font-size: 15px;
+  }
+
+  .product-price {
+    gap: 7px;
+    font-size: 18px;
+  }
+
+  .product-price del {
+    font-size: 16px;
+  }
+}
