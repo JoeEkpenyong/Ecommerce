@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import '../../styles/auth.css';
 
 export default function AuthLayout({ children, eyebrow, title, description }) {
   return (
