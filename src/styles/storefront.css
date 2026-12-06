@@ -425,20 +425,20 @@
 }
 
 .browse-panel {
-  padding: 62px 64px 68px;
-  border-radius: 34px;
+  padding: 50px 54px 56px;
+  border-radius: 30px;
   background: #f0f0f0;
 }
 
 .browse-style-heading {
-  margin-bottom: 42px;
+  margin-bottom: 35px;
 }
 
 .style-grid {
   display: grid;
-  grid-template-columns: 0.85fr 1.4fr;
-  grid-auto-rows: 230px;
-  gap: 18px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: 190px;
+  gap: 16px;
 }
 
 .style-card {
@@ -447,11 +447,6 @@
   overflow: hidden;
   border-radius: 20px;
   background: #fff;
-}
-
-.style-card:nth-child(2),
-.style-card:nth-child(3) {
-  grid-column: span 1;
 }
 
 .style-card img {
@@ -480,19 +475,19 @@
 }
 
 .style-casual {
-  grid-column: 1;
+  grid-column: span 5;
 }
 
 .style-formal {
-  grid-column: 2;
+  grid-column: span 7;
 }
 
 .style-party {
-  grid-column: 1;
+  grid-column: span 7;
 }
 
 .style-gym {
-  grid-column: 2;
+  grid-column: span 5;
 }
 
 /* -------------------- Customer testimonials -------------------- */
