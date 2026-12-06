@@ -34,11 +34,11 @@ export default function ProductDetails() {
   const productImages = Array.isArray(product.images) && product.images.length
     ? product.images
     : [product.image];
-  const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
   const [size, setSize] = useState(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
   const [color, setColor] = useState(product.colors[0]);
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+  const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
   const [activeTab, setActiveTab] = useState('reviews');
   const [message, setMessage] = useState('');
   const [visibleReviews, setVisibleReviews] = useState(6);
