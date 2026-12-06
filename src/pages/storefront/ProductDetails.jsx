@@ -31,6 +31,10 @@ export default function ProductDetails() {
   const owner = user?.id || 'guest';
   const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
   const product = getProduct(productId);
+  const productImages = Array.isArray(product.images) && product.images.length
+    ? product.images
+    : [product.image];
+  const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
   const [size, setSize] = useState(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
   const [color, setColor] = useState(product.colors[0]);
   const [quantity, setQuantity] = useState(1);
@@ -75,22 +79,22 @@ export default function ProductDetails() {
 
       <section className="pd-product-layout" aria-label="Product information">
         <div className="pd-thumbnails" aria-label="Product image thumbnails">
-          {[0, 1, 2].map((imageIndex) => (
+          {productImages.map((image, imageIndex) => (
             <button
               className={`pd-thumbnail ${activeImage === imageIndex ? 'is-active' : ''}`}
               type="button"
-              key={imageIndex}
+              key={image}
               onClick={() => setActiveImage(imageIndex)}
               aria-label={`Show product image ${imageIndex + 1}`}
               aria-pressed={activeImage === imageIndex}
             >
-              <img src={product.image} alt="" />
+              <img src={image} alt="" />
             </button>
           ))}
         </div>
 
         <div className="pd-main-image">
-          <img src={product.image} alt={product.name} />
+          <img src={selectedImage} alt={product.name} />
         </div>
 
         <section className="pd-product-info">
