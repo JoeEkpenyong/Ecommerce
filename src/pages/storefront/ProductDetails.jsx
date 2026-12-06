@@ -31,9 +31,17 @@ export default function ProductDetails() {
   const owner = user?.id || 'guest';
   const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
   const product = getProduct(productId);
-  const productImages = Array.isArray(product.images) && product.images.length
-    ? product.images
-    : [product.image];
+  const uploadedProductGallery = [
+    '/images/Products/image%201.png',
+    '/images/Products/image%202.png',
+    '/images/Products/image%205.png',
+    '/images/Products/image%206.png',
+  ];
+  const productImages = product.id === '1'
+    ? uploadedProductGallery
+    : Array.isArray(product.images) && product.images.length
+      ? product.images
+      : [product.image];
   const [size, setSize] = useState(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
   const [color, setColor] = useState(product.colors[0]);
   const [quantity, setQuantity] = useState(1);
@@ -54,10 +62,18 @@ export default function ProductDetails() {
     setVisibleReviews(6);
   }, [product.id, owner, productId]);
 
-  const relatedProducts = [
-    ...getProducts().filter((item) => item.id !== product.id && item.category === product.category),
-    ...getProducts().filter((item) => item.id !== product.id && item.category !== product.category),
-  ].slice(0, 4);
+  const uploadedRelatedProducts = [
+    { id: 'related-blue-polo', name: 'Blue Contrast Collar Polo', image: '/images/Products/image%207.png' },
+    { id: 'related-rainbow-tee', name: 'Rainbow Graphic T-shirt', image: '/images/Products/image%208.png' },
+    { id: 'related-pink-polo', name: 'Rose Pink Polo Shirt', image: '/images/Products/image%209.png' },
+    { id: 'related-stripe-tee', name: 'Vertical Stripe T-shirt', image: '/images/Products/image%2010.png' },
+  ];
+  const relatedProducts = product.id === '1'
+    ? uploadedRelatedProducts
+    : [
+        ...getProducts().filter((item) => item.id !== product.id && item.category === product.category),
+        ...getProducts().filter((item) => item.id !== product.id && item.category !== product.category),
+      ].slice(0, 4);
 
   const discount = product.oldPrice
     ? Math.round((1 - product.price / product.oldPrice) * 100)
@@ -247,19 +263,23 @@ export default function ProductDetails() {
         <h2 id="pd-related-title">YOU MIGHT ALSO LIKE</h2>
         <div className="pd-related-grid">
           {relatedProducts.map((item) => (
-            <Link className="pd-related-card" to={`/product/${item.id}`} key={item.id}>
+            <Link className="pd-related-card" to={item.id.startsWith('related-') ? '/shop' : `/product/${item.id}`} key={item.id}>
               <div className="pd-related-image">
                 <img src={item.image} alt={item.name} loading="lazy" />
               </div>
               <h3>{item.name}</h3>
-              <div className="pd-related-rating">
-                {'★'.repeat(Math.floor(item.rating))}{'☆'.repeat(5 - Math.floor(item.rating))}
-                <small>{item.rating}/5</small>
-              </div>
-              <div className="pd-related-price">
-                <span>${item.price}</span>
-                {item.oldPrice && <del>${item.oldPrice}</del>}
-              </div>
+              {item.rating != null && (
+                <div className="pd-related-rating">
+                  {'★'.repeat(Math.floor(item.rating))}{'☆'.repeat(5 - Math.floor(item.rating))}
+                  <small>{item.rating}/5</small>
+                </div>
+              )}
+              {item.price != null && (
+                <div className="pd-related-price">
+                  <span>${item.price}</span>
+                  {item.oldPrice && <del>${item.oldPrice}</del>}
+                </div>
+              )}
             </Link>
           ))}
         </div>
