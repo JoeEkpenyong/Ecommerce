@@ -457,11 +457,11 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
   const renderAdmins = () => <div className="admin-admin-list">
     {(data?.admins || []).map((admin) => {
       const grants = (data?.grants || []).filter((grant) => grant.user_id === admin.id).map((grant) => grant.permission_key);
-      const selected = permissionDrafts[admin.id] ?? (grants.length ? grants : ADMIN_MODULES.map((module) => module.key));
+      const selected = permissionDrafts[admin.id] ?? (admin.admin_permissions_configured ? grants : ADMIN_MODULES.map((module) => module.key));
       const isSelf = admin.id === user?.id;
       return <article className="admin-record" key={admin.id}>
         <h3>{admin.full_name || admin.email || 'Administrator'}</h3><p>{admin.email} · {admin.id}</p>
-        <p>{grants.length ? grants.length + ' restricted module permissions' : 'Full administrator access (no restrictions assigned)'}</p>
+        <p>{admin.admin_permissions_configured ? grants.length + ' assigned module permissions' : 'Legacy administrator with full access'}</p>
         <div className="admin-permission-grid">{ADMIN_MODULES.map((module) => <label key={module.key}><input type="checkbox" checked={selected.includes(module.key)} onChange={(event) => setPermissionDrafts((current) => ({ ...current, [admin.id]: event.target.checked ? [...selected, module.key] : selected.filter((key) => key !== module.key) }))} />{module.label}</label>)}</div>
         <button disabled={busy} onClick={() => act(() => adminSetPermissions(admin.id, selected), 'Administrator permissions saved.')}>Save permissions</button>
         {!isSelf && <button disabled={busy} onClick={() => {
@@ -472,11 +472,15 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     <h2>Promote a customer to administrator</h2>
     <form className="admin-form" onSubmit={(event) => {
       event.preventDefault(); const id = String(new FormData(event.currentTarget).get('user_id'));
-      act(() => adminSetAccountRole(id, 'admin'), 'Administrator account created. Assign its permissions above.');
+      const permissions = new FormData(event.currentTarget).getAll('permission');
+      if (!permissions.length) { setNotice('Select at least one permission for the new administrator.'); return; }
+      act(() => adminSetAccountRole(id, 'admin', permissions), 'Administrator account created with the selected permissions.');
       event.currentTarget.reset();
     }}>
       <Field label="Customer account"><select name="user_id" required defaultValue=""><option value="">Select customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.full_name || customer.email} — {customer.email}</option>)}</select></Field>
-      <button className="admin-primary" disabled={busy || !customers.length}>Grant administrator access</button>
+      <h3>Grant module permissions</h3>
+      <div className="admin-permission-grid">{ADMIN_MODULES.map((module) => <label key={module.key}><input type="checkbox" name="permission" value={module.key} />{module.label}</label>)}</div>
+      <button className="admin-primary" disabled={busy || !customers.length}>Create restricted administrator</button>
     </form>
   </div>;
 
