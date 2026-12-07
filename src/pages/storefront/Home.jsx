@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { addToCart, getProducts, products } from '../../data/products.js';
+import { addToCart, getProducts, products, readCart } from '../../data/products.js';
 
 const newArrivals = [
   { ...products[0], displayName: 'T-shirt with Tape Details', displayPrice: 120, rating: '4.5/5' },
@@ -32,6 +32,23 @@ const testimonials = [
 
 function ProductCard({ product }) {
   const [added, setAdded] = useState(false);
+  const [cartQuantity, setCartQuantity] = useState(() => readCart().filter((item) => String(item.id) === String(product.id)).reduce((total, item) => total + (Number(item.quantity) || 0), 0));
+
+  useEffect(() => {
+    const updateCartQuantity = () => {
+      const quantity = readCart()
+        .filter((item) => String(item.id) === String(product.id))
+        .reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+      setCartQuantity(quantity);
+    };
+
+    window.addEventListener('shopco-cart-updated', updateCartQuantity);
+    window.addEventListener('storage', updateCartQuantity);
+    return () => {
+      window.removeEventListener('shopco-cart-updated', updateCartQuantity);
+      window.removeEventListener('storage', updateCartQuantity);
+    };
+  }, [product.id]);
 
   useEffect(() => {
     if (!added) return undefined;
@@ -52,6 +69,7 @@ function ProductCard({ product }) {
   return (
     <article className="product-card">
       <div className="product-media">
+        {cartQuantity > 0 && <span className="product-cart-quantity" aria-label={`${cartQuantity} in cart`}>{cartQuantity}</span>}
         <Link to={`/product/${product.id}`} className="product-image">
           <img src={product.image} alt={displayName} loading="lazy" />
         </Link>
