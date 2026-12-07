@@ -208,3 +208,17 @@ export async function adminFetchAuditLogs(limit = 100) {
   if (error) throw error;
   return data ?? [];
 }
+
+
+export async function fetchActivePromotionalBanners() {
+  const now = new Date().toISOString();
+  const { data, error } = await db().from('promotional_banners')
+    .select('id,title,subtitle,image_url,link_url,placement,sort_order')
+    .eq('active', true)
+    .order('sort_order', { ascending: true });
+  if (error) throw error;
+  return (data || []).filter((banner) =>
+    (!banner.starts_at || banner.starts_at <= now) &&
+    (!banner.ends_at || banner.ends_at > now)
+  );
+}
