@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { addToCart, getProducts, products, readCart } from '../../data/products.js';
+import { addToCart, getProducts, products, readCart } from '../../data/products.js';\nimport { money } from '../../services/storeService.js';
 
 const newArrivals = [
-  { ...products[0], displayName: 'T-shirt with Tape Details', displayPrice: 120, rating: '4.5/5' },
-  { ...products[3], displayName: 'Skinny Fit Jeans', displayPrice: 240, rating: '3.5/5' },
-  { ...products[4], displayName: 'Checkered Shirt', displayPrice: 180, rating: '4.5/5' },
-  { ...products[2], displayName: 'Sleeve Striped T-shirt', displayPrice: 130, oldPrice: 160, rating: '4.5/5' },
+  { ...products[0], displayName: 'T-shirt with Tape Details', rating: '4.5/5' },
+  { ...products[3], displayName: 'Skinny Fit Jeans', rating: '3.5/5' },
+  { ...products[4], displayName: 'Checkered Shirt', rating: '4.5/5' },
+  { ...products[2], displayName: 'Sleeve Striped T-shirt', rating: '4.5/5' },
 ];
 
 const topProducts = [
-  { ...products[6], displayName: 'Vertical Striped Shirt', displayPrice: 212, oldPrice: 232, rating: '5.0/5' },
-  { ...products[7], displayName: 'Courage Graphic T-shirt', displayPrice: 145, rating: '4.0/5' },
-  { ...products[8], displayName: 'Loose Fit Bermuda Shorts', displayPrice: 80, rating: '3.0/5' },
-  { ...products[9], displayName: 'Faded Skinny Jeans', displayPrice: 210, rating: '4.5/5' },
+  { ...products[6], displayName: 'Vertical Striped Shirt', rating: '5.0/5' },
+  { ...products[7], displayName: 'Courage Graphic T-shirt', rating: '4.0/5' },
+  { ...products[8], displayName: 'Loose Fit Bermuda Shorts', rating: '3.0/5' },
+  { ...products[9], displayName: 'Faded Skinny Jeans', rating: '4.5/5' },
 ];
 
 const styles = [
