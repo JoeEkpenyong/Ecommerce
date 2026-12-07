@@ -31,7 +31,6 @@ const testimonials = [
 ];
 
 function ProductCard({ product }) {
-  const [added, setAdded] = useState(false);
   const displayName = product.displayName || product.name;
   const displayPrice = product.displayPrice ?? product.price;
   const oldPrice = product.oldPrice;
@@ -39,7 +38,6 @@ function ProductCard({ product }) {
 
   const handleQuickAdd = () => {
     addToCart(product, product.sizes?.[0] || 'Large', product.colors?.[0] || '#111111');
-    setAdded(true);
   };
 
   return (
@@ -50,11 +48,11 @@ function ProductCard({ product }) {
         </Link>
         <button
           type="button"
-          className={added ? 'quick-add-button is-added' : 'quick-add-button'}
+          className="quick-add-button"
           onClick={handleQuickAdd}
-          aria-label={added ? `${displayName} added to cart` : `Add ${displayName} to cart`}
+          aria-label={`Add ${displayName} to cart`}
         >
-          {added ? 'Added to Cart ✓' : 'Add to Cart'}
+          Add to Cart
         </button>
       </div>
       <div className="product-info">
