@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { getProduct, readCart, saveCart } from '../../data/products.js';
 import '../../styles/cart.css';
 
@@ -8,6 +9,7 @@ export default function Cart() {
   const [promo, setPromo] = useState('');
   const [discount, setDiscount] = useState(0);
   const [notice, setNotice] = useState('');
+  const { isAuthenticated, loading: authLoading } = useAuth();
 
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0),
@@ -97,7 +99,7 @@ export default function Cart() {
               <button type="submit">Apply</button>
             </form>
             {notice && <p className="promo-notice" role="status">{notice}</p>}
-            <Link className="primary-button checkout-button" to="/checkout">Go to Checkout <span>→</span></Link>
+            <Link className="primary-button checkout-button" to={isAuthenticated ? '/checkout' : '/login'} state={!isAuthenticated ? { from: { pathname: '/checkout' }, notice: 'Please log in to continue to checkout.' } : undefined} aria-disabled={authLoading}>Go to Checkout <span>→</span></Link>
             <Link className="cart-continue-link" to="/shop">Continue shopping</Link>
           </aside>
         </div>
