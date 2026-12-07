@@ -21,8 +21,8 @@ export default function Register() {
     setMessage('');
     setMessageType('error');
 
-    if (password.length < 8) {
-      setMessage('Your password must contain at least 8 characters.');
+    if (password.length < 6) {
+      setMessage('Your password must contain at least 6 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -82,13 +82,13 @@ export default function Register() {
         <div className="auth-field">
           <label htmlFor="register-password">Password</label>
           <div className="auth-password-wrap">
-            <input id="register-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required />
+            <input id="register-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
             <button className="auth-show-password" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button>
           </div>
         </div>
         <div className="auth-field">
           <label htmlFor="register-confirm-password">Confirm password</label>
-          <input id="register-confirm-password" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={8} required />
+          <input id="register-confirm-password" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} required />
         </div>
         {message && <p className={`auth-feedback ${messageType === 'success' ? 'is-success' : ''}`} role="status">{message}</p>}
         {registeredEmail && <button className="auth-text-button" type="button" onClick={resendConfirmation} disabled={resending}>{resending ? 'Requesting email...' : 'Resend confirmation email'}</button>}
