@@ -48,7 +48,7 @@ export async function getAdminSectionData(section) {
     orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*)').order('created_at', { ascending: false })),
     payments: () => run(db().from('payments').select('*,orders(order_number,customer_name,email,status,total)').order('created_at', { ascending: false })),
     refunds: () => run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status)').order('created_at', { ascending: false })),
-    shipping: () => run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })),
+    shipping: async () => { const [shipments, orders] = await Promise.all([run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })), run(db().from('orders').select('id,order_number,customer_name,email').order('created_at', { ascending: false }))]); return { shipments, orders }; },
     returns: () => run(db().from('returns').select('*,orders(order_number,customer_name,email),order_items(product_name,quantity)').order('created_at', { ascending: false })),
     disputes: () => run(db().from('disputes').select('*,orders(order_number,customer_name,email),dispute_messages(*)').order('created_at', { ascending: false })),
     reviews: () => run(db().from('reviews').select('*,products(name,slug),profiles(full_name,email)').order('created_at', { ascending: false })),
@@ -66,11 +66,12 @@ export async function getAdminSectionData(section) {
       return { orders, payments, products, inventory, logs };
     },
     admins: async () => {
-      const [admins, grants] = await Promise.all([
+      const [admins, grants, customers] = await Promise.all([
         run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'admin').order('created_at')),
         run(db().from('admin_permission_grants').select('*').order('permission_key')),
+        run(db().from('profiles').select('id,full_name,email,phone,role').eq('role', 'customer').order('created_at', { ascending: false })),
       ]);
-      return { admins, grants };
+      return { admins, grants, customers };
     },
   };
   if (!queries[section]) throw new Error('Unknown administrator section.');
