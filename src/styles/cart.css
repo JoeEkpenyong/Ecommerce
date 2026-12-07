@@ -276,6 +276,44 @@
   gap: 12px;
 }
 
+
+/* -------------------- Sign-in action in the order summary -------------------- */
+.order-summary .checkout-security-note {
+  margin: 14px 0 10px;
+  color: #666;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.order-summary .checkout-signin-button {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 28px;
+  color: #fff;
+  background: #000;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.order-summary .checkout-signin-button:hover {
+  background: #333;
+  transform: translateY(-1px);
+}
+
+.order-summary .checkout-signin-button span {
+  font-size: 17px;
+  line-height: 1;
+}
+
 /* -------------------- Responsive cart layout -------------------- */
 @media (max-width: 850px) {
   .cart-layout {
