@@ -1,1 +1,284 @@
-import{useMemo,useState}from'react';import{Link,NavLink}from'react-router-dom';import{useAuth}from'../../context/AuthContext.jsx';import{getProduct}from'../../data/products.js';import{getOrders,getProfile,getWishlist,money,saveProfile}from'../../services/storeService.js';import'../../styles/account.css';const nav=[['/account','Overview'],['/account/profile','Profile'],['/account/orders','Orders'],['/account/wishlist','Wishlist'],['/account/support-requests','Returns & disputes']];export default function AccountPage({section='overview'}){const{user,signOut}=useAuth(),id=user.id;const initial=useMemo(()=>({name:user.user_metadata?.full_name||'',phone:'',address:'',...getProfile(id)}),[user,id]);const[p,setP]=useState(initial),[notice,setNotice]=useState('');const orders=getOrders(id),wishlist=getWishlist(id).map(getProduct).filter(Boolean);const update=e=>setP(v=>({...v,[e.target.name]:e.target.value}));const save=e=>{e.preventDefault();saveProfile(id,p);setNotice('Profile saved on this device.');};return <main className="account-page"><header className="account-heading"><div><span>YOUR SHOP.CO ACCOUNT</span><h1>{({overview:'My account',profile:'My profile',orders:'My orders',wishlist:'My wishlist'})[section]}</h1><p>Manage your details, orders and saved products.</p></div><button onClick={signOut}>Sign out</button></header><div className="account-layout"><aside className="account-sidebar"><b className="account-avatar">{(p.name||user.email||'S')[0].toUpperCase()}</b><strong>{p.name||'SHOP.CO customer'}</strong><small>{user.email}</small><nav>{nav.map(([to,label])=><NavLink end={to==='/account'} to={to} key={to}>{label} →</NavLink>)}</nav></aside><section className="account-content">{section==='overview'&&<><h2>Welcome back{p.name?', '+p.name.split(' ')[0]:''}</h2><div className="account-stats"><article>Orders<strong>{orders.length}</strong></article><article>Saved items<strong>{wishlist.length}</strong></article><article>Pending<strong>{orders.filter(o=>o.status==='Pending').length}</strong></article></div><OrderTable orders={orders.slice(0,5)}/></>}{section==='profile'&&<><h2>Personal information</h2><form className="account-form" onSubmit={save}><label>Full name<input name="name" value={p.name} onChange={update} required/></label><label>Email<input value={user.email||''} disabled/></label><label>Phone<input name="phone" value={p.phone} onChange={update}/></label><label>Address<textarea name="address" value={p.address} onChange={update}/></label><button className="account-primary">Save profile</button></form>{notice&&<p>{notice}</p>}</>}{section==='orders'&&<><h2>Order history</h2><OrderTable orders={orders}/></>}{section==='wishlist'&&<><h2>Wishlist</h2>{wishlist.length?<div className="account-products">{wishlist.map(x=><Link to={'/product/'+x.id} key={x.id}><img src={x.image} alt={x.name}/><b>{x.name}</b>{money(x.price)}</Link>)}</div>:<p>Your wishlist is empty. <Link to="/shop">Browse products</Link></p>}</>}</section></div></main>;}function OrderTable({orders}){return orders.length?<div className="account-table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td>{o.id}</td><td>{new Date(o.createdAt).toLocaleDateString()}</td><td>{money(o.total)}</td><td>{o.status}</td></tr>)}</tbody></table></div>:<p className="account-empty">No orders yet. <Link to="/shop">Start shopping</Link></p>;}
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { money } from '../../services/storeService.js';
+import {
+  addCustomerWishlistItem,
+  deleteCustomerAddress,
+  getCustomerAccount,
+  markCustomerNotificationRead,
+  removeCustomerWishlistItem,
+  requestCustomerOrderCancellation,
+  saveCustomerAddress,
+  submitCustomerReview,
+  updateCustomerProfile,
+} from '../../services/customerAccountService.js';
+import '../../styles/account.css';
+
+const navigation = [
+  ['/account', 'Overview'],
+  ['/account/profile', 'Personal information'],
+  ['/account/addresses', 'Delivery addresses'],
+  ['/account/orders', 'Orders'],
+  ['/account/tracking', 'Track orders'],
+  ['/account/wishlist', 'Wishlist'],
+  ['/account/reviews', 'Product reviews'],
+  ['/account/notifications', 'Notifications'],
+  ['/account/support-requests', 'Returns & support'],
+];
+
+const blankAddress = {
+  recipient_name: '', phone: '', address_line1: '', address_line2: '',
+  city: '', state: '', postal_code: '', country: 'Nigeria', is_default: false,
+};
+
+const date = (value) => value ? new Date(value).toLocaleDateString() : '—';
+const imageFor = (product) => product?.image_url || product?.images?.[0] || '/images/placeholder.png';
+
+export default function AccountPage({ section = 'overview' }) {
+  const { user, signOut } = useAuth();
+  const [account, setAccount] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [profile, setProfile] = useState({ full_name: '', phone: '' });
+  const [address, setAddress] = useState(blankAddress);
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [review, setReview] = useState({ orderItemId: '', productId: '', rating: 5, title: '', body: '' });
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const result = await getCustomerAccount();
+      setAccount(result);
+      setProfile({
+        full_name: result.profile?.full_name || user.user_metadata?.full_name || '',
+        phone: result.profile?.phone || '',
+      });
+    } catch (error) {
+      setNotice(error.message || 'Your account information could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const run = async (action, successMessage) => {
+    setBusy(true);
+    setNotice('');
+    try {
+      await action();
+      setNotice(successMessage);
+      await refresh();
+    } catch (error) {
+      setNotice(error.message || 'The action could not be completed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const eligibleReviewItems = useMemo(() => (account?.orders || [])
+    .filter((order) => ['paid', 'processing', 'shipped', 'delivered'].includes(order.status))
+    .flatMap((order) => (order.order_items || []).map((item) => ({ ...item, order_number: order.order_number })))
+    .filter((item) => item.product_id), [account]);
+
+  const saveProfile = (event) => {
+    event.preventDefault();
+    run(() => updateCustomerProfile(profile), 'Your personal information has been updated.');
+  };
+
+  const submitAddress = (event) => {
+    event.preventDefault();
+    run(async () => {
+      await saveCustomerAddress(address);
+      setAddress(blankAddress);
+      setEditingAddress(false);
+    }, 'Your delivery address has been saved.');
+  };
+
+  const editAddress = (item) => {
+    setAddress({
+      recipient_name: item.recipient_name || '',
+      phone: item.phone || '',
+      address_line1: item.address_line1 || '',
+      address_line2: item.address_line2 || '',
+      city: item.city || '',
+      state: item.state || '',
+      postal_code: item.postal_code || '',
+      country: item.country || 'Nigeria',
+      is_default: Boolean(item.is_default),
+      id: item.id,
+    });
+    setEditingAddress(true);
+  };
+
+  const submitReview = (event) => {
+    event.preventDefault();
+    run(() => submitCustomerReview(review), 'Your review has been submitted for moderation.');
+    setReview({ orderItemId: '', productId: '', rating: 5, title: '', body: '' });
+  };
+
+  const cancelOrder = (order) => {
+    const reason = window.prompt('Why would you like to cancel this order?', 'Changed my mind');
+    if (!reason?.trim()) return;
+    run(
+      () => requestCustomerOrderCancellation(order.id, reason.trim()),
+      'Your cancellation request has been submitted. Pending-payment orders are cancelled immediately; paid or processing orders require review.',
+    );
+  };
+
+  if (loading && !account) {
+    return <main className="account-page"><p>Loading your secure account...</p></main>;
+  }
+
+  if (!account) {
+    return <main className="account-page"><h1>Your account</h1><p role="alert">{notice || 'Account information is unavailable.'}</p><button className="account-primary" onClick={refresh}>Try again</button></main>;
+  }
+
+  const title = {
+    overview: 'My account',
+    profile: 'Personal information',
+    addresses: 'Delivery addresses',
+    orders: 'Order history',
+    tracking: 'Track your orders',
+    wishlist: 'My wishlist',
+    reviews: 'Product reviews',
+    notifications: 'Notifications',
+  }[section] || 'My account';
+
+  return (
+    <main className="account-page">
+      <header className="account-heading">
+        <div><span>YOUR SHOP.CO ACCOUNT</span><h1>{title}</h1><p>Manage your personal information, purchases and customer services.</p></div>
+        <button type="button" onClick={signOut}>Sign out</button>
+      </header>
+
+      <div className="account-layout">
+        <aside className="account-sidebar">
+          <b className="account-avatar">{(profile.full_name || user.email || 'S')[0].toUpperCase()}</b>
+          <strong>{profile.full_name || 'SHOP.CO customer'}</strong>
+          <small>{user.email}</small>
+          <nav>{navigation.map(([to, label]) => (
+            <NavLink end={to === '/account'} to={to} key={to}>{label} →</NavLink>
+          ))}</nav>
+        </aside>
+
+        <section className="account-content">
+          {notice && <p className="account-notice" role="status">{notice}</p>}
+
+          {section === 'overview' && <>
+            <h2>Welcome back{profile.full_name ? ', ' + profile.full_name.split(' ')[0] : ''}</h2>
+            <div className="account-stats">
+              <article>Orders<strong>{account.orders.length}</strong></article>
+              <article>Saved items<strong>{account.wishlist.length}</strong></article>
+              <article>Unread notifications<strong>{account.notifications.filter((item) => !item.read_at).length}</strong></article>
+            </div>
+            <h3>Recent orders</h3>
+            <OrderTable orders={account.orders.slice(0, 5)} onCancel={cancelOrder} busy={busy} />
+            <p><Link to="/account/orders">View all orders</Link></p>
+          </>}
+
+          {section === 'profile' && <>
+            <h2>Personal information</h2>
+            <form className="account-form" onSubmit={saveProfile}>
+              <label>Full name<input value={profile.full_name} onChange={(event) => setProfile({ ...profile, full_name: event.target.value })} required maxLength={120} /></label>
+              <label>Email address<input value={user.email || ''} disabled /></label>
+              <label>Phone number<input value={profile.phone} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} maxLength={30} /></label>
+              <button className="account-primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button>
+            </form>
+            <p>Your email address is managed through your sign-in settings.</p>
+          </>}
+
+          {section === 'addresses' && <>
+            <h2>Saved delivery addresses</h2>
+            {account.addresses.map((item) => <article className="account-record" key={item.id}>
+              <strong>{item.recipient_name} {item.is_default && <small>Default</small>}</strong>
+              <p>{item.address_line1}{item.address_line2 ? ', ' + item.address_line2 : ''}, {item.city}, {item.state}, {item.country}</p>
+              <p>{item.phone}</p>
+              <button type="button" onClick={() => editAddress(item)}>Edit</button>
+              <button type="button" disabled={busy} onClick={() => run(() => deleteCustomerAddress(item.id), 'Address deleted.')}>Remove</button>
+            </article>)}
+            <button className="account-primary" type="button" onClick={() => { setAddress(blankAddress); setEditingAddress(!editingAddress); }}>
+              {editingAddress ? 'Close address form' : 'Add delivery address'}
+            </button>
+            {editingAddress && <form className="account-form" onSubmit={submitAddress}>
+              <label>Recipient name<input value={address.recipient_name} onChange={(e) => setAddress({ ...address, recipient_name: e.target.value })} required /></label>
+              <label>Phone<input value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} required /></label>
+              <label>Address line 1<input value={address.address_line1} onChange={(e) => setAddress({ ...address, address_line1: e.target.value })} required /></label>
+              <label>Address line 2<input value={address.address_line2} onChange={(e) => setAddress({ ...address, address_line2: e.target.value })} /></label>
+              <label>City<input value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} required /></label>
+              <label>State<input value={address.state} onChange={(e) => setAddress({ ...address, state: e.target.value })} required /></label>
+              <label>Postal code<input value={address.postal_code} onChange={(e) => setAddress({ ...address, postal_code: e.target.value })} /></label>
+              <label>Country<input value={address.country} onChange={(e) => setAddress({ ...address, country: e.target.value })} required /></label>
+              <label className="account-checkbox"><input type="checkbox" checked={address.is_default} onChange={(e) => setAddress({ ...address, is_default: e.target.checked })} /> Set as default address</label>
+              <button className="account-primary" disabled={busy}>{busy ? 'Saving...' : 'Save address'}</button>
+            </form>}
+          </>}
+
+          {section === 'orders' && <>
+            <h2>All orders</h2>
+            <OrderTable orders={account.orders} onCancel={cancelOrder} busy={busy} />
+          </>}
+
+          {section === 'tracking' && <>
+            <h2>Shipment tracking</h2>
+            {account.orders.filter((order) => order.shipments?.length).map((order) => order.shipments.map((shipment) => <article className="account-record" key={shipment.id}>
+              <strong>{order.order_number}</strong><p>Status: {shipment.status.replaceAll('_', ' ')}</p>
+              <p>Carrier: {shipment.carrier || 'Not assigned'} · Tracking: {shipment.tracking_number || 'Not available'}</p>
+              {shipment.estimated_delivery_at && <p>Estimated delivery: {date(shipment.estimated_delivery_at)}</p>}
+              {shipment.tracking_url && <a href={shipment.tracking_url} target="_blank" rel="noreferrer">Open carrier tracking</a>}
+            </article>))}
+            {!account.orders.some((order) => order.shipments?.length) && <p>Tracking details will appear here when your order is dispatched.</p>}
+          </>}
+
+          {section === 'wishlist' && <>
+            <h2>Saved products</h2>
+            {account.wishlist.length ? <div className="account-products">{account.wishlist.map((item) => <article key={item.id}>
+              <Link to={'/product/' + item.products?.slug}><img src={imageFor(item.products)} alt={item.products?.name || 'Saved product'} /><b>{item.products?.name}</b></Link>
+              <strong>{money(item.products?.price)}</strong>
+              <button type="button" disabled={busy} onClick={() => run(() => removeCustomerWishlistItem(item.product_id), 'Product removed from your wishlist.')}>Remove</button>
+            </article>)}</div> : <p className="account-empty">Your wishlist is empty. <Link to="/shop">Browse products</Link></p>}
+          </>}
+
+          {section === 'reviews' && <>
+            <h2>Review a purchased product</h2>
+            <form className="account-form" onSubmit={submitReview}>
+              <label className="field-full">Purchased item<select required value={review.orderItemId} onChange={(event) => {
+                const item = eligibleReviewItems.find((entry) => entry.id === event.target.value);
+                setReview({ ...review, orderItemId: item?.id || '', productId: item?.product_id || '' });
+              }}><option value="">Select an item from an eligible order</option>{eligibleReviewItems.map((item) => <option key={item.id} value={item.id}>{item.product_name} — {item.order_number}</option>)}</select></label>
+              <label>Rating<select value={review.rating} onChange={(event) => setReview({ ...review, rating: event.target.value })}><option value="5">5 — Excellent</option><option value="4">4 — Very good</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label>
+              <label>Review title<input value={review.title} onChange={(event) => setReview({ ...review, title: event.target.value })} maxLength={120} /></label>
+              <label className="field-full">Your review<textarea rows="5" required value={review.body} onChange={(event) => setReview({ ...review, body: event.target.value })} /></label>
+              <button className="account-primary" disabled={busy || !eligibleReviewItems.length}>{busy ? 'Submitting...' : 'Submit review'}</button>
+            </form>
+            <h3>Your submitted reviews</h3>
+            {account.reviews.map((item) => <article className="account-record" key={item.id}><strong>{item.products?.name || 'Product'} · {item.rating}/5</strong><p>{item.body}</p><small>Status: {item.status}</small></article>)}
+            {!eligibleReviewItems.length && <p>You can review products after an order has been paid.</p>}
+          </>}
+
+          {section === 'notifications' && <>
+            <h2>Your notifications</h2>
+            {account.notifications.map((item) => <article className="account-record" key={item.id}>
+              <strong>{item.title}</strong><p>{item.message}</p><small>{date(item.created_at)} · {item.read_at ? 'Read' : 'Unread'}</small>
+              {!item.read_at && <button type="button" disabled={busy} onClick={() => run(() => markCustomerNotificationRead(item.id), 'Notification marked as read.')}>Mark as read</button>}
+            </article>)}
+            {!account.notifications.length && <p>You have no notifications yet.</p>}
+          </>}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function OrderTable({ orders, onCancel, busy }) {
+  if (!orders.length) return <p className="account-empty">No orders yet. <Link to="/shop">Start shopping</Link></p>;
+  return <div className="account-table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>{orders.map((order) => <tr key={order.id}>
+      <td>{order.order_number}</td><td>{date(order.created_at)}</td><td>{money(order.total)}</td><td>{order.status.replaceAll('_', ' ')}</td>
+      <td>{['pending_payment', 'paid', 'processing'].includes(order.status)
+        ? <button type="button" disabled={busy} onClick={() => onCancel(order)}>Request cancellation</button>
+        : '—'}</td>
+    </tr>)}</tbody></table></div>;
+}
