@@ -222,3 +222,14 @@ export async function fetchActivePromotionalBanners() {
     (!banner.ends_at || banner.ends_at > now)
   );
 }
+
+
+export async function fetchStoreShippingFee() {
+  const { data, error } = await db().from('store_settings')
+    .select('setting_value')
+    .eq('setting_key', 'shipping')
+    .maybeSingle();
+  if (error) throw error;
+  const fee = Number(data?.setting_value?.default_fee ?? 22500);
+  return Number.isFinite(fee) && fee >= 0 ? fee : 22500;
+}
