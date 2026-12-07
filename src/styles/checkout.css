@@ -56,6 +56,91 @@
   font-size: 14px;
 }
 
+/* Keep the desktop checkout within the viewport without page scrolling. */
+@media (min-width: 851px) {
+  .checkout-page {
+    box-sizing: border-box;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .checkout-heading {
+    flex: 0 0 auto;
+    margin-bottom: 14px;
+  }
+
+  .checkout-step-label {
+    margin-bottom: 7px;
+  }
+
+  .checkout-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 18px;
+  }
+
+  .checkout-form {
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .checkout-card,
+  .checkout-order-card {
+    padding: 18px;
+  }
+
+  .checkout-section-heading {
+    gap: 11px;
+    margin-bottom: 14px;
+  }
+
+  .checkout-fields {
+    gap: 11px 12px;
+  }
+
+  .checkout-fields input {
+    min-height: 40px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .checkout-order-card h2 {
+    margin-bottom: 12px;
+  }
+
+  .checkout-order-item img {
+    width: 48px;
+    height: 54px;
+  }
+
+  .checkout-total-row {
+    margin-top: 12px;
+  }
+
+  .checkout-grand-total {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+
+  .checkout-shipping-note {
+    margin-bottom: 0;
+  }
+
+  .checkout-submit {
+    position: static;
+    margin-top: 12px;
+  }
+
+  .checkout-order-card > a:last-child {
+    display: inline-block;
+    margin-top: 18px;
+  }
+}
+
 /* -------------------- Checkout two-column layout -------------------- */
 .checkout-layout {
   display: grid;
@@ -563,6 +648,14 @@
 
 /* -------------------- Responsive page layouts -------------------- */
 @media (max-width: 850px) {
+  .checkout-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    display: block;
+    padding-bottom: 55px;
+  }
+
   .checkout-layout {
     grid-template-columns: 1fr;
   }
