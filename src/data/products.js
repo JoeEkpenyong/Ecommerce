@@ -17,7 +17,21 @@ export const products = [
 
 export const getProducts = () => {
   const saved = readStorage('shopco-admin-products', null);
-  return Array.isArray(saved) ? saved : products;
+  if (!Array.isArray(saved)) return products;
+
+  // One-time conversion for older browser-local admin products saved in USD.
+  const migrationKey = 'shopco-currency-migrated-ngn-v1';
+  if (typeof window !== 'undefined' && !window.localStorage.getItem(migrationKey)) {
+    const converted = saved.map((product) => ({
+      ...product,
+      price: Math.round(Number(product.price || 0) * 1500),
+      oldPrice: product.oldPrice ? Math.round(Number(product.oldPrice) * 1500) : null,
+    }));
+    writeStorage('shopco-admin-products', converted);
+    window.localStorage.setItem(migrationKey, 'true');
+    return converted;
+  }
+  return saved;
 };
 
 export const getProduct = (id) => getProducts().find((product) => String(product.id) === String(id)) || products[0];
