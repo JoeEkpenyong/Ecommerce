@@ -5,7 +5,7 @@ import { money } from '../../services/storeService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
 import { getPublishedProductReviews, isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
-import { persistCustomerCart } from '../../services/cartService.js';
+import { loadCustomerCart, persistCustomerCart } from '../../services/cartService.js';
 import '../../styles/ProductDetails.css';
 
 function Stars({ rating = 5 }) {
@@ -25,6 +25,7 @@ export default function ProductDetails() {
   const product = getProduct(productId);
   const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
   const [wishlistBusy, setWishlistBusy] = useState(false);
+  const [cartBusy, setCartBusy] = useState(false);
   const productSlug = product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const uploadedProductGallery = [
     '/images/Products/image%201.png',
@@ -109,10 +110,19 @@ export default function ProductDetails() {
       ? a.rating - b.rating
       : new Date(b.created_at) - new Date(a.created_at));
 
-  const handleAddToCart = () => {
-    addToCart(product, size, color, quantity);
-    if (user) persistCustomerCart(readCart()).catch((error) => setMessage(error.message || 'Your saved cart could not be updated.'));
-    setMessage(`${quantity} item${quantity > 1 ? 's' : ''} added to your cart.`);
+  const handleAddToCart = async () => {
+    if (cartBusy) return;
+    setCartBusy(true);
+    try {
+      if (user) await loadCustomerCart();
+      addToCart(product, size, color, quantity);
+      if (user) await persistCustomerCart(readCart());
+      setMessage(`${quantity} item${quantity > 1 ? 's' : ''} added to your cart.`);
+    } catch (error) {
+      setMessage(error.message || 'Your cart could not be updated.');
+    } finally {
+      setCartBusy(false);
+    }
   };
 
   return (
@@ -212,7 +222,7 @@ export default function ProductDetails() {
               <span>{quantity}</span>
               <button type="button" onClick={() => setQuantity((value) => value + 1)} aria-label="Increase quantity">+</button>
             </div>
-            <button className="pd-add-cart" type="button" onClick={handleAddToCart}>Add to Cart</button>
+            <button className="pd-add-cart" type="button" onClick={handleAddToCart} disabled={cartBusy}>{cartBusy ? "Adding..." : "Add to Cart"}</button>
           </div>
           {message && (
             <p className="pd-cart-feedback" role="status">
