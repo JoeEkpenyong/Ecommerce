@@ -21,14 +21,12 @@ const dressStyles = ['Casual', 'Formal', 'Party', 'Gym'];
 const pageSize = 9;
 
 function ProductCard({ product }) {
-  const [added, setAdded] = useState(false);
   const discount = product.oldPrice
     ? Math.round((1 - product.price / product.oldPrice) * 100)
     : 0;
 
   const handleQuickAdd = () => {
     addToCart(product, product.sizes?.[0] || 'Large', product.colors?.[0] || '#111111');
-    setAdded(true);
   };
 
   return (
@@ -38,11 +36,11 @@ function ProductCard({ product }) {
           <img src={product.image} alt={product.name} loading="lazy" />
         </Link>
         <button
-          className={added ? 'catalog-quick-add is-added' : 'catalog-quick-add'}
+          className="catalog-quick-add"
           type="button"
           onClick={handleQuickAdd}
         >
-          {added ? 'Added to Cart ✓' : 'Add to Cart'}
+          Add to Cart
         </button>
       </div>
       <div className="catalog-product-info">
