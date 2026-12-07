@@ -29,12 +29,24 @@ export default function ProductDetails() {
   const [cartBusy, setCartBusy] = useState(false);
   const productSlug = product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const uploadedColorImages = {
-    '#111111': '/images/Black%20Pictures/Black%20Onelife%20Authenticity%20T-Shirt.png',
-    '#ffffff': '/images/White%20Picture/OneLife%20Always%20Authentic%20T-Shirt.png',
-    '#e7c9a9': '/images/Light%20Brown/Tan%20Onelife%20Always%20Graphic%20T-Shirt.png',
+    '#111111': [
+      '/images/Black%20Pictures/Black%20Onelife%20Authenticity%20T-Shirt.png',
+      '/images/Black%20Pictures/Black%20T-Shirt%20with%20White%20Dripping%20Graphic.png',
+      '/images/Black%20Pictures/Young%20Man%20in%20Graphic%20T-Shirt.png',
+    ],
+    '#ffffff': [
+      '/images/White%20Picture/OneLife%20Always%20Authentic%20T-Shirt.png',
+      '/images/White%20Picture/Distressed%20READY%20FORall%20Graphic%20T-Shirt.png',
+      '/images/White%20Picture/White%20ONeLife%20Tee%20Studio%20Portrait.png',
+    ],
+    '#e7c9a9': [
+      '/images/Light%20Brown/Tan%20Onelife%20Always%20Graphic%20T-Shirt.png',
+      '/images/Light%20Brown/Tan%20Orelle%20T-Shirt%20Portrait.png',
+      '/images/Light%20Brown/Tan%20T-Shirt%20with%20White%20Distressed%20Back%20Graphic.png',
+    ],
   };
   const baseProductImages = product.id === '1'
-    ? [uploadedColorImages['#111111']]
+    ? uploadedColorImages['#111111']
     : Array.isArray(product.images) && product.images.length
       ? product.images
       : [product.image];
