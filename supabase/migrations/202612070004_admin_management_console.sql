@@ -64,6 +64,11 @@ $$;
 revoke all on function public.admin_has_permission(text) from public, anon;
 grant execute on function public.admin_has_permission(text) to authenticated;
 
+
+create policy "public reads shipping fee"
+on public.store_settings for select
+using (setting_key = 'shipping');
+
 -- Legacy administrators with no grant rows retain full access. Once grants are
 -- assigned, the administrator receives only the explicitly granted modules.
 create policy "admins manage store settings" on public.store_settings
