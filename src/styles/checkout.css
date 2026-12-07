@@ -218,7 +218,12 @@
 }
 
 .checkout-submit {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
   width: 100%;
+  align-self: end;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 18%);
 }
 
 /* -------------------- Checkout order summary -------------------- */
