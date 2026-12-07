@@ -355,4 +355,69 @@ create trigger notify_customer_cancellation_event
 after insert or update of status on public.cancellation_requests
 for each row execute function public.notify_customer_account_event();
 
+
+-- Customers may submit a refund request only for their own successfully paid order.
+create or replace function public.validate_customer_refund_request()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+declare
+  order_owner uuid;
+  order_total numeric(12,2);
+begin
+  if auth.uid() is null then
+    raise exception 'Please sign in to request a refund.'
+      using errcode = '42501';
+  end if;
+
+  select user_id, total into order_owner, order_total
+  from public.orders where id = new.order_id;
+
+  if order_owner is distinct from auth.uid() then
+    raise exception 'You can only request a refund for your own order.'
+      using errcode = '42501';
+  end if;
+
+  if new.status <> 'requested' or new.currency <> 'NGN'
+    or new.amount <= 0 or new.amount > order_total then
+    raise exception 'The refund request amount or currency is invalid.';
+  end if;
+
+  if not exists (
+    select 1 from public.payments p
+    where p.order_id = new.order_id
+      and p.status = 'success'
+      and (new.payment_id is null or p.id = new.payment_id)
+  ) then
+    raise exception 'A successful payment is required before requesting a refund.';
+  end if;
+
+  if new.return_id is not null and not exists (
+    select 1 from public.returns r
+    where r.id = new.return_id and r.order_id = new.order_id and r.user_id = auth.uid()
+  ) then
+    raise exception 'The selected return request does not belong to this order.';
+  end if;
+
+  return new;
+end;
+$;
+
+drop trigger if exists validate_customer_refund_request on public.refunds;
+create trigger validate_customer_refund_request
+before insert on public.refunds
+for each row execute function public.validate_customer_refund_request();
+
+drop policy if exists "customers request own refunds" on public.refunds;
+create policy "customers request own refunds"
+  on public.refunds for insert
+  with check (
+    status = 'requested'
+    and exists (
+      select 1 from public.orders o
+      where o.id = order_id and o.user_id = auth.uid()
+    )
+  );
+
 commit;
