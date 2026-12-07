@@ -49,6 +49,7 @@ export default function AppRoutes() {
           <Route path="/admin/orders" element={<AdminPage section="orders" />} />
           <Route path="/admin/customers" element={<AdminPage section="customers" />} />
           <Route path="/admin/media" element={<MediaManager />} />
+          <Route path="/admin/:section" element={<AdminPage />} />
         </Route>
       </Route>
       <Route path="/login" element={<Login />} />
