@@ -46,7 +46,7 @@ export async function getAdminSectionData(section) {
     categories: () => run(db().from('categories').select('*').order('name')),
     inventory: () => run(db().from('inventory').select('*,products(id,name,sku),product_variants(id,name,size,color,sku)').order('updated_at', { ascending: false })),
     customers: () => run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'customer').order('created_at', { ascending: false })),
-    orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*)').order('created_at', { ascending: false })),
+    orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*),cancellation_requests(*)').order('created_at', { ascending: false })),
     payments: () => run(db().from('payments').select('*,orders(order_number,customer_name,email,status,total)').order('created_at', { ascending: false })),
     refunds: () => run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status)').order('created_at', { ascending: false })),
     shipping: async () => { const [shipments, orders] = await Promise.all([run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })), run(db().from('orders').select('id,order_number,customer_name,email').order('created_at', { ascending: false }))]); return { shipments, orders }; },
@@ -215,6 +215,16 @@ export async function adminProcessRefund(refundId) {
 
 export async function adminSaveShipment(shipment) {
   const { data, error } = await db().from('shipments').upsert(shipment).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function adminProcessCancellation({ requestId, decision, note }) {
+  const { data, error } = await db().rpc('admin_process_shopco_cancellation', {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_admin_note: note || null,
+  });
   if (error) throw error;
   return data;
 }
