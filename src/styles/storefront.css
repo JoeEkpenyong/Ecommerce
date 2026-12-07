@@ -1349,3 +1349,23 @@
     font-size: 13px;
   }
 }
+
+/* Quantity of this product currently in the shopping cart */
+.product-cart-quantity {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  min-width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0 7px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  background: #000;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
