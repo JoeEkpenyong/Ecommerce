@@ -10,8 +10,8 @@ Deno.serve(async(req)=>{
  const admin=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
  const userClient=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:auth}}});
  const {data:{user}}=await userClient.auth.getUser();if(!user)return reply({error:"Invalid session."},401);
- const {data:profile}=await admin.from("profiles").select("role").eq("id",user.id).single();
- if(profile?.role!=="admin")return reply({error:"Administrator access required."},403);
+ const {data:allowed,error:permissionError}=await userClient.rpc("admin_has_permission",{required_permission:"refunds.manage"});
+ if(permissionError||allowed!==true)return reply({error:"Refund management permission required."},403);
  try{
   const {refund_id}=await req.json();if(!refund_id)return reply({error:"Refund ID is required."},400);
   const {data:refund,error}=await admin.from("refunds").select("*,payments(reference,status,amount,currency)").eq("id",refund_id).single();
