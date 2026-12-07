@@ -32,7 +32,7 @@ export default function ProductDetails() {
     '/images/52ce3b469d8d7ff6e33f95a574450e07218fc909.png',
     '/images/51c45a78b417beff6f8fa6310534f3755fd23c5a.png',
   ];
-  const productImages = product.id === '1'
+  const baseProductImages = product.id === '1'
     ? uploadedProductGallery
     : Array.isArray(product.images) && product.images.length
       ? product.images
@@ -41,6 +41,12 @@ export default function ProductDetails() {
   const [color, setColor] = useState(product.colors[0]);
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+  const configuredColorImages = product.color_images?.[color] ?? product.colorImages?.[color];
+  const productImages = Array.isArray(configuredColorImages)
+    ? configuredColorImages.filter(Boolean)
+    : typeof configuredColorImages === 'string' && configuredColorImages
+      ? [configuredColorImages]
+      : baseProductImages;
   const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
   const [activeTab, setActiveTab] = useState('details');
   const [message, setMessage] = useState('');
@@ -178,7 +184,7 @@ export default function ProductDetails() {
                   className="pd-color-button"
                   key={itemColor}
                   type="button"
-                  onClick={() => setColor(itemColor)}
+                  onClick={() => { setColor(itemColor); setActiveImage(0); }}
                   aria-label={`Select colour ${itemColor}`}
                   aria-pressed={color === itemColor}
                   style={{ backgroundColor: itemColor }}
