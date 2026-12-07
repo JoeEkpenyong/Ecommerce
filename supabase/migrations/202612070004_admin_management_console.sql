@@ -1,0 +1,215 @@
+-- SHOP.CO administrator management, promotions, settings and granular permissions.
+begin;
+
+create table if not exists public.store_settings (
+  id uuid primary key default gen_random_uuid(),
+  setting_key text not null unique,
+  setting_value jsonb not null default '{}'::jsonb,
+  description text,
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.promotional_banners (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  subtitle text,
+  image_url text,
+  link_url text,
+  placement text not null default 'homepage_hero',
+  sort_order integer not null default 0,
+  active boolean not null default true,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.admin_permission_grants (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  permission_key text not null,
+  granted_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique(user_id, permission_key)
+);
+
+create index if not exists admin_permission_grants_user_idx
+  on public.admin_permission_grants(user_id);
+
+alter table public.store_settings enable row level security;
+alter table public.promotional_banners enable row level security;
+alter table public.admin_permission_grants enable row level security;
+
+create or replace function public.admin_has_permission(required_permission text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.is_admin() and (
+    not exists (
+      select 1 from public.admin_permission_grants g
+      where g.user_id = auth.uid()
+    )
+    or exists (
+      select 1 from public.admin_permission_grants g
+      where g.user_id = auth.uid()
+        and g.permission_key = required_permission
+    )
+  );
+$$;
+
+revoke all on function public.admin_has_permission(text) from public, anon;
+grant execute on function public.admin_has_permission(text) to authenticated;
+
+-- Legacy administrators with no grant rows retain full access. Once grants are
+-- assigned, the administrator receives only the explicitly granted modules.
+create policy "admins manage store settings" on public.store_settings
+for all using (public.admin_has_permission('settings.manage'))
+with check (public.admin_has_permission('settings.manage'));
+
+create policy "active homepage banners public" on public.promotional_banners
+for select using (
+  active
+  and (starts_at is null or starts_at <= now())
+  and (ends_at is null or ends_at > now())
+);
+create policy "admins manage promotional banners" on public.promotional_banners
+for all using (public.admin_has_permission('homepage.manage'))
+with check (public.admin_has_permission('homepage.manage'));
+
+create policy "admins read permission grants" on public.admin_permission_grants
+for select using (public.admin_has_permission('admins.manage'));
+create policy "admins insert permission grants" on public.admin_permission_grants
+for insert with check (public.admin_has_permission('admins.manage'));
+create policy "admins update permission grants" on public.admin_permission_grants
+for update using (public.admin_has_permission('admins.manage'))
+with check (public.admin_has_permission('admins.manage'));
+create policy "admins delete permission grants" on public.admin_permission_grants
+for delete using (public.admin_has_permission('admins.manage'));
+
+drop trigger if exists touch_updated_at on public.store_settings;
+create trigger touch_updated_at before update on public.store_settings
+for each row execute function public.touch_updated_at();
+drop trigger if exists touch_updated_at on public.promotional_banners;
+create trigger touch_updated_at before update on public.promotional_banners
+for each row execute function public.touch_updated_at();
+
+-- Replace broad administrator policies with module-specific permissions.
+drop policy if exists "admin manages categories" on public.categories;
+create policy "admin manages categories" on public.categories for all
+using (public.admin_has_permission('catalogue.manage'))
+with check (public.admin_has_permission('catalogue.manage'));
+
+drop policy if exists "admin manages products" on public.products;
+create policy "admin manages products" on public.products for all
+using (public.admin_has_permission('catalogue.manage'))
+with check (public.admin_has_permission('catalogue.manage'));
+
+drop policy if exists "admin manages product variants" on public.product_variants;
+create policy "admin manages product variants" on public.product_variants for all
+using (public.admin_has_permission('catalogue.manage'))
+with check (public.admin_has_permission('catalogue.manage'));
+
+drop policy if exists "admin manages inventory" on public.inventory;
+create policy "admin manages inventory" on public.inventory for all
+using (public.admin_has_permission('inventory.manage'))
+with check (public.admin_has_permission('inventory.manage'));
+
+drop policy if exists "admin reads inventory movements" on public.inventory_movements;
+create policy "admin reads inventory movements" on public.inventory_movements for select
+using (public.admin_has_permission('inventory.manage'));
+drop policy if exists "admin creates inventory movements" on public.inventory_movements;
+create policy "admin creates inventory movements" on public.inventory_movements for insert
+with check (public.admin_has_permission('inventory.manage'));
+
+drop policy if exists "profiles read own or admin" on public.profiles;
+create policy "profiles read own or admin" on public.profiles for select
+using (id = auth.uid() or public.admin_has_permission('customers.manage') or public.admin_has_permission('admins.manage'));
+
+drop policy if exists "profiles update own or admin" on public.profiles;
+create policy "profiles update own or admin" on public.profiles for update
+using (id = auth.uid() or public.admin_has_permission('customers.manage') or public.admin_has_permission('admins.manage'))
+with check (
+  (id = auth.uid() and role = 'customer')
+  or public.admin_has_permission('customers.manage')
+  or public.admin_has_permission('admins.manage')
+);
+
+drop policy if exists "admin updates orders" on public.orders;
+create policy "admin updates orders" on public.orders for update
+using (public.admin_has_permission('orders.manage'))
+with check (public.admin_has_permission('orders.manage'));
+
+drop policy if exists "payments own or admin" on public.payments;
+create policy "payments own or admin" on public.payments for select
+using (
+  exists(select 1 from public.orders o where o.id=order_id and o.user_id=auth.uid())
+  or public.admin_has_permission('payments.view')
+);
+
+drop policy if exists "admin manages shipments" on public.shipments;
+create policy "admin manages shipments" on public.shipments for all
+using (public.admin_has_permission('shipping.manage'))
+with check (public.admin_has_permission('shipping.manage'));
+
+drop policy if exists "admin manages refunds" on public.refunds;
+create policy "admin manages refunds" on public.refunds for all
+using (public.admin_has_permission('refunds.manage'))
+with check (public.admin_has_permission('refunds.manage'));
+
+drop policy if exists "admin manages returns" on public.returns;
+create policy "admin manages returns" on public.returns for update
+using (public.admin_has_permission('returns.manage'))
+with check (public.admin_has_permission('returns.manage'));
+
+drop policy if exists "admin manages disputes" on public.disputes;
+create policy "admin manages disputes" on public.disputes for update
+using (public.admin_has_permission('disputes.manage'))
+with check (public.admin_has_permission('disputes.manage'));
+
+drop policy if exists "admin manages reviews" on public.reviews;
+create policy "admin manages reviews" on public.reviews for all
+using (public.admin_has_permission('reviews.manage'))
+with check (public.admin_has_permission('reviews.manage'));
+
+drop policy if exists "admin manages coupons" on public.coupons;
+create policy "admin manages coupons" on public.coupons for all
+using (public.admin_has_permission('discounts.manage'))
+with check (public.admin_has_permission('discounts.manage'));
+
+drop policy if exists "admin manages coupon redemptions" on public.coupon_redemptions;
+create policy "admin manages coupon redemptions" on public.coupon_redemptions for all
+using (public.admin_has_permission('discounts.manage'))
+with check (public.admin_has_permission('discounts.manage'));
+
+drop policy if exists "admin reads audit logs" on public.audit_logs;
+create policy "admin reads audit logs" on public.audit_logs for select
+using (public.admin_has_permission('analytics.view'));
+
+-- Existing administrators may change account roles only with admin-management permission.
+create or replace function public.prevent_customer_role_escalation()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.role is distinct from old.role
+    and not public.admin_has_permission('admins.manage') then
+    raise exception 'Administrator account management permission is required to change roles.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+insert into public.store_settings(setting_key,setting_value,description)
+values
+  ('store_profile','{"store_name":"SHOP.CO","currency":"NGN","country":"Nigeria"}'::jsonb,'Store identity and default currency'),
+  ('shipping','{"default_fee":22500,"free_shipping_threshold":0}'::jsonb,'Shipping configuration'),
+  ('storefront','{"announcement_text":"","maintenance_mode":false}'::jsonb,'Storefront display settings')
+on conflict (setting_key) do nothing;
+
+commit;
