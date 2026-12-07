@@ -24,7 +24,12 @@ export const getProduct = (id) => getProducts().find((product) => String(product
 
 export const readCart = () => readStorage('shopco-cart', []);
 
-export const saveCart = (cart) => writeStorage('shopco-cart', cart);
+export const saveCart = (cart) => {
+  writeStorage('shopco-cart', cart);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('shopco-cart-updated'));
+  }
+};
 
 export const addToCart = (product, size = "Large", color = "#111111", quantity = 1) => {
   const cart = readCart();
