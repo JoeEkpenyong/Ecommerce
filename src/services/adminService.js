@@ -213,12 +213,6 @@ export async function adminProcessRefund(refundId) {
   return data;
 }
 
-export async function adminSaveShipment(shipment) {
-  const { data, error } = await db().from('shipments').upsert(shipment).select().single();
-  if (error) throw error;
-  return data;
-}
-
 export async function adminProcessCancellation({ requestId, decision, note }) {
   const { data, error } = await db().rpc('admin_process_shopco_cancellation', {
     p_request_id: requestId,
