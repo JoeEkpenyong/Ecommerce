@@ -215,8 +215,7 @@ $$;
 insert into public.store_settings(setting_key,setting_value,description)
 values
   ('store_profile','{"store_name":"SHOP.CO","currency":"NGN","country":"Nigeria"}'::jsonb,'Store identity and default currency'),
-  ('shipping','{"default_fee":22500,"free_shipping_threshold":0}'::jsonb,'Shipping configuration'),
-  ('storefront','{"announcement_text":"","maintenance_mode":false}'::jsonb,'Storefront display settings')
+  ('shipping','{"default_fee":22500}'::jsonb,'Default delivery fee in Nigerian Naira')
 on conflict (setting_key) do nothing;
 
 
