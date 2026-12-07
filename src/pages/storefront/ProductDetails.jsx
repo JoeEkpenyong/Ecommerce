@@ -191,7 +191,10 @@ export default function ProductDetails() {
               className={`pd-thumbnail ${activeImage === imageIndex ? 'is-active' : ''}`}
               type="button"
               key={image}
-              onClick={() => setActiveImage(imageIndex)}
+              onClick={() => {
+                setActiveImage(imageIndex);
+                setColor(defaultColor);
+              }}
               aria-label={`Show product image ${imageIndex + 1}`}
               aria-pressed={activeImage === imageIndex}
             >
@@ -335,7 +338,7 @@ export default function ProductDetails() {
                 {!reviews.length && <p>No published reviews yet. Be the first to share your experience after purchasing this product.</p>}
               </div>
               {visibleReviews < sortedReviews.length && (
-                <button className="pd-load-reviews" type="button" onClick={() => setVisibleReviews((count) => Math.min(count + 2, reviewPreviews.length))}>
+                <button className="pd-load-reviews" type="button" onClick={() => setVisibleReviews((count) => Math.min(count + 2, sortedReviews.length))}>
                   Load More Reviews
                 </button>
               )}
