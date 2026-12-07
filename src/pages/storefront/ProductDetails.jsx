@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { addToCart, getProduct, getProducts } from '../../data/products.js';\nimport { money } from '../../services/storeService.js';
+import { addToCart, getProduct, getProducts } from '../../data/products.js';
+import { money } from '../../services/storeService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
 import '../../styles/ProductDetails.css';
