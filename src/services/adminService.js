@@ -67,7 +67,7 @@ export async function getAdminSectionData(section) {
     },
     admins: async () => {
       const [admins, grants, customers] = await Promise.all([
-        run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'admin').order('created_at')),
+        run(db().from('profiles').select('id,full_name,email,phone,role,admin_permissions_configured,created_at').eq('role', 'admin').order('created_at')),
         run(db().from('admin_permission_grants').select('*').order('permission_key')),
         run(db().from('profiles').select('id,full_name,email,phone,role').eq('role', 'customer').order('created_at', { ascending: false })),
       ]);
@@ -180,28 +180,28 @@ export async function adminSaveSetting(id, settingKey, settingValue) {
   if (error) throw error;
 }
 
-export async function adminSetAccountRole(userId, role) {
-  if (!['customer', 'admin'].includes(role)) throw new Error('Invalid account role.');
-  const { error } = await db().from('profiles').update({ role }).eq('id', userId);
-  if (error) throw error;
-  if (role === 'customer') {
-    const { error: grantError } = await db().from('admin_permission_grants').delete().eq('user_id', userId);
-    if (grantError) throw grantError;
+export async function adminSetAccountRole(userId, role, permissionKeys = []) {
+  if (role === 'admin') {
+    const { error } = await db().rpc('admin_promote_customer', {
+      target_user_id: userId,
+      permission_keys: permissionKeys,
+    });
+    if (error) throw error;
+    return;
   }
+  if (role === 'customer') {
+    const { error } = await db().rpc('admin_demote_account', { target_user_id: userId });
+    if (error) throw error;
+    return;
+  }
+  throw new Error('Invalid account role.');
 }
 
 export async function adminSetPermissions(userId, permissionKeys) {
-  const { error: deleteError } = await db().from('admin_permission_grants').delete().eq('user_id', userId);
-  if (deleteError) throw deleteError;
-  if (!permissionKeys.length) return;
-  const { data: { user }, error: userError } = await db().auth.getUser();
-  if (userError) throw userError;
-  const rows = permissionKeys.map((permission_key) => ({
-    user_id: userId,
-    permission_key,
-    granted_by: user.id,
-  }));
-  const { error } = await db().from('admin_permission_grants').insert(rows);
+  const { error } = await db().rpc('admin_replace_permissions', {
+    target_user_id: userId,
+    permission_keys: permissionKeys,
+  });
   if (error) throw error;
 }
 
