@@ -3,6 +3,19 @@
 
 begin;
 
+-- Preserve selected size and colour in each signed-in customer's database cart.
+alter table public.cart_items add column if not exists size text;
+alter table public.cart_items add column if not exists color text;
+drop index if exists public.cart_items_unique_line;
+create unique index cart_items_unique_line
+  on public.cart_items(
+    cart_id,
+    product_id,
+    coalesce(variant_id, '00000000-0000-0000-0000-000000000000'::uuid),
+    coalesce(size, ''),
+    coalesce(color, '')
+  );
+
 -- A customer may request cancellation; the administrator reviews requests
 -- for orders that have progressed beyond pending payment.
 create table if not exists public.cancellation_requests (
