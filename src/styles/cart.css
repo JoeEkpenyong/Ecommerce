@@ -134,13 +134,13 @@
   cursor: pointer;
 }
 
+/* -------------------- Cart quantity controls -------------------- */
 .cart-item-price {
   margin-top: auto;
   padding-top: 9px;
   font-size: 21px;
 }
 
-/* -------------------- Cart quantity controls -------------------- */
 .quantity-control {
   display: flex;
   min-width: 112px;
@@ -168,9 +168,14 @@
 
 /* -------------------- Order summary and promo code -------------------- */
 .order-summary {
+  position: sticky;
+  top: 24px;
+  align-self: start;
   padding: 23px 24px;
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 20px;
+  background: #fff;
+  z-index: 2;
 }
 
 .order-summary h2 {
@@ -264,6 +269,7 @@
   }
 
   .order-summary {
+    position: static;
     max-width: none;
   }
 }
@@ -300,7 +306,6 @@
     padding: 20px 17px;
   }
 }
-
 
 /* -------------------- Empty-cart icon and secondary navigation -------------------- */
 .cart-empty-icon {
