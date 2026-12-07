@@ -213,7 +213,7 @@ export async function adminFetchAuditLogs(limit = 100) {
 export async function fetchActivePromotionalBanners() {
   const now = new Date().toISOString();
   const { data, error } = await db().from('promotional_banners')
-    .select('id,title,subtitle,image_url,link_url,placement,sort_order')
+    .select('id,title,subtitle,image_url,link_url,placement,sort_order,starts_at,ends_at')
     .eq('active', true)
     .order('sort_order', { ascending: true });
   if (error) throw error;
