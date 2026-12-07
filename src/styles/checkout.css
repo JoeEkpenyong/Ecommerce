@@ -663,3 +663,42 @@
     margin-bottom: 30px;
   }
 }
+
+
+/* Make the checkout sign-in action clearly look clickable. */
+.checkout-signin-note {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 1px solid #e2e2e2;
+  color: #555;
+  font-size: 13px;
+}
+
+.checkout-signin-link {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid #111;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.checkout-signin-link:hover {
+  transform: translateY(-1px);
+  background: #fff;
+  color: #111;
+  text-decoration: none;
+}
+
+.checkout-signin-link:focus-visible {
+  outline: 3px solid #999;
+  outline-offset: 3px;
+}
