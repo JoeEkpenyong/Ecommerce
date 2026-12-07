@@ -1289,7 +1289,7 @@
   position: fixed;
   z-index: 40;
   bottom: max(24px, env(safe-area-inset-bottom));
-  left: 24px;
+  right: 24px;
   display: inline-flex;
   min-width: 62px;
   height: 58px;
@@ -1338,7 +1338,7 @@
 @media (max-width: 760px) {
   .floating-cart {
     bottom: max(18px, env(safe-area-inset-bottom));
-    left: 16px;
+    right: 16px;
     min-width: 56px;
     height: 54px;
     gap: 7px;
