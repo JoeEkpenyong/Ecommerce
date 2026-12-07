@@ -29,4 +29,4 @@ export const getProfile = (id) => read('shopco-profile-' + id, {});
 export const saveProfile = (id, value) => write('shopco-profile-' + id, value);
 export const getAdminProducts = () => read('shopco-admin-products', products);
 export const saveAdminProducts = (value) => write('shopco-admin-products', value);
-export const money = (value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(value || 0));
+export const money = (value) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(Number(value || 0));
