@@ -1,23 +1,43 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createDispute, createReturnRequest, getMyOrders } from '../../services/commerceService.js';
 import { uploadCustomerAttachment } from '../../services/storageService.js';
+import {
+  getCustomerDisputeMessages,
+  getCustomerSupportRecords,
+  sendCustomerDisputeMessage,
+} from '../../services/customerAccountService.js';
 import '../../styles/account.css';
 
 export default function SupportRequests() {
   const [orders, setOrders] = useState([]);
+  const [records, setRecords] = useState({ returns: [], disputes: [] });
   const [kind, setKind] = useState('return');
   const [orderId, setOrderId] = useState('');
   const [reason, setReason] = useState('Damaged item');
   const [subject, setSubject] = useState('');
   const [details, setDetails] = useState('');
   const [files, setFiles] = useState([]);
+  const [threads, setThreads] = useState({});
+  const [messages, setMessages] = useState({});
+  const [messageFiles, setMessageFiles] = useState({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
-  useEffect(() => { getMyOrders().then(rows => { setOrders(rows); if (rows[0]) setOrderId(rows[0].id); }).catch(error => setNotice(error.message)); }, []);
+  const refresh = useCallback(async () => {
+    const [orderRows, supportRows] = await Promise.all([getMyOrders(), getCustomerSupportRecords()]);
+    setOrders(orderRows);
+    setRecords(supportRows);
+    if (!orderId && orderRows[0]) setOrderId(orderRows[0].id);
+  }, [orderId]);
+
+  useEffect(() => {
+    refresh().catch((error) => setNotice(error.message || 'Support information could not be loaded.'));
+  }, [refresh]);
 
   const submit = async (event) => {
-    event.preventDefault(); setBusy(true); setNotice('');
+    event.preventDefault();
+    setBusy(true);
+    setNotice('');
     const uploaded = [];
     try {
       if (!orderId) throw new Error('Choose an order first.');
@@ -28,25 +48,108 @@ export default function SupportRequests() {
       if (kind === 'return') {
         await createReturnRequest({ orderId, reason, details, attachmentPaths: uploaded });
       } else {
+        if (!subject.trim()) throw new Error('Enter a subject for your dispute.');
         await createDispute({ orderId, subject: subject.trim(), description: details.trim(), evidencePaths: uploaded });
       }
-      setDetails(''); setSubject(''); setFiles([]);
-      setNotice('Your request and attachments were submitted securely.');
+      setDetails('');
+      setSubject('');
+      setFiles([]);
+      await refresh();
+      setNotice('Your request and supporting files were submitted securely.');
     } catch (error) {
       setNotice(error.message || 'We could not submit your request. Please try again.');
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   };
 
-  return <main className="account-page"><header className="account-heading"><div><span>ORDER SUPPORT</span><h1>Returns and disputes</h1><p>Submit a return request or raise an order dispute. Attachments are kept in private Supabase Storage.</p></div></header>
-    <form className="account-form" onSubmit={submit}>
-      <label>Request type<select value={kind} onChange={e=>{setKind(e.target.value);setFiles([]);}}><option value="return">Return request</option><option value="dispute">Order dispute</option></select></label>
-      <label>Order<select value={orderId} onChange={e=>setOrderId(e.target.value)} required><option value="">Choose an order</option>{orders.map(o=><option key={o.id} value={o.id}>{o.order_number} — {o.status}</option>)}</select></label>
-      {kind==='return' ? <label>Return reason<select value={reason} onChange={e=>setReason(e.target.value)}><option>Damaged item</option><option>Wrong item received</option><option>Incorrect size</option><option>Item not as described</option><option>Other</option></select></label> : <label>Dispute subject<input value={subject} onChange={e=>setSubject(e.target.value)} required /></label>}
-      <label>Details<textarea rows="5" value={details} onChange={e=>setDetails(e.target.value)} required /></label>
-      <label>Evidence or supporting files<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setFiles(Array.from(e.target.files||[]))} /></label>
-      <small>JPG, PNG, WebP or PDF. Maximum 15 MB per file.</small>
-      {notice && <p role="status">{notice}</p>}
-      <button className="account-primary" disabled={busy || !orders.length}>{busy?'Submitting...':'Submit request'}</button>
-    </form>
-  </main>;
+  const openThread = async (disputeId) => {
+    try {
+      const rows = await getCustomerDisputeMessages(disputeId);
+      setMessages((current) => ({ ...current, [disputeId]: rows }));
+      setThreads((current) => ({ ...current, [disputeId]: true }));
+    } catch (error) {
+      setNotice(error.message || 'The support conversation could not be loaded.');
+    }
+  };
+
+  const sendMessage = async (event, disputeId) => {
+    event.preventDefault();
+    const message = (event.currentTarget.elements.message.value || '').trim();
+    const selectedFiles = messageFiles[disputeId] || [];
+    if (!message && !selectedFiles.length) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const paths = [];
+      for (const file of selectedFiles) {
+        const result = await uploadCustomerAttachment(file, 'disputes', disputeId);
+        paths.push(result.path);
+      }
+      await sendCustomerDisputeMessage(disputeId, message || 'Supporting evidence attached.', paths);
+      event.currentTarget.reset();
+      setMessageFiles((current) => ({ ...current, [disputeId]: [] }));
+      await openThread(disputeId);
+      setNotice('Your message was sent to customer support.');
+    } catch (error) {
+      setNotice(error.message || 'Your message could not be sent.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="account-page">
+      <header className="account-heading"><div><span>ORDER SUPPORT</span><h1>Returns and disputes</h1><p>Submit a return request, raise an order dispute and communicate with customer support.</p></div></header>
+      {notice && <p className="account-notice" role="status">{notice}</p>}
+
+      <section className="account-content">
+        <h2>Submit a request</h2>
+        <form className="account-form" onSubmit={submit}>
+          <label>Request type<select value={kind} onChange={(event) => { setKind(event.target.value); setFiles([]); }}><option value="return">Return request</option><option value="dispute">Order dispute</option></select></label>
+          <label>Order<select value={orderId} onChange={(event) => setOrderId(event.target.value)} required><option value="">Choose an order</option>{orders.map((order) => <option key={order.id} value={order.id}>{order.order_number} — {order.status}</option>)}</select></label>
+          {kind === 'return'
+            ? <label>Return reason<select value={reason} onChange={(event) => setReason(event.target.value)}><option>Damaged item</option><option>Wrong item received</option><option>Incorrect size</option><option>Item not as described</option><option>Other</option></select></label>
+            : <label>Dispute subject<input value={subject} onChange={(event) => setSubject(event.target.value)} required /></label>}
+          <label className="field-full">Details<textarea rows="5" value={details} onChange={(event) => setDetails(event.target.value)} required /></label>
+          <label className="field-full">Evidence or supporting files<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setFiles(Array.from(event.target.files || []))} /></label>
+          <small>JPG, PNG, WebP or PDF. Maximum 15 MB per file.</small>
+          <button className="account-primary" disabled={busy || !orders.length}>{busy ? 'Submitting...' : 'Submit request'}</button>
+        </form>
+      </section>
+
+      <section className="account-content" style={{ marginTop: 22 }}>
+        <h2>Your return requests</h2>
+        {records.returns.length ? records.returns.map((item) => <article className="account-record" key={item.id}>
+          <strong>{item.orders?.order_number || 'Order'} · {item.reason}</strong>
+          <p>Status: {item.status}</p><p>{item.details}</p><small>Submitted {new Date(item.created_at).toLocaleString()}</small>
+        </article>) : <p>You have not submitted any return requests.</p>}
+      </section>
+
+      <section className="account-content" style={{ marginTop: 22 }}>
+        <h2>Your disputes and support conversations</h2>
+        {records.disputes.length ? records.disputes.map((item) => <article className="account-record" key={item.id}>
+          <strong>{item.orders?.order_number || 'Order'} · {item.subject}</strong>
+          <p>Status: {item.status}</p><p>{item.description}</p>
+          <button type="button" onClick={() => threads[item.id] ? setThreads((current) => ({ ...current, [item.id]: false })) : openThread(item.id)}>
+            {threads[item.id] ? 'Hide conversation' : 'Open conversation'}
+          </button>
+          {threads[item.id] && <>
+            <div className="account-message-thread">
+              {(messages[item.id] || []).map((message) => <div className="account-record" key={message.id}>
+                <small>{message.sender_id === item.user_id ? 'You' : 'SHOP.CO Support'} · {new Date(message.created_at).toLocaleString()}</small>
+                <p>{message.message}</p>
+                {message.attachment_urls?.length > 0 && <p>{message.attachment_urls.length} attachment(s) uploaded securely.</p>}
+              </div>)}
+            </div>
+            <form className="account-form" onSubmit={(event) => sendMessage(event, item.id)}>
+              <label className="field-full">Message<textarea name="message" rows="3" placeholder="Write a message to customer support..." /></label>
+              <label className="field-full">Attach evidence<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setMessageFiles((current) => ({ ...current, [item.id]: Array.from(event.target.files || []) }))} /></label>
+              <button className="account-primary" disabled={busy}>Send message</button>
+            </form>
+          </>}
+        </article>) : <p>You have not opened any disputes.</p>}
+      </section>
+    </main>
+  );
 }
