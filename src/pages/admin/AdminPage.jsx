@@ -14,6 +14,7 @@ import {
   adminSaveCoupon,
   adminSaveProduct,
   adminSaveSetting,
+  adminSaveShipment,
   adminSaveVariant,
   adminSetAccountRole,
   adminSetPermissions,
@@ -233,7 +234,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <label className="admin-check"><input name="featured" type="checkbox" defaultChecked={edit.featured ?? false} /> Featured product</label>
       <button className="admin-primary" disabled={busy}>Save product</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
     </form>}
-    <Table rows={data || []} columns={[
+    <Table rows={data?.products || []} columns={[
       { label: 'Product', render: (p) => <><strong>{p.name}</strong><small>{p.slug}</small></> },
       { label: 'Category', render: (p) => p.categories?.name || '—' },
       { label: 'Price', render: (p) => money(p.price) },
@@ -323,7 +324,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
         estimated_delivery_at: String(form.get('estimated_delivery_at') || '') || null,
         notes: String(form.get('notes') || ''),
       };
-      act(async () => { const { adminSaveShipment } = await import('../../services/databaseService.js'); await adminSaveShipment(payload); setEdit(null); }, 'Shipment information saved.');
+      act(async () => { await adminSaveShipment(payload); setEdit(null); }, 'Shipment information saved.');
     }}>
       <Field label="Order"><select name="order_id" defaultValue={edit.order_id || ''} required><option value="">Choose order</option>{orders.map((o) => <option key={o.id} value={o.id}>{o.order_number} — {o.customer_name}</option>)}</select></Field>
       <Field label="Carrier"><input name="carrier" defaultValue={edit.carrier || ''} /></Field>
