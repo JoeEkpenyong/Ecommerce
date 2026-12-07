@@ -132,7 +132,7 @@ with check (public.admin_has_permission('inventory.manage'));
 
 drop policy if exists "profiles read own or admin" on public.profiles;
 create policy "profiles read own or admin" on public.profiles for select
-using (id = auth.uid() or public.admin_has_permission('customers.manage') or public.admin_has_permission('admins.manage'));
+using (id = auth.uid() or public.admin_has_permission('customers.manage') or public.admin_has_permission('admins.manage') or public.admin_has_permission('reviews.manage'));
 
 drop policy if exists "profiles update own or admin" on public.profiles;
 create policy "profiles update own or admin" on public.profiles for update
@@ -267,7 +267,15 @@ using (
 
 drop policy if exists "orders own or admin" on public.orders;
 create policy "orders own or admin" on public.orders for select
-using (user_id = auth.uid() or public.admin_has_permission('orders.manage'));
+using (
+  user_id = auth.uid()
+  or public.admin_has_permission('orders.manage')
+  or public.admin_has_permission('shipping.manage')
+  or public.admin_has_permission('payments.view')
+  or public.admin_has_permission('refunds.manage')
+  or public.admin_has_permission('returns.manage')
+  or public.admin_has_permission('disputes.manage')
+);
 
 drop policy if exists "returns own or admin" on public.returns;
 create policy "returns own or admin" on public.returns for select
@@ -482,5 +490,19 @@ revoke all on function public.admin_demote_account(uuid) from public, anon;
 grant execute on function public.admin_promote_customer(uuid,text[]) to authenticated;
 grant execute on function public.admin_replace_permissions(uuid,text[]) to authenticated;
 grant execute on function public.admin_demote_account(uuid) to authenticated;
+
+
+drop policy if exists "order items own or admin" on public.order_items;
+create policy "order items own or admin" on public.order_items for select
+using (
+  exists (
+    select 1 from public.orders o
+    where o.id=order_id and (
+      o.user_id=auth.uid()
+      or public.admin_has_permission('orders.manage')
+      or public.admin_has_permission('returns.manage')
+    )
+  )
+);
 
 commit;
