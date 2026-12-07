@@ -548,7 +548,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
 
   return <main className="admin-page">
     <header><span>SHOP.CO MANAGEMENT</span><h1>{titleFor(section)}</h1><p>Manage the store using secure Supabase-backed administrator tools.</p>
-      <Link to="/">View storefront →</Link><Link to="/admin/media">Product and category image uploads →</Link>
+      <Link to="/">View storefront →</Link>{(adminPermissions.includes("*") || adminPermissions.includes("catalogue.manage")) && <Link to="/admin/media">Product and category image uploads →</Link>}
     </header>
     <div className="admin-layout">
       <nav aria-label="Administrator sections">{SECTIONS.filter(([, , permission]) => adminPermissions.includes('*') || adminPermissions.includes(permission)).map(([key, label]) => <Link className={section === key ? 'active' : ''} key={key} to={key === 'dashboard' ? '/admin' : '/admin/' + key}>{label}</Link>)}{(adminPermissions.includes('*') || adminPermissions.includes('catalogue.manage')) && <Link to="/admin/media">Media library</Link>}</nav>
