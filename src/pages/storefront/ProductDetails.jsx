@@ -52,22 +52,38 @@ export default function ProductDetails() {
       : [product.image];
   const [size, setSize] = useState(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
   const defaultColor = product.colors.find((itemColor) => ['#111111', '#000000', 'black'].includes(String(itemColor).toLowerCase())) || product.colors[0];
-  const [color, setColor] = useState(defaultColor);
+  const [imageColors, setImageColors] = useState({});
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [databaseColorImages, setDatabaseColorImages] = useState({});
   const [databaseImageUrl, setDatabaseImageUrl] = useState('');
-  const databaseColorKey = Object.keys(databaseColorImages).find((key) => key.toLowerCase() === String(color).toLowerCase());
-  const uploadedColorImage = product.id === '1'
-    ? uploadedColorImages[String(color).toLowerCase()]
-    : null;
-  const configuredColorImages = uploadedColorImage ?? databaseColorImages[databaseColorKey] ?? product.color_images?.[color] ?? product.colorImages?.[color];
-  const productImages = Array.isArray(configuredColorImages)
-    ? configuredColorImages.filter(Boolean)
-    : typeof configuredColorImages === 'string' && configuredColorImages
-      ? [configuredColorImages]
-      : baseProductImages;
-  const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)] || databaseImageUrl || product.image;
+  const color = imageColors[activeImage] ?? defaultColor;
+  const setColor = (nextColor) => {
+    setImageColors((currentColors) => ({
+      ...currentColors,
+      [activeImage]: nextColor,
+    }));
+  };
+  const productImages = baseProductImages.map((baseImage, imageIndex) => {
+    const imageColor = imageColors[imageIndex] ?? defaultColor;
+    const databaseColorKey = Object.keys(databaseColorImages).find(
+      (key) => key.toLowerCase() === String(imageColor).toLowerCase()
+    );
+    const uploadedGallery = product.id === '1'
+      ? uploadedColorImages[String(imageColor).toLowerCase()]
+      : null;
+    const configuredGallery = uploadedGallery
+      ?? databaseColorImages[databaseColorKey]
+      ?? product.color_images?.[imageColor]
+      ?? product.colorImages?.[imageColor];
+    const colorGallery = Array.isArray(configuredGallery)
+      ? configuredGallery.filter(Boolean)
+      : typeof configuredGallery === 'string' && configuredGallery
+        ? [configuredGallery]
+        : baseProductImages;
+    return colorGallery[imageIndex] || baseImage;
+  });
+  const selectedImage = productImages[activeImage] || databaseImageUrl || product.image;
   const [activeTab, setActiveTab] = useState('details');
   const [message, setMessage] = useState('');
   const [visibleReviews, setVisibleReviews] = useState(6);
@@ -121,7 +137,7 @@ export default function ProductDetails() {
 
   useEffect(() => {
     setSize(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
-    setColor(defaultColor);
+    setImageColors({});
     setQuantity(1);
     setActiveImage(0);
     setActiveTab('details');
@@ -208,7 +224,6 @@ export default function ProductDetails() {
               key={image}
               onClick={() => {
                 setActiveImage(imageIndex);
-                setColor(defaultColor);
               }}
               aria-label={`Show product image ${imageIndex + 1}`}
               aria-pressed={activeImage === imageIndex}
