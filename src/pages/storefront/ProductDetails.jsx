@@ -16,6 +16,17 @@ const reviewPreviews = [
   { name: 'Mia W.', date: 'August 21, 2023', text: 'Easy to wear and easy to pair with other pieces. Very happy with the overall look.' },
 ];
 
+// CSS filters approximate the selected colour until separate variant photos are available.
+const getProductColorFilter = (selectedColor) => {
+  const filters = {
+    '#111111': 'grayscale(1) brightness(0.28) contrast(1.2)',
+    '#ffffff': 'grayscale(1) brightness(1.65) contrast(0.65)',
+    '#e7c9a9': 'sepia(0.7) saturate(0.75) hue-rotate(345deg) brightness(1.12)',
+  };
+
+  return filters[String(selectedColor).toLowerCase()] || 'none';
+};
+
 function Stars({ rating = 5 }) {
   const fullStars = Math.floor(rating);
   return (
@@ -29,8 +40,8 @@ export default function ProductDetails() {
   const { productId } = useParams();
   const { user } = useAuth();
   const owner = user?.id || 'guest';
-  const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
   const product = getProduct(productId);
+  const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
   const uploadedProductGallery = [
     '/images/Products/image%201.png',
     '/images/52ce3b469d8d7ff6e33f95a574450e07218fc909.png',
@@ -46,6 +57,7 @@ export default function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
+  const selectedColorFilter = product.id === '1' ? getProductColorFilter(color) : 'none';
   const [activeTab, setActiveTab] = useState('reviews');
   const [message, setMessage] = useState('');
   const [visibleReviews, setVisibleReviews] = useState(6);
@@ -110,13 +122,13 @@ export default function ProductDetails() {
               aria-label={`Show product image ${imageIndex + 1}`}
               aria-pressed={activeImage === imageIndex}
             >
-              <img src={image} alt="" />
+              <img src={image} alt="" style={{ filter: selectedColorFilter }} />
             </button>
           ))}
         </div>
 
         <div className="pd-main-image">
-          <img src={selectedImage} alt={product.name} />
+          <img src={selectedImage} alt={product.name} style={{ filter: selectedColorFilter }} />
         </div>
 
         <section className="pd-product-info">
