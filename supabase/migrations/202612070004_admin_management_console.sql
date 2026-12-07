@@ -212,4 +212,28 @@ values
   ('storefront','{"announcement_text":"","maintenance_mode":false}'::jsonb,'Storefront display settings')
 on conflict (setting_key) do nothing;
 
+
+-- Store customer email alongside the profile for secure administrator support workflows.
+alter table public.profiles add column if not exists email text;
+update public.profiles p set email = u.email
+from auth.users u where u.id = p.id and p.email is distinct from u.email;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  insert into public.profiles (id, full_name, email)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    new.email
+  )
+  on conflict (id) do update set email = excluded.email;
+  return new;
+end;
+$;
+
 commit;
