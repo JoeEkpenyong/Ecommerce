@@ -591,3 +591,30 @@
   font-weight: 700;
   line-height: 1;
 }
+
+
+/* Match the product detail colour selector: clearly mark the active filter. */
+.shop-color-dot {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.shop-color-dot.chosen {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+  border-color: #111;
+}
+
+.shop-color-dot span {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 85%), 0 0 2px #000;
+}
+
+.shop-color-dot[style*="255, 255, 255"] span {
+  color: #111;
+  text-shadow: none;
+}
