@@ -1,1 +1,35 @@
 .admin-page>header>span{font-size:10px;letter-spacing:2px;color:#777;font-weight:800}.admin-page>header>a{border:1px solid #ddd;border-radius:24px;padding:10px 16px;font-size:12px}.admin-layout{display:grid;grid-template-columns:190px 1fr;gap:20px}.admin-layout>nav,.admin-layout>section{border:1px solid #e8e8e8;border-radius:14px;padding:20px;min-width:0}.admin-layout>nav{display:grid;align-content:start;gap:6px}.admin-layout>nav a{padding:11px;border-radius:8px;color:#555;text-transform:capitalize}.admin-layout>nav a.active{background:#f1f1f1;color:#111;font-weight:700}.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:25px}.admin-stats article{padding:17px;background:#f5f5f5;border-radius:10px;color:#777;font-size:12px}.admin-stats strong{display:block;color:#111;font-size:26px}.admin-primary{margin:0 0 18px}.admin-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:15px;background:#f5f5f5;margin:15px 0}.admin-form label{display:grid;gap:5px;font-size:12px;text-transform:capitalize}.admin-form input{padding:10px;border:1px solid #ddd;border-radius:7px}.admin-table-wrap{overflow-x:auto}.admin-page td small{display:block;color:#888;margin-top:3px}.admin-page select{padding:7px;border:1px solid #ddd;border-radius:7px}.admin-note{color:#888;font-size:12px;margin-top:18px}@media(max-width:800px){.admin-layout{grid-template-columns:1fr}.admin-layout>nav{grid-template-columns:repeat(2,1fr)}.admin-stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.admin-page>header{align-items:flex-start;flex-direction:column;gap:10px}.admin-stats{grid-template-columns:1fr}.admin-form{grid-template-columns:1fr}}
+
+.admin-page>header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.admin-page>header h1{width:100%;margin:4px 0}
+.admin-page>header p{flex:1;color:#777;font-size:13px}
+.admin-layout>nav a{font-size:12px;text-decoration:none}
+.admin-layout>section{overflow:hidden}
+.admin-page button{padding:8px 12px;border:1px solid #ddd;border-radius:7px;background:#fff;color:#111;font:inherit;font-size:12px;cursor:pointer;margin:2px}
+.admin-page button:hover{background:#f2f2f2}
+.admin-page button:disabled{opacity:.5;cursor:not-allowed}
+.admin-page .admin-primary{background:#111;color:#fff;border-color:#111;padding:11px 16px}
+.admin-page .admin-primary:hover{background:#333}
+.admin-page .admin-form{background:#fafafa;border:1px solid #e8e8e8;border-radius:12px;padding:18px;margin:16px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-page .admin-form h2,.admin-page .admin-form p{grid-column:1/-1;margin:0}
+.admin-page .admin-form label{display:grid;gap:6px;font-size:12px;color:#555}
+.admin-page .admin-form input,.admin-page .admin-form select,.admin-page .admin-form textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid #d9d9d9;border-radius:7px;background:#fff;font:inherit;color:#111}
+.admin-page .admin-form .admin-check{display:flex;align-items:center;gap:8px}
+.admin-page .admin-form .admin-check input{width:auto}
+.admin-page .admin-form button{align-self:end}
+.admin-page table{width:100%;border-collapse:collapse;font-size:12px}
+.admin-page th,.admin-page td{padding:12px 10px;text-align:left;border-bottom:1px solid #eee;vertical-align:top}
+.admin-page th{font-weight:700;color:#666;background:#fafafa}
+.admin-page td small{display:block;max-width:260px;overflow-wrap:anywhere;color:#888;margin-top:4px}
+.admin-page td select{max-width:160px}
+.admin-notice{padding:12px 14px;background:#f4f4f4;border-radius:8px;font-size:13px}
+.admin-record{border:1px solid #e7e7e7;border-radius:12px;padding:16px;margin:14px 0}
+.admin-record h3{margin:0 0 8px}
+.admin-record p{font-size:12px;color:#777;overflow-wrap:anywhere}
+.admin-permission-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:15px 0}
+.admin-permission-grid label{display:flex;align-items:center;gap:7px;font-size:12px}
+.admin-permission-grid input{accent-color:#111}
+.admin-settings-list{display:grid;gap:12px}
+.admin-settings-list .admin-form{margin:0}
+@media(max-width:900px){.admin-permission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.admin-page .admin-form{grid-template-columns:1fr}.admin-permission-grid{grid-template-columns:1fr}.admin-page>header{align-items:flex-start}.admin-page>header p{flex-basis:100%}}
