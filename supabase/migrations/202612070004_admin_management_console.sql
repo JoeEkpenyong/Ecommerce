@@ -332,7 +332,7 @@ create or replace function public.admin_adjust_shopco_inventory(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare result_row public.inventory%rowtype;
 begin
   if not public.admin_has_permission('inventory.manage') then
@@ -352,7 +352,7 @@ begin
     );
   return result_row;
 end;
-$;
+$$;
 
 create or replace function public.admin_resolve_shopco_dispute(
   p_dispute_id uuid,
@@ -362,7 +362,7 @@ create or replace function public.admin_resolve_shopco_dispute(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare result_row public.disputes%rowtype;
 begin
   if not public.admin_has_permission('disputes.manage') then
@@ -376,7 +376,7 @@ begin
   if result_row.id is null then raise exception 'Dispute not found.'; end if;
   return result_row;
 end;
-$;
+$$;
 
 
 -- Explicitly mark accounts whose administrator permissions have been configured.
@@ -390,7 +390,7 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select public.is_admin() and (
     not exists (
       select 1 from public.profiles p
@@ -402,7 +402,7 @@ as $
         and g.permission_key = required_permission
     )
   );
-$;
+$$;
 
 create or replace function public.admin_promote_customer(
   target_user_id uuid,
@@ -411,7 +411,7 @@ create or replace function public.admin_promote_customer(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if not public.admin_has_permission('admins.manage') then
     raise exception 'Administrator management permission required.' using errcode = '42501';
@@ -428,7 +428,7 @@ begin
   select target_user_id, permission_key, auth.uid()
   from (select distinct unnest(permission_keys) as permission_key) selected;
 end;
-$;
+$$;
 
 create or replace function public.admin_replace_permissions(
   target_user_id uuid,
@@ -437,7 +437,7 @@ create or replace function public.admin_replace_permissions(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if not public.admin_has_permission('admins.manage') then
     raise exception 'Administrator management permission required.' using errcode = '42501';
@@ -453,14 +453,14 @@ begin
     from (select distinct unnest(permission_keys) as permission_key) selected;
   end if;
 end;
-$;
+$$;
 
 create or replace function public.admin_demote_account(target_user_id uuid)
 returns void
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if not public.admin_has_permission('admins.manage') then
     raise exception 'Administrator management permission required.' using errcode = '42501';
@@ -474,7 +474,7 @@ begin
   if not found then raise exception 'Administrator account not found.'; end if;
   delete from public.admin_permission_grants where user_id=target_user_id;
 end;
-$;
+$$;
 
 revoke all on function public.admin_promote_customer(uuid,text[]) from public, anon;
 revoke all on function public.admin_replace_permissions(uuid,text[]) from public, anon;
