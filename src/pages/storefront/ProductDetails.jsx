@@ -29,7 +29,7 @@ export default function ProductDetails() {
   const [cartBusy, setCartBusy] = useState(false);
   const productSlug = product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const uploadedProductGallery = [
-    '/images/Products/gradient-graphic-tshirt.svg',
+    '/images/Products/image%201.png',
     '/images/52ce3b469d8d7ff6e33f95a574450e07218fc909.png',
     '/images/51c45a78b417beff6f8fa6310534f3755fd23c5a.png',
   ];
