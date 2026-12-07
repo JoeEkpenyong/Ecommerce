@@ -1,4 +1,4 @@
-import { products } from '../data/products.js';
+import { products, getProducts } from '../data/products.js';
 import { readStorage, writeStorage } from '../utils/storage.js';
 
 const read = (key, fallback = []) => readStorage(key, fallback);
@@ -27,6 +27,6 @@ export const updateOrderStatus = (id, status) => {
 };
 export const getProfile = (id) => read('shopco-profile-' + id, {});
 export const saveProfile = (id, value) => write('shopco-profile-' + id, value);
-export const getAdminProducts = () => read('shopco-admin-products', products);
+export const getAdminProducts = () => getProducts();
 export const saveAdminProducts = (value) => write('shopco-admin-products', value);
 export const money = (value) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(Number(value || 0));
