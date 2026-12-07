@@ -154,6 +154,7 @@ using (
   exists(select 1 from public.orders o where o.id=order_id and o.user_id=auth.uid())
   or public.admin_has_permission('payments.view')
   or public.admin_has_permission('dashboard.view')
+  or public.admin_has_permission('analytics.view')
 );
 
 drop policy if exists "admin manages shipments" on public.shipments;
@@ -246,7 +247,7 @@ $$;
 -- Apply permission checks to read policies as well as write policies.
 drop policy if exists "categories visible when active" on public.categories;
 create policy "categories visible when active" on public.categories for select
-using (active or public.admin_has_permission('catalogue.manage') or public.admin_has_permission('dashboard.view'));
+using (active or public.admin_has_permission('catalogue.manage') or public.admin_has_permission('dashboard.view') or public.admin_has_permission('analytics.view') or public.admin_has_permission('reviews.manage'));
 
 drop policy if exists "products visible when active" on public.products;
 create policy "products visible when active" on public.products for select
