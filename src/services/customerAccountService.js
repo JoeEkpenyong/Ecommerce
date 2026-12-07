@@ -184,3 +184,15 @@ export async function toggleCustomerWishlistBySlug(productSlug) {
   if (error) throw error;
   return true;
 }
+
+
+export async function getCustomerSupportRecords() {
+  const user = await currentUser();
+  const [returns, disputes] = await Promise.all([
+    client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
+  ]);
+  if (returns.error) throw returns.error;
+  if (disputes.error) throw disputes.error;
+  return { returns: returns.data || [], disputes: disputes.data || [] };
+}
