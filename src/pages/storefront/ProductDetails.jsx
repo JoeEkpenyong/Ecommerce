@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { addToCart, getProduct, getProducts } from '../../data/products.js';
+import { addToCart, getProduct, getProducts, readCart } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
 import { getPublishedProductReviews, isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
+import { persistCustomerCart } from '../../services/cartService.js';
 import '../../styles/ProductDetails.css';
 
 function Stars({ rating = 5 }) {
@@ -110,6 +111,7 @@ export default function ProductDetails() {
 
   const handleAddToCart = () => {
     addToCart(product, size, color, quantity);
+    if (user) persistCustomerCart(readCart()).catch((error) => setMessage(error.message || 'Your saved cart could not be updated.'));
     setMessage(`${quantity} item${quantity > 1 ? 's' : ''} added to your cart.`);
   };
 
