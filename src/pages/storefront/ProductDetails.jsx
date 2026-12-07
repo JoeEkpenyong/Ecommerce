@@ -4,6 +4,7 @@ import { addToCart, getProduct, getProducts } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
+import { isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
 import '../../styles/ProductDetails.css';
 
 const reviewPreviews = [
@@ -32,6 +33,8 @@ export default function ProductDetails() {
   const owner = user?.id || 'guest';
   const product = getProduct(productId);
   const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
+  const [wishlistBusy, setWishlistBusy] = useState(false);
+  const productSlug = product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const uploadedProductGallery = [
     '/images/Products/image%201.png',
     '/images/52ce3b469d8d7ff6e33f95a574450e07218fc909.png',
@@ -65,7 +68,11 @@ export default function ProductDetails() {
     setQuantity(1);
     setActiveImage(0);
     setMessage('');
-    setSaved(getWishlist(owner).includes(String(productId)));
+    if (user) {
+      isCustomerWishlistProductSaved(productSlug).then(setSaved).catch(() => setSaved(false));
+    } else {
+      setSaved(getWishlist(owner).includes(String(productId)));
+    }
     setVisibleReviews(6);
   }, [product.id, owner, productId]);
 
@@ -85,6 +92,23 @@ export default function ProductDetails() {
   const discount = product.oldPrice
     ? Math.round((1 - product.price / product.oldPrice) * 100)
     : null;
+
+  const handleToggleWishlist = async () => {
+    if (wishlistBusy) return;
+    setWishlistBusy(true);
+    try {
+      if (user) {
+        const nextSaved = await toggleCustomerWishlistBySlug(productSlug);
+        setSaved(nextSaved);
+      } else {
+        setSaved(toggleWishlist(product.id, owner).includes(String(product.id)));
+      }
+    } catch (error) {
+      setMessage(error.message || 'Your wishlist could not be updated.');
+    } finally {
+      setWishlistBusy(false);
+    }
+  };
 
   const handleAddToCart = () => {
     addToCart(product, size, color, quantity);
@@ -181,7 +205,7 @@ export default function ProductDetails() {
             </div>
           </div>
 
-          <button className={saved ? "pd-wishlist-button is-saved" : "pd-wishlist-button"} type="button" aria-pressed={saved} onClick={() => setSaved(toggleWishlist(product.id, owner).includes(String(product.id)))}>{saved ? "♥ Saved to Wishlist" : "♡ Add to Wishlist"}</button>
+          <button className={saved ? "pd-wishlist-button is-saved" : "pd-wishlist-button"} type="button" aria-pressed={saved} disabled={wishlistBusy} onClick={handleToggleWishlist}>{wishlistBusy ? "Saving..." : saved ? "♥ Saved to Wishlist" : "♡ Add to Wishlist"}</button>
           <div className="pd-purchase-row">
             <div className="pd-quantity" aria-label="Quantity">
               <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity">−</button>
