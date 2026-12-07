@@ -73,7 +73,6 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [edit, setEdit] = useState(null);
-  const [extra, setExtra] = useState({});
   const [permissionDrafts, setPermissionDrafts] = useState({});
 
   const refresh = useCallback(async () => {
@@ -240,7 +239,6 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Price (NGN)"><input name="price" type="number" min="0" step="0.01" defaultValue={edit.price ?? ''} required /></Field>
       <Field label="Compare-at price (NGN)"><input name="compare_at_price" type="number" min="0" step="0.01" defaultValue={edit.compare_at_price ?? ''} /></Field>
       <Field label="Image URL"><input name="image_url" defaultValue={edit.image_url || ''} /></Field>
-      <Field label="Upload banner image"><input name="banner_image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /></Field>
       <Field label="Description"><textarea name="description" rows="3" defaultValue={edit.description || ''} /></Field>
       <label className="admin-check"><input name="active" type="checkbox" defaultChecked={edit.active ?? true} /> Published</label>
       <label className="admin-check"><input name="featured" type="checkbox" defaultChecked={edit.featured ?? false} /> Featured product</label>
@@ -457,6 +455,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Banner title"><input name="title" defaultValue={edit.title || ''} required /></Field>
       <Field label="Subtitle"><input name="subtitle" defaultValue={edit.subtitle || ''} /></Field>
       <Field label="Image URL"><input name="image_url" defaultValue={edit.image_url || ''} /></Field>
+      <Field label="Upload banner image"><input name="banner_image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /></Field>
       <Field label="Destination URL"><input name="link_url" defaultValue={edit.link_url || ''} /></Field>
       <Field label="Placement"><select name="placement" defaultValue={edit.placement || 'homepage_hero'}><option value="homepage_hero">Homepage hero</option><option value="announcement">Announcement</option><option value="promotion">Promotion</option></select></Field>
       <Field label="Display order"><input name="sort_order" type="number" defaultValue={edit.sort_order || 0} /></Field>
