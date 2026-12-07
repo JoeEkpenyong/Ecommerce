@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
 import { getPublishedProductReviews, isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
 import { loadCustomerCart, persistCustomerCart } from '../../services/cartService.js';
+import { supabase } from '../../config/supabase.js';
 import '../../styles/ProductDetails.css';
 
 function Stars({ rating = 5 }) {
@@ -41,18 +42,48 @@ export default function ProductDetails() {
   const [color, setColor] = useState(product.colors[0]);
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
-  const configuredColorImages = product.color_images?.[color] ?? product.colorImages?.[color];
+  const [databaseColorImages, setDatabaseColorImages] = useState({});
+  const [databaseImageUrl, setDatabaseImageUrl] = useState('');
+  const configuredColorImages = databaseColorImages[color] ?? databaseColorImages[color.toLowerCase()] ?? product.color_images?.[color] ?? product.colorImages?.[color];
   const productImages = Array.isArray(configuredColorImages)
     ? configuredColorImages.filter(Boolean)
     : typeof configuredColorImages === 'string' && configuredColorImages
       ? [configuredColorImages]
       : baseProductImages;
-  const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
+  const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)] || databaseImageUrl || product.image;
   const [activeTab, setActiveTab] = useState('details');
   const [message, setMessage] = useState('');
   const [visibleReviews, setVisibleReviews] = useState(6);
   const [reviewSort, setReviewSort] = useState('Latest');
   const [reviews, setReviews] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setDatabaseColorImages({});
+    setDatabaseImageUrl('');
+    if (!supabase || !productSlug) return undefined;
+
+    const loadColourGallery = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .select('color_images,image_url')
+          .eq('slug', productSlug)
+          .eq('active', true)
+          .maybeSingle();
+        if (error) throw error;
+        if (!cancelled && data) {
+          setDatabaseColorImages(data.color_images && typeof data.color_images === 'object' ? data.color_images : {});
+          setDatabaseImageUrl(data.image_url || '');
+        }
+      } catch (error) {
+        console.error('Could not load product colour images:', error);
+      }
+    };
+
+    loadColourGallery();
+    return () => { cancelled = true; };
+  }, [productSlug]);
 
   useEffect(() => {
     if (!message) return undefined;
