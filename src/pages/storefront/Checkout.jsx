@@ -80,7 +80,7 @@ export default function Checkout() {
       <header className="checkout-heading"><span className="checkout-step-label">ALMOST THERE</span><h1>Checkout</h1><p>Sign in and enter your delivery details to continue to secure payment.</p></header>
       {!user && <p className="checkout-security-note checkout-signin-note">You must sign in before placing an order. <Link className="checkout-signin-link" to="/login">Sign in here <span aria-hidden="true">→</span></Link></p>}
       <div className="checkout-layout">
-        <form className="checkout-form" onSubmit={submit}>
+        <form id="checkout-form" className="checkout-form" onSubmit={submit}>
           <section className="checkout-card">
             <div className="checkout-section-heading"><span>01</span><div><h2>Contact information</h2><p>How can we reach you?</p></div></div>
             <div className="checkout-fields two-columns">
@@ -102,9 +102,6 @@ export default function Checkout() {
           </section>
           {notice && <p className="checkout-security-note" role="alert">{notice}</p>}
           <p className="checkout-security-note">The server checks current prices and available stock. Payment is verified with Paystack.</p>
-          <button className="checkout-primary-button checkout-submit" type="submit" disabled={loading || !user}>
-            {loading ? 'Preparing secure payment...' : 'Continue to secure payment →'}
-          </button>
         </form>
         <aside className="checkout-order-card">
           <h2>Your order</h2>
@@ -116,6 +113,9 @@ export default function Checkout() {
           <div className="checkout-total-row checkout-shipping-row"><span>Shipping</span><strong>Calculated at checkout</strong></div>
           <div className="checkout-total-row checkout-grand-total"><span>Total</span><strong>{'$' + subtotal.toFixed(2)}</strong></div>
           <p className="checkout-shipping-note">Shipping will be added to your order before payment.</p>
+          <button className="checkout-primary-button checkout-submit" type="submit" form="checkout-form" disabled={loading || !user}>
+            {loading ? 'Preparing secure payment...' : 'Continue to secure payment →'}
+          </button>
           <Link to="/cart">← Return to cart</Link>
         </aside>
       </div>
