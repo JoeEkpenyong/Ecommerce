@@ -159,9 +159,14 @@
 }
 
 .pd-color-button span {
-  font-size: 17px;
-  font-weight: 700;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .pd-color-button[aria-pressed="true"] {
