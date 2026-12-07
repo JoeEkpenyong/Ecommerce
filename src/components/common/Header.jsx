@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { readCart } from '../../data/products.js';
 
 function SearchIcon() {
   return (
@@ -62,6 +63,25 @@ export default function Header() {
   const [shopOpen, setShopOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [announcementVisible, setAnnouncementVisible] = useState(true);
+  const [cartCount, setCartCount] = useState(() =>
+    readCart().reduce((total, item) => total + (Number(item.quantity) || 0), 0),
+  );
+
+  useEffect(() => {
+    const updateCartCount = () => {
+      setCartCount(
+        readCart().reduce((total, item) => total + (Number(item.quantity) || 0), 0),
+      );
+    };
+
+    window.addEventListener('shopco-cart-updated', updateCartCount);
+    window.addEventListener('storage', updateCartCount);
+
+    return () => {
+      window.removeEventListener('shopco-cart-updated', updateCartCount);
+      window.removeEventListener('storage', updateCartCount);
+    };
+  }, []);
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
 
@@ -125,8 +145,9 @@ export default function Header() {
             <button className="icon-button mobile-search-toggle" type="button" aria-label="Toggle search" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
               <SearchIcon />
             </button>
-            <Link className="icon-button cart-link" to="/cart" aria-label="Shopping cart">
+            <Link className="icon-button cart-link" to="/cart" aria-label={`Shopping cart, ${cartCount} items`}>
               <CartIcon />
+              <span className="cart-count-badge" aria-hidden="true">{cartCount > 99 ? "99+" : cartCount}</span>
             </Link>
             <Link className="icon-button account-link" to={user ? (isAdmin ? "/admin" : "/account") : "/login"} aria-label={user ? "Your account" : "Log in"}>
               <AccountIcon />
