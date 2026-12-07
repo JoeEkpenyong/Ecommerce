@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { getProduct, readCart, saveCart } from '../../data/products.js';\nimport { money } from '../../services/storeService.js';
+import { getProduct, readCart, saveCart } from '../../data/products.js';
+import { money } from '../../services/storeService.js';
 import '../../styles/cart.css';
 
 export default function Cart() {
