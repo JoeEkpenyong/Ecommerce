@@ -29,7 +29,7 @@ import { uploadStoreImage } from '../../services/storageService.js';
 import '../../styles/admin.css';
 
 const SECTIONS = [
-  ['dashboard', 'Dashboard', 'dashboard'],
+  ['dashboard', 'Dashboard', 'dashboard.view'],
   ['products', 'Products', 'catalogue.manage'],
   ['categories', 'Categories', 'catalogue.manage'],
   ['inventory', 'Inventory', 'inventory.manage'],
