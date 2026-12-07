@@ -16,34 +16,6 @@ const reviewPreviews = [
   { name: 'Mia W.', date: 'August 21, 2023', text: 'Easy to wear and easy to pair with other pieces. Very happy with the overall look.' },
 ];
 
-// Apply a consistent colour preview to every product until real variant photos are added.
-const getProductColorFilter = (selectedColor) => {
-  const hex = String(selectedColor || '').replace('#', '');
-  if (!/^[0-9a-f]{6}$/i.test(hex)) return 'none';
-
-  const red = parseInt(hex.slice(0, 2), 16);
-  const green = parseInt(hex.slice(2, 4), 16);
-  const blue = parseInt(hex.slice(4, 6), 16);
-  const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
-
-  if (brightness < 28) return 'grayscale(1) brightness(0.28) contrast(1.2)';
-  if (brightness > 242) return 'grayscale(1) brightness(1.65) contrast(0.65)';
-
-  const max = Math.max(red, green, blue) / 255;
-  const min = Math.min(red, green, blue) / 255;
-  const delta = max - min;
-  let hue = 0;
-
-  if (delta !== 0) {
-    if (max === red / 255) hue = 60 * (((green - blue) / 255 / delta) % 6);
-    else if (max === green / 255) hue = 60 * ((blue - red) / 255 / delta + 2);
-    else hue = 60 * ((red - green) / 255 / delta + 4);
-  }
-  if (hue < 0) hue += 360;
-
-  return `grayscale(1) sepia(1) saturate(4) hue-rotate(${Math.round(hue - 35)}deg) brightness(${brightness > 180 ? 1.12 : 0.92})`;
-};
-
 function Stars({ rating = 5 }) {
   const fullStars = Math.floor(rating);
   return (
@@ -74,7 +46,6 @@ export default function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
-  const selectedColorFilter = getProductColorFilter(color);
   const [activeTab, setActiveTab] = useState('reviews');
   const [message, setMessage] = useState('');
   const [visibleReviews, setVisibleReviews] = useState(6);
@@ -139,13 +110,13 @@ export default function ProductDetails() {
               aria-label={`Show product image ${imageIndex + 1}`}
               aria-pressed={activeImage === imageIndex}
             >
-              <img src={image} alt="" style={{ filter: selectedColorFilter }} />
+              <img src={image} alt="" />
             </button>
           ))}
         </div>
 
         <div className="pd-main-image">
-          <img src={selectedImage} alt={product.name} style={{ filter: selectedColorFilter }} />
+          <img src={selectedImage} alt={product.name} />
         </div>
 
         <section className="pd-product-info">
@@ -176,7 +147,17 @@ export default function ProductDetails() {
                   aria-pressed={color === itemColor}
                   style={{ backgroundColor: itemColor }}
                 >
-                  <span>{color === itemColor ? '✓' : ''}</span>
+                  {color === itemColor && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        backgroundColor: itemColor.toLowerCase() === '#ffffff' || itemColor.toLowerCase() === '#fff' ? '#111' : '#fff',
+                        color: itemColor.toLowerCase() === '#ffffff' || itemColor.toLowerCase() === '#fff' ? '#fff' : '#111',
+                      }}
+                    >
+                      ✓
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
