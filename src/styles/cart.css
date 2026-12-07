@@ -49,10 +49,24 @@
 
 .cart-items {
   display: grid;
+  max-height: calc(100vh - 170px);
   gap: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0 24px;
   border: 1px solid rgba(0, 0, 0, 0.1);
   border-radius: 20px;
+  scrollbar-width: thin;
+  scrollbar-color: #bdbdbd transparent;
+}
+
+.cart-items::-webkit-scrollbar {
+  width: 6px;
+}
+
+.cart-items::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: #bdbdbd;
 }
 
 .cart-item {
@@ -266,6 +280,10 @@
 @media (max-width: 850px) {
   .cart-layout {
     grid-template-columns: 1fr;
+  }
+
+  .cart-items {
+    max-height: 58vh;
   }
 
   .order-summary {
