@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addToCart, getProducts, readCart } from '../../data/products.js';\nimport { money } from '../../services/storeService.js';
+import { addToCart, getProducts, readCart } from '../../data/products.js';
+import { money } from '../../services/storeService.js';
 import '../../styles/Shop.css';
 
 const categories = ['T-shirts', 'Shorts', 'Shirts', 'Hoodies', 'Jeans'];
