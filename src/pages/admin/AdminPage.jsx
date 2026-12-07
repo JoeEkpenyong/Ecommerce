@@ -66,7 +66,7 @@ function Field({ label, children }) {
 export default function AdminPage({ section: initialSection = 'dashboard' }) {
   const params = useParams();
   const section = params.section || initialSection;
-  const { user } = useAuth();
+  const { user, adminPermissions } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -520,7 +520,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Link to="/">View storefront →</Link><Link to="/admin/media">Product and category image uploads →</Link>
     </header>
     <div className="admin-layout">
-      <nav aria-label="Administrator sections">{SECTIONS.map(([key, label]) => <Link className={section === key ? 'active' : ''} key={key} to={key === 'dashboard' ? '/admin' : '/admin/' + key}>{label}</Link>)}<Link to="/admin/media">Media library</Link></nav>
+      <nav aria-label="Administrator sections">{SECTIONS.filter(([, , permission]) => adminPermissions.includes('*') || adminPermissions.includes(permission)).map(([key, label]) => <Link className={section === key ? 'active' : ''} key={key} to={key === 'dashboard' ? '/admin' : '/admin/' + key}>{label}</Link>)}{(adminPermissions.includes('*') || adminPermissions.includes('catalogue.manage')) && <Link to="/admin/media">Media library</Link>}</nav>
       <section>
         {notice && <p className="admin-notice" role="status">{notice}</p>}
         {loading ? <p>Loading administrator data...</p> : data === null ? <p>Data is unavailable. Check that your administrator account has permission to access this section and that the migration has been applied.</p> : render ? render() : <p>This administrator section is not available.</p>}
