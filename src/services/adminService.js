@@ -41,7 +41,7 @@ export async function getAdminSectionData(section) {
       ]);
       return { products, orders, customers, payments, inventory };
     },
-    products: () => run(db().from('products').select('*,categories(id,name),product_variants(id,size,color,sku,price,active),inventory(id,quantity_on_hand,quantity_reserved,reorder_level)').order('created_at', { ascending: false })),
+    products: async () => { const [products, categories] = await Promise.all([run(db().from('products').select('*,categories(id,name),product_variants(id,size,color,sku,price,active),inventory(id,quantity_on_hand,quantity_reserved,reorder_level)').order('created_at', { ascending: false })), run(db().from('categories').select('id,name').order('name'))]); return { products, categories }; },
     categories: () => run(db().from('categories').select('*').order('name')),
     inventory: () => run(db().from('inventory').select('*,products(id,name,sku),product_variants(id,name,size,color,sku)').order('updated_at', { ascending: false })),
     customers: () => run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'customer').order('created_at', { ascending: false })),
@@ -206,5 +206,11 @@ export async function adminProcessRefund(refundId) {
   const { data, error } = await db().functions.invoke('process-refund', { body: { refund_id: refundId } });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+export async function adminSaveShipment(shipment) {
+  const { data, error } = await db().from('shipments').upsert(shipment).select().single();
+  if (error) throw error;
   return data;
 }
