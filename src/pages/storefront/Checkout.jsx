@@ -78,7 +78,6 @@ export default function Checkout() {
   return (
     <main className="checkout-page section-container">
       <header className="checkout-heading"><span className="checkout-step-label">ALMOST THERE</span><h1>Checkout</h1></header>
-      {!user && <p className="checkout-security-note checkout-signin-note">You must sign in and enter your delivery details to continue to secure payment. <Link className="checkout-signin-link" to="/login">Sign in here <span aria-hidden="true">→</span></Link></p>}
       <div className="checkout-layout">
         <form id="checkout-form" className="checkout-form" onSubmit={submit}>
           <section className="checkout-card">
