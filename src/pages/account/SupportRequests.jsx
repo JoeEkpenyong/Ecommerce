@@ -75,7 +75,8 @@ export default function SupportRequests() {
 
   const sendMessage = async (event, disputeId) => {
     event.preventDefault();
-    const message = (event.currentTarget.elements.message.value || '').trim();
+    const form = event.currentTarget;
+    const message = (form.elements.message.value || '').trim();
     const selectedFiles = messageFiles[disputeId] || [];
     if (!message && !selectedFiles.length) return;
     setBusy(true);
@@ -87,7 +88,7 @@ export default function SupportRequests() {
         paths.push(result.path);
       }
       await sendCustomerDisputeMessage(disputeId, message || 'Supporting evidence attached.', paths);
-      event.currentTarget.reset();
+      form.reset();
       setMessageFiles((current) => ({ ...current, [disputeId]: [] }));
       await openThread(disputeId);
       setNotice('Your message was sent to customer support.');
