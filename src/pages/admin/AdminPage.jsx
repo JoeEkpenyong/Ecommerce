@@ -428,7 +428,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
   const renderAdmins = () => <div className="admin-admin-list">
     {(data?.admins || []).map((admin) => {
       const grants = (data?.grants || []).filter((grant) => grant.user_id === admin.id).map((grant) => grant.permission_key);
-      const selected = permissionDrafts[admin.id] ?? grants;
+      const selected = permissionDrafts[admin.id] ?? (grants.length ? grants : ADMIN_MODULES.map((module) => module.key));
       const isSelf = admin.id === user?.id;
       return <article className="admin-record" key={admin.id}>
         <h3>{admin.full_name || admin.email || 'Administrator'}</h3><p>{admin.email} · {admin.id}</p>
