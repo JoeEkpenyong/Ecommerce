@@ -1379,3 +1379,11 @@
 .home-promo-hero h2{font-size:clamp(26px,4vw,48px);line-height:1.05;margin:0 0 12px}
 .home-promo-hero p{font-size:15px;line-height:1.6;margin:0 0 18px}
 .home-promo-hero a{display:inline-block;background:#fff;color:#111;text-decoration:none;border-radius:30px;padding:11px 20px;font-size:12px;font-weight:700}
+
+
+.home-promo-strip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:28px;margin:30px auto;padding:24px clamp(20px,5vw,64px);max-width:1280px;background:#f4f4f4;border-radius:18px}
+.home-promo-strip img{width:100%;max-height:260px;object-fit:cover;border-radius:12px}
+.home-promo-strip h2{font-size:clamp(22px,3vw,36px);margin:0 0 10px}
+.home-promo-strip p{color:#666;line-height:1.6}
+.home-promo-strip a{display:inline-block;margin-top:10px;padding:11px 18px;border-radius:24px;background:#111;color:#fff;text-decoration:none;font-size:12px}
+@media(max-width:650px){.home-promo-strip{grid-template-columns:1fr}}
