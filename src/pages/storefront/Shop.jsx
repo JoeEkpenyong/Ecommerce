@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addToCart, getProducts } from '../../data/products.js';
+import { addToCart, getProducts, readCart } from '../../data/products.js';
 import '../../styles/Shop.css';
 
 const categories = ['T-shirts', 'Shorts', 'Shirts', 'Hoodies', 'Jeans'];
@@ -22,6 +22,23 @@ const pageSize = 9;
 
 function ProductCard({ product }) {
   const [added, setAdded] = useState(false);
+  const [cartQuantity, setCartQuantity] = useState(() => readCart().filter((item) => String(item.id) === String(product.id)).reduce((total, item) => total + (Number(item.quantity) || 0), 0));
+
+  useEffect(() => {
+    const updateCartQuantity = () => {
+      const quantity = readCart()
+        .filter((item) => String(item.id) === String(product.id))
+        .reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+      setCartQuantity(quantity);
+    };
+
+    window.addEventListener('shopco-cart-updated', updateCartQuantity);
+    window.addEventListener('storage', updateCartQuantity);
+    return () => {
+      window.removeEventListener('shopco-cart-updated', updateCartQuantity);
+      window.removeEventListener('storage', updateCartQuantity);
+    };
+  }, [product.id]);
 
   useEffect(() => {
     if (!added) return undefined;
@@ -41,6 +58,7 @@ function ProductCard({ product }) {
   return (
     <article className="catalog-product-card">
       <div className="catalog-product-media">
+        {cartQuantity > 0 && <span className="product-cart-quantity" aria-label={`${cartQuantity} in cart`}>{cartQuantity}</span> }
         <Link to={`/product/${product.id}`} className="catalog-product-image">
           <img src={product.image} alt={product.name} loading="lazy" />
         </Link>
