@@ -272,7 +272,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       { label: 'Product', render: (p) => <><strong>{p.name}</strong><small>{p.slug}</small></> },
       { label: 'Category', render: (p) => p.categories?.name || '—' },
       { label: 'Price', render: (p) => money(p.price) },
-      { label: 'Variants', render: (p) => (p.product_variants || []).map((v) => [v.size, v.color].filter(Boolean).join(' / ') || v.sku || 'Standard').join(', ') || 'No variants' },
+      { label: 'Variants', render: (p) => <div>{(p.product_variants || []).map((v) => <div key={v.id}>{[v.size, v.color].filter(Boolean).join(' / ') || v.sku || 'Standard'} <button onClick={() => setEdit({ variantEdit: true, variantId: v.id, product_id: p.id, productName: p.name, ...v })}>Edit</button></div>)}{!p.product_variants?.length && 'No variants'}</div> },
       { label: 'Status', render: (p) => p.active ? 'Published' : 'Hidden' },
       { label: 'Actions', render: (p) => <><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => setEdit({ variantEdit: true, product_id: p.id, productName: p.name })}>Add variant</button><button onClick={() => act(() => adminDeleteProduct(p.id), 'Product deleted.')}>Delete</button></> },
     ]} />
