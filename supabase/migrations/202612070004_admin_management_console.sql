@@ -538,4 +538,71 @@ using (
   and public.admin_has_permission('catalogue.manage')
 );
 
+
+drop policy if exists "customers read own cancellation requests" on public.cancellation_requests;
+create policy "customers read own cancellation requests" on public.cancellation_requests for select
+using (user_id = auth.uid() or public.admin_has_permission('orders.manage'));
+
+create or replace function public.admin_process_shopco_cancellation(
+  p_request_id uuid,
+  p_decision text,
+  p_admin_note text default null
+) returns public.cancellation_requests
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  request_row public.cancellation_requests%rowtype;
+  order_row public.orders%rowtype;
+  item_row public.order_items%rowtype;
+  result_row public.cancellation_requests%rowtype;
+begin
+  if not public.admin_has_permission('orders.manage') then
+    raise exception 'Order management permission required.' using errcode = '42501';
+  end if;
+  if p_decision not in ('approve','reject') then
+    raise exception 'Choose approve or reject.';
+  end if;
+
+  select * into request_row from public.cancellation_requests
+  where id=p_request_id for update;
+  if not found or request_row.status <> 'requested' then
+    raise exception 'This cancellation request is no longer pending.';
+  end if;
+
+  select * into order_row from public.orders
+  where id=request_row.order_id for update;
+  if not found or order_row.status not in ('paid','processing') then
+    raise exception 'This order is no longer eligible for administrator cancellation.';
+  end if;
+
+  if p_decision = 'reject' then
+    update public.cancellation_requests
+      set status='rejected', admin_note=nullif(trim(p_admin_note),''), updated_at=now()
+      where id=p_request_id returning * into result_row;
+    return result_row;
+  end if;
+
+  for item_row in select * from public.order_items where order_id=order_row.id loop
+    if item_row.variant_id is not null then
+      update public.inventory set quantity_on_hand=quantity_on_hand+item_row.quantity
+      where variant_id=item_row.variant_id;
+    else
+      update public.inventory set quantity_on_hand=quantity_on_hand+item_row.quantity
+      where product_id=item_row.product_id and variant_id is null;
+    end if;
+  end loop;
+
+  update public.orders set status='cancelled', updated_at=now() where id=order_row.id;
+  update public.cancellation_requests
+    set status='completed', admin_note=nullif(trim(p_admin_note),''), updated_at=now()
+    where id=p_request_id returning * into result_row;
+  return result_row;
+end;
+$;
+
+revoke all on function public.admin_process_shopco_cancellation(uuid,text,text) from public, anon;
+grant execute on function public.admin_process_shopco_cancellation(uuid,text,text) to authenticated;
+
 commit;
