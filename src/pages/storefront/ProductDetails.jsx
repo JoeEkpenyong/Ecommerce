@@ -53,6 +53,13 @@ export default function ProductDetails() {
   const [reviewSort, setReviewSort] = useState('Latest');
 
   useEffect(() => {
+    if (!message) return undefined;
+
+    const timeoutId = window.setTimeout(() => setMessage(''), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [message]);
+
+  useEffect(() => {
     setSize(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
     setColor(product.colors[0]);
     setQuantity(1);
