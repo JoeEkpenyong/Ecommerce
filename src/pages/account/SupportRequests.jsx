@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createDispute, createReturnRequest, getMyOrders } from '../../services/commerceService.js';
 import { uploadCustomerAttachment } from '../../services/storageService.js';
+import { money } from '../../services/storeService.js';
 import {
   getCustomerDisputeMessages,
   getCustomerSupportRecords,
   sendCustomerDisputeMessage,
+  createCustomerRefundRequest,
 } from '../../services/customerAccountService.js';
 import '../../styles/account.css';
 
@@ -15,6 +17,7 @@ export default function SupportRequests() {
   const [orderId, setOrderId] = useState('');
   const [reason, setReason] = useState('Damaged item');
   const [subject, setSubject] = useState('');
+  const [refundAmount, setRefundAmount] = useState('');
   const [details, setDetails] = useState('');
   const [files, setFiles] = useState([]);
   const [threads, setThreads] = useState({});
@@ -47,12 +50,19 @@ export default function SupportRequests() {
       }
       if (kind === 'return') {
         await createReturnRequest({ orderId, reason, details, attachmentPaths: uploaded });
+      } else if (kind === 'refund') {
+        const selectedOrder = orders.find((order) => order.id === orderId);
+        const successfulPayment = selectedOrder?.payments?.find((payment) => payment.status === 'success');
+        if (!successfulPayment) throw new Error('A verified successful payment is required before requesting a refund.');
+        if (!refundAmount || Number(refundAmount) <= 0) throw new Error('Enter a valid refund amount in NGN.');
+        await createCustomerRefundRequest({ orderId, paymentId: successfulPayment.id, amount: refundAmount, reason: details.trim() || reason });
       } else {
         if (!subject.trim()) throw new Error('Enter a subject for your dispute.');
         await createDispute({ orderId, subject: subject.trim(), description: details.trim(), evidencePaths: uploaded });
       }
       setDetails('');
       setSubject('');
+      setRefundAmount('');
       setFiles([]);
       await refresh();
       setNotice('Your request and supporting files were submitted securely.');
@@ -107,13 +117,15 @@ export default function SupportRequests() {
       <section className="account-content">
         <h2>Submit a request</h2>
         <form className="account-form" onSubmit={submit}>
-          <label>Request type<select value={kind} onChange={(event) => { setKind(event.target.value); setFiles([]); }}><option value="return">Return request</option><option value="dispute">Order dispute</option></select></label>
+          <label>Request type<select value={kind} onChange={(event) => { setKind(event.target.value); setFiles([]); }}><option value="return">Return request</option><option value="refund">Refund request</option><option value="dispute">Order dispute</option></select></label>
           <label>Order<select value={orderId} onChange={(event) => setOrderId(event.target.value)} required><option value="">Choose an order</option>{orders.map((order) => <option key={order.id} value={order.id}>{order.order_number} — {order.status}</option>)}</select></label>
           {kind === 'return'
             ? <label>Return reason<select value={reason} onChange={(event) => setReason(event.target.value)}><option>Damaged item</option><option>Wrong item received</option><option>Incorrect size</option><option>Item not as described</option><option>Other</option></select></label>
-            : <label>Dispute subject<input value={subject} onChange={(event) => setSubject(event.target.value)} required /></label>}
+            : kind === 'refund'
+              ? <label>Refund amount (NGN)<input type="number" min="1" step="0.01" value={refundAmount} onChange={(event) => setRefundAmount(event.target.value)} required /></label>
+              : <label>Dispute subject<input value={subject} onChange={(event) => setSubject(event.target.value)} required /></label>}
           <label className="field-full">Details<textarea rows="5" value={details} onChange={(event) => setDetails(event.target.value)} required /></label>
-          <label className="field-full">Evidence or supporting files<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setFiles(Array.from(event.target.files || []))} /></label>
+          {kind !== 'refund' && <label className="field-full">Evidence or supporting files<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => setFiles(Array.from(event.target.files || []))} /></label>}
           <small>JPG, PNG, WebP or PDF. Maximum 15 MB per file.</small>
           <button className="account-primary" disabled={busy || !orders.length}>{busy ? 'Submitting...' : 'Submit request'}</button>
         </form>
@@ -125,6 +137,14 @@ export default function SupportRequests() {
           <strong>{item.orders?.order_number || 'Order'} · {item.reason}</strong>
           <p>Status: {item.status}</p><p>{item.details}</p><small>Submitted {new Date(item.created_at).toLocaleString()}</small>
         </article>) : <p>You have not submitted any return requests.</p>}
+      </section>
+
+      <section className="account-content" style={{ marginTop: 22 }}>
+        <h2>Your refund requests</h2>
+        {records.refunds.length ? records.refunds.map((item) => <article className="account-record" key={item.id}>
+          <strong>{item.orders?.order_number || 'Order'} · {money(item.amount)}</strong>
+          <p>Status: {item.status}</p><p>{item.reason}</p><small>Submitted {new Date(item.created_at).toLocaleString()}</small>
+        </article>) : <p>You have not submitted any refund requests.</p>}
       </section>
 
       <section className="account-content" style={{ marginTop: 22 }}>
