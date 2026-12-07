@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { addToCart, getProducts } from '../../data/products.js';
 import '../../styles/Shop.css';
@@ -21,12 +21,21 @@ const dressStyles = ['Casual', 'Formal', 'Party', 'Gym'];
 const pageSize = 9;
 
 function ProductCard({ product }) {
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!added) return undefined;
+    const timeoutId = window.setTimeout(() => setAdded(false), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [added]);
+
   const discount = product.oldPrice
     ? Math.round((1 - product.price / product.oldPrice) * 100)
     : 0;
 
   const handleQuickAdd = () => {
     addToCart(product, product.sizes?.[0] || 'Large', product.colors?.[0] || '#111111');
+    setAdded(true);
   };
 
   return (
@@ -40,7 +49,7 @@ function ProductCard({ product }) {
           type="button"
           onClick={handleQuickAdd}
         >
-          Add to Cart
+          {added ? 'Added to Cart' : 'Add to Cart'}
         </button>
       </div>
       <div className="catalog-product-info">
