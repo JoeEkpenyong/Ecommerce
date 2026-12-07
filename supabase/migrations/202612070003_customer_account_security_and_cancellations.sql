@@ -211,9 +211,9 @@ begin
   if order_row.status = 'pending_payment' then
     if exists (
       select 1 from public.payments
-      where order_id = p_order_id and status = 'success'
+      where order_id = p_order_id and status in ('pending','success')
     ) then
-      raise exception 'This order has a successful payment and requires a cancellation review.';
+      raise exception 'A payment attempt is still active or has succeeded. Contact support to request cancellation.';
     end if;
     request_status := 'approved';
   elsif order_row.status in ('paid','processing') then
