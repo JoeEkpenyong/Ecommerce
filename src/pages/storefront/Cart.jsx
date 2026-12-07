@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { getProduct, readCart, saveCart } from '../../data/products.js';
+import { getProduct, readCart, saveCart } from '../../data/products.js';\nimport { money } from '../../services/storeService.js';
 import '../../styles/cart.css';
 
 export default function Cart() {
@@ -15,7 +15,7 @@ export default function Cart() {
     () => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0),
     [items],
   );
-  const delivery = subtotal > 0 ? 15 : 0;
+  const delivery = subtotal > 0 ? 22500 : 0;
   const total = Math.max(0, subtotal + delivery - discount);
 
   const updateCart = (nextItems) => {
@@ -75,7 +75,7 @@ export default function Cart() {
                       </div>
                       <button className="remove-item" type="button" aria-label={`Remove ${product.name}`} onClick={() => removeItem(item.key)}>×</button>
                     </div>
-                    <strong className="cart-item-price">${product.price.toFixed(2)}</strong>
+                    <strong className="cart-item-price">{money(product.price)}</strong>
                     <div className="quantity-control" aria-label={`Quantity for ${product.name}`}>
                       <button type="button" aria-label="Decrease quantity" onClick={() => changeQuantity(item.key, -1)}>−</button>
                       <span>{item.quantity}</span>
@@ -89,11 +89,11 @@ export default function Cart() {
 
           <aside className="order-summary">
             <h2>Order Summary</h2>
-            <div><span>Subtotal</span><strong>${subtotal.toFixed(2)}</strong></div>
-            <div><span>Discount</span><strong className="discount-value">−${discount.toFixed(2)}</strong></div>
-            <div><span>Delivery Fee</span><strong>${delivery.toFixed(2)}</strong></div>
+            <div><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
+            <div><span>Discount</span><strong className="discount-value">−{money(discount)}</strong></div>
+            <div><span>Delivery Fee</span><strong>{money(delivery)}</strong></div>
             <hr />
-            <div className="summary-total"><span>Total</span><strong>${total.toFixed(2)}</strong></div>
+            <div className="summary-total"><span>Total</span><strong>{money(total)}</strong></div>
             <form className="promo-form" onSubmit={applyPromo}>
               <input value={promo} onChange={(event) => setPromo(event.target.value)} placeholder="Add promo code" aria-label="Promo code" />
               <button type="submit">Apply</button>
