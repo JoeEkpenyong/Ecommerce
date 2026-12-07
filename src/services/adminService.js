@@ -12,6 +12,7 @@ async function run(query) {
 }
 
 export const ADMIN_MODULES = [
+  { key: 'dashboard.view', label: 'Dashboard overview' },
   { key: 'catalogue.manage', label: 'Products and categories' },
   { key: 'inventory.manage', label: 'Inventory' },
   { key: 'customers.manage', label: 'Customers' },
