@@ -335,7 +335,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Notes"><textarea name="notes" defaultValue={edit.notes || ''} /></Field>
       <button className="admin-primary" disabled={busy}>Save shipment</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
     </form>}
-    <Table rows={data || []} columns={[
+    <Table rows={data?.shipments || []} columns={[
       { label: 'Order', render: (s) => s.orders?.order_number },
       { label: 'Customer', render: (s) => s.orders?.email },
       { label: 'Carrier / tracking', render: (s) => <>{s.carrier}<small>{s.tracking_number}</small></> },
