@@ -8,6 +8,7 @@ import {
   adminDeleteCategory,
   adminDeleteProduct,
   adminProcessRefund,
+  adminProcessCancellation,
   adminResolveDispute,
   adminSaveBanner,
   adminSaveCategory,
@@ -322,13 +323,37 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     { label: 'Actions', render: (c) => <button onClick={() => setEdit(c)}>Edit details</button> },
   ]} />;
 
-  const renderOrders = () => <Table rows={data || []} columns={[
-    { label: 'Order', render: (o) => <><strong>{o.order_number}</strong><small>{date(o.created_at)}</small></> },
-    { label: 'Customer', render: (o) => <><strong>{o.customer_name}</strong><small>{o.email}</small></> },
-    { label: 'Items', render: (o) => (o.order_items || []).map((i) => i.product_name + ' × ' + i.quantity).join(', ') },
-    { label: 'Total', render: (o) => money(o.total) },
-    { label: 'Status', render: (o) => <select value={o.status} onChange={(e) => act(() => adminUpdateOrder(o.id, { status: e.target.value }), 'Order status updated.')}>{['pending_payment','paid','processing','shipped','delivered','cancelled','refunded'].map((s) => <option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select> },
-  ]} />;
+  const renderOrders = () => <>
+    <Table rows={data || []} columns={[
+      { label: 'Order', render: (o) => <><strong>{o.order_number}</strong><small>{date(o.created_at)}</small></> },
+      { label: 'Customer', render: (o) => <><strong>{o.customer_name}</strong><small>{o.email}</small></> },
+      { label: 'Items', render: (o) => (o.order_items || []).map((i) => i.product_name + ' × ' + i.quantity).join(', ') },
+      { label: 'Total', render: (o) => money(o.total) },
+      { label: 'Status', render: (o) => <select value={o.status} onChange={(e) => act(() => adminUpdateOrder(o.id, { status: e.target.value }), 'Order status updated.')}>{['pending_payment','paid','processing','shipped','delivered'].map((s) => <option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select> },
+      { label: 'Cancellation', render: (o) => {
+        const request = o.cancellation_requests?.[0];
+        return request?.status === 'requested'
+          ? <button onClick={() => setEdit({ cancellationEdit: true, cancellation: request, order: o })}>Review request</button>
+          : request?.status || '—';
+      } },
+    ]} />
+    {edit?.cancellationEdit && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault(); const form = new FormData(event.currentTarget);
+      const decision = String(form.get('decision'));
+      act(() => adminProcessCancellation({
+        requestId: edit.cancellation.id,
+        decision,
+        note: String(form.get('admin_note') || ''),
+      }), decision === 'approve' ? 'Cancellation approved, order cancelled and stock returned to inventory.' : 'Cancellation request rejected.');
+      setEdit(null);
+    }}>
+      <h2>Cancellation request · {edit.order.order_number}</h2>
+      <p>{edit.cancellation.reason} {edit.cancellation.details || ''}</p>
+      <Field label="Decision"><select name="decision"><option value="approve">Approve cancellation</option><option value="reject">Reject cancellation</option></select></Field>
+      <Field label="Administrator note"><textarea name="admin_note" rows="3" /></Field>
+      <button className="admin-primary" disabled={busy}>Submit decision</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+  </>;
 
   const renderPayments = () => <Table rows={data || []} columns={[
     { label: 'Payment', render: (p) => <><strong>{p.reference}</strong><small>{p.provider}</small></> },
