@@ -236,4 +236,141 @@ begin
 end;
 $$;
 
+
+-- Apply permission checks to read policies as well as write policies.
+drop policy if exists "categories visible when active" on public.categories;
+create policy "categories visible when active" on public.categories for select
+using (active or public.admin_has_permission('catalogue.manage'));
+
+drop policy if exists "products visible when active" on public.products;
+create policy "products visible when active" on public.products for select
+using (active or public.admin_has_permission('catalogue.manage'));
+
+drop policy if exists "active product variants visible" on public.product_variants;
+create policy "active product variants visible" on public.product_variants for select
+using (
+  (active and exists(select 1 from public.products p where p.id=product_id and p.active))
+  or public.admin_has_permission('catalogue.manage')
+);
+
+drop policy if exists "inventory availability visible" on public.inventory;
+create policy "inventory availability visible" on public.inventory for select
+using (
+  exists(select 1 from public.products p where p.id=product_id and p.active)
+  or public.admin_has_permission('inventory.manage')
+);
+
+drop policy if exists "orders own or admin" on public.orders;
+create policy "orders own or admin" on public.orders for select
+using (user_id = auth.uid() or public.admin_has_permission('orders.manage'));
+
+drop policy if exists "returns own or admin" on public.returns;
+create policy "returns own or admin" on public.returns for select
+using (user_id = auth.uid() or public.admin_has_permission('returns.manage'));
+
+drop policy if exists "disputes own or admin" on public.disputes;
+create policy "disputes own or admin" on public.disputes for select
+using (user_id = auth.uid() or public.admin_has_permission('disputes.manage'));
+
+drop policy if exists "shipments order owner or admin" on public.shipments;
+create policy "shipments order owner or admin" on public.shipments for select
+using (
+  exists(select 1 from public.orders o where o.id=order_id and o.user_id=auth.uid())
+  or public.admin_has_permission('shipping.manage')
+);
+
+drop policy if exists "refunds order owner or admin" on public.refunds;
+create policy "refunds order owner or admin" on public.refunds for select
+using (
+  exists(select 1 from public.orders o where o.id=order_id and o.user_id=auth.uid())
+  or public.admin_has_permission('refunds.manage')
+);
+
+drop policy if exists "published reviews public pending own" on public.reviews;
+create policy "published reviews public pending own" on public.reviews for select
+using (status='published' or user_id=auth.uid() or public.admin_has_permission('reviews.manage'));
+
+drop policy if exists "active coupons visible" on public.coupons;
+create policy "active coupons visible" on public.coupons for select
+using (
+  (active and (starts_at is null or starts_at <= now()) and (expires_at is null or expires_at > now()))
+  or public.admin_has_permission('discounts.manage')
+);
+
+drop policy if exists "coupon redemption owner or admin" on public.coupon_redemptions;
+create policy "coupon redemption owner or admin" on public.coupon_redemptions for select
+using (user_id=auth.uid() or public.admin_has_permission('discounts.manage'));
+
+drop policy if exists "dispute messages participants" on public.dispute_messages;
+create policy "dispute messages participants" on public.dispute_messages for select
+using (
+  exists(select 1 from public.disputes d where d.id=dispute_id and d.user_id=auth.uid())
+  or public.admin_has_permission('disputes.manage')
+);
+
+drop policy if exists "admins read inventory reservations" on public.inventory_reservations;
+create policy "admins read inventory reservations" on public.inventory_reservations for select
+using (public.admin_has_permission('inventory.manage'));
+
+drop policy if exists "admins manage cancellation requests" on public.cancellation_requests;
+create policy "admins manage cancellation requests" on public.cancellation_requests for update
+using (public.admin_has_permission('orders.manage'))
+with check (public.admin_has_permission('orders.manage'));
+
+-- Inventory and dispute RPCs must enforce the same granular permissions as the UI.
+create or replace function public.admin_adjust_shopco_inventory(
+  p_inventory_id uuid,
+  p_quantity_on_hand integer,
+  p_reorder_level integer default null,
+  p_reason text default 'Admin adjustment'
+) returns public.inventory
+language plpgsql
+security definer
+set search_path = public
+as $
+declare result_row public.inventory%rowtype;
+begin
+  if not public.admin_has_permission('inventory.manage') then
+    raise exception 'Inventory management permission required.' using errcode = '42501';
+  end if;
+  if p_quantity_on_hand < 0 then raise exception 'Stock cannot be negative.'; end if;
+  perform 1 from public.inventory where id=p_inventory_id for update;
+  update public.inventory set quantity_on_hand=p_quantity_on_hand,
+    reorder_level=coalesce(p_reorder_level,reorder_level)
+    where id=p_inventory_id and p_quantity_on_hand >= quantity_reserved
+    returning * into result_row;
+  if result_row.id is null then raise exception 'Stock cannot be lower than reserved quantity.'; end if;
+  update public.inventory_movements
+    set reason = coalesce(nullif(trim(p_reason),''),'Administrator stock adjustment')
+    where inventory_id = p_inventory_id and created_at = (
+      select max(created_at) from public.inventory_movements where inventory_id=p_inventory_id
+    );
+  return result_row;
+end;
+$;
+
+create or replace function public.admin_resolve_shopco_dispute(
+  p_dispute_id uuid,
+  p_status text,
+  p_resolution text
+) returns public.disputes
+language plpgsql
+security definer
+set search_path = public
+as $
+declare result_row public.disputes%rowtype;
+begin
+  if not public.admin_has_permission('disputes.manage') then
+    raise exception 'Dispute management permission required.' using errcode = '42501';
+  end if;
+  if p_status not in ('investigating','resolved','closed') then
+    raise exception 'Invalid dispute status.';
+  end if;
+  update public.disputes set status=p_status,resolution=nullif(trim(p_resolution),''),
+    updated_at=now() where id=p_dispute_id returning * into result_row;
+  if result_row.id is null then raise exception 'Dispute not found.'; end if;
+  return result_row;
+end;
+$;
+
 commit;
