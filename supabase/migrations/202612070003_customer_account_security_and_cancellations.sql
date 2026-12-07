@@ -243,4 +243,116 @@ revoke all on function public.request_shopco_order_cancellation(uuid,text,text)
 grant execute on function public.request_shopco_order_cancellation(uuid,text,text)
   to authenticated;
 
+
+-- Limit customer profile edits to the fields exposed by the account page.
+revoke update on public.profiles from authenticated;
+grant update (full_name, phone) on public.profiles to authenticated;
+
+-- Customers may only change the read timestamp on their own notifications.
+revoke update on public.notifications from authenticated;
+grant update (read_at) on public.notifications to authenticated;
+
+-- Create in-app notifications from trusted database state transitions.
+create or replace function public.notify_customer_account_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  target_user_id uuid;
+  order_label text;
+  notice_title text;
+  notice_message text;
+  current_status text;
+begin
+  if tg_table_name = 'orders' then
+    target_user_id := new.user_id;
+    order_label := new.order_number;
+    current_status := new.status::text;
+    if tg_op = 'INSERT' then
+      notice_title := 'Order received';
+      notice_message := 'Your order ' || order_label || ' has been created and is awaiting payment.';
+    elsif new.status is distinct from old.status then
+      notice_title := 'Order status updated';
+      notice_message := 'Your order ' || order_label || ' is now ' || replace(current_status, '_', ' ') || '.';
+    else
+      return new;
+    end if;
+  elsif tg_table_name = 'payments' then
+    if tg_op = 'UPDATE' and new.status is not distinct from old.status then return new; end if;
+    select user_id, order_number into target_user_id, order_label
+      from public.orders where id = new.order_id;
+    current_status := new.status::text;
+    notice_title := 'Payment ' || current_status;
+    notice_message := 'Payment for order ' || coalesce(order_label, new.order_id::text) || ' is ' || current_status || '.';
+  elsif tg_table_name = 'shipments' then
+    if tg_op = 'UPDATE' and new.status is not distinct from old.status then return new; end if;
+    select user_id, order_number into target_user_id, order_label
+      from public.orders where id = new.order_id;
+    notice_title := 'Shipment update';
+    notice_message := 'Your shipment for order ' || coalesce(order_label, new.order_id::text) || ' is ' || replace(new.status, '_', ' ') || '.';
+  elsif tg_table_name in ('returns','disputes') then
+    if tg_op = 'UPDATE' and new.status is not distinct from old.status then return new; end if;
+    target_user_id := new.user_id;
+    select order_number into order_label from public.orders where id = new.order_id;
+    notice_title := case when tg_table_name = 'returns' then 'Return request update' else 'Dispute update' end;
+    notice_message := 'Your request for order ' || coalesce(order_label, new.order_id::text) || ' is ' || new.status::text || '.';
+  elsif tg_table_name = 'refunds' then
+    if tg_op = 'UPDATE' and new.status is not distinct from old.status then return new; end if;
+    select user_id, order_number into target_user_id, order_label
+      from public.orders where id = new.order_id;
+    notice_title := 'Refund update';
+    notice_message := 'Your refund for order ' || coalesce(order_label, new.order_id::text) || ' is ' || new.status || '.';
+  elsif tg_table_name = 'cancellation_requests' then
+    if tg_op = 'UPDATE' and new.status is not distinct from old.status then return new; end if;
+    target_user_id := new.user_id;
+    select order_number into order_label from public.orders where id = new.order_id;
+    notice_title := 'Cancellation request update';
+    notice_message := 'Your cancellation request for order ' || coalesce(order_label, new.order_id::text) || ' is ' || new.status || '.';
+  end if;
+
+  if target_user_id is not null then
+    insert into public.notifications(user_id,title,message)
+    values(target_user_id, notice_title, notice_message);
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists notify_customer_order_event on public.orders;
+create trigger notify_customer_order_event
+after insert or update of status on public.orders
+for each row execute function public.notify_customer_account_event();
+
+drop trigger if exists notify_customer_payment_event on public.payments;
+create trigger notify_customer_payment_event
+after insert or update of status on public.payments
+for each row execute function public.notify_customer_account_event();
+
+drop trigger if exists notify_customer_shipment_event on public.shipments;
+create trigger notify_customer_shipment_event
+after insert or update of status on public.shipments
+for each row execute function public.notify_customer_account_event();
+
+drop trigger if exists notify_customer_return_event on public.returns;
+create trigger notify_customer_return_event
+after insert or update of status on public.returns
+for each row execute function public.notify_customer_account_event();
+
+drop trigger if exists notify_customer_dispute_event on public.disputes;
+create trigger notify_customer_dispute_event
+after insert or update of status on public.disputes
+for each row execute function public.notify_customer_account_event();
+
+drop trigger if exists notify_customer_refund_event on public.refunds;
+create trigger notify_customer_refund_event
+after insert or update of status on public.refunds
+for each row execute function public.notify_customer_account_event();
+
+drop trigger if exists notify_customer_cancellation_event on public.cancellation_requests;
+create trigger notify_customer_cancellation_event
+after insert or update of status on public.cancellation_requests
+for each row execute function public.notify_customer_account_event();
+
 commit;
