@@ -64,7 +64,7 @@ export async function saveCustomerAddress(address) {
     country: String(address.country || 'Nigeria').trim(),
     is_default: Boolean(address.is_default),
   };
-  if (Object.values(payload).some((value) => value === '' || value === null && false)) {
+  if (!payload.recipient_name || !payload.phone || !payload.address_line1 || !payload.city || !payload.state || !payload.country) {
     throw new Error('Complete the required delivery address fields.');
   }
   if (payload.is_default) {
