@@ -250,7 +250,7 @@ using (active or public.admin_has_permission('catalogue.manage') or public.admin
 
 drop policy if exists "products visible when active" on public.products;
 create policy "products visible when active" on public.products for select
-using (active or public.admin_has_permission('catalogue.manage'));
+using (active or public.admin_has_permission('catalogue.manage') or public.admin_has_permission('dashboard.view'));
 
 drop policy if exists "active product variants visible" on public.product_variants;
 create policy "active product variants visible" on public.product_variants for select
