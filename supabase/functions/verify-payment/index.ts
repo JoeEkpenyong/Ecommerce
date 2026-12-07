@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceRoleKey);
     const { data: payment, error: paymentLookupError } = await admin
       .from("payments")
-      .select("id, order_id, reference, amount, currency, status, orders!inner(id, user_id, order_number, status)")
+      .select("id, order_id, reference, amount, currency, status, orders!inner(id, user_id, order_number, status, currency)")
       .eq("reference", reference)
       .maybeSingle();
 
@@ -63,10 +63,16 @@ Deno.serve(async (req) => {
     if (!payment || payment.orders.user_id !== user.id) {
       return reply({ error: "Payment not found." }, 404);
     }
+    if (String(payment.currency || "").trim().toUpperCase() !== "NGN" || String(payment.orders.currency || "").trim().toUpperCase() !== "NGN") {
+      return reply({ error: "SHOP.CO only accepts NGN payments. Please contact support about this order." }, 409);
+    }
 
     // A previously verified payment can safely return its confirmed result.
     if (payment.status === "success" && payment.orders.status === "paid") {
       return reply({ paid: true, order_number: payment.orders.order_number });
+    }
+    if (payment.orders.status !== "pending_payment") {
+      return reply({ error: "This order is no longer awaiting payment." }, 409);
     }
 
     const providerResponse = await fetch(
