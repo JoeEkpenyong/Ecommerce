@@ -14,7 +14,7 @@ async function currentUser() {
 
 export async function getCustomerAccount() {
   const user = await currentUser();
-  const [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews] = await Promise.all([
+  const [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews, refunds] = await Promise.all([
     client().from('profiles').select('id,full_name,phone,created_at').eq('id', user.id).single(),
     client().from('addresses').select('*').eq('user_id', user.id).order('is_default', { ascending: false }).order('created_at', { ascending: false }),
     client().from('orders').select('*,order_items(*),payments(id,status,amount,currency,paid_at),shipments(*)').eq('user_id', user.id).order('created_at', { ascending: false }),
@@ -22,9 +22,11 @@ export async function getCustomerAccount() {
     client().from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
     client().from('reviews').select('*,products(name,slug)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
   ]);
-  for (const result of [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews]) {
+  for (const result of [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews, refunds]) {
     if (result.error) throw result.error;
   }
   return {
@@ -37,6 +39,7 @@ export async function getCustomerAccount() {
     returns: returns.data || [],
     disputes: disputes.data || [],
     reviews: reviews.data || [],
+    refunds: refunds.data || [],
   };
 }
 
@@ -188,13 +191,14 @@ export async function toggleCustomerWishlistBySlug(productSlug) {
 
 export async function getCustomerSupportRecords() {
   const user = await currentUser();
-  const [returns, disputes] = await Promise.all([
+  const [returns, disputes, refunds] = await Promise.all([
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
   ]);
   if (returns.error) throw returns.error;
   if (disputes.error) throw disputes.error;
-  return { returns: returns.data || [], disputes: disputes.data || [] };
+  if (refunds.error) throw refunds.error;
+  return { returns: returns.data || [], disputes: disputes.data || [], refunds: refunds.data || [] };
 }
 
 
@@ -210,4 +214,20 @@ export async function getPublishedProductReviews(productSlug) {
     .order('created_at', { ascending: false });
   if (error) throw error;
   return data || [];
+}
+
+
+export async function createCustomerRefundRequest({ orderId, paymentId, amount, reason, returnId = null }) {
+  const user = await currentUser();
+  const { error } = await client().from('refunds').insert({
+    order_id: orderId,
+    payment_id: paymentId || null,
+    return_id: returnId,
+    amount: Number(amount),
+    currency: 'NGN',
+    provider: 'paystack',
+    status: 'requested',
+    reason: String(reason || '').trim(),
+  });
+  if (error) throw error;
 }
