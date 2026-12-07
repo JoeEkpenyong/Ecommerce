@@ -16,15 +16,32 @@ const reviewPreviews = [
   { name: 'Mia W.', date: 'August 21, 2023', text: 'Easy to wear and easy to pair with other pieces. Very happy with the overall look.' },
 ];
 
-// CSS filters approximate the selected colour until separate variant photos are available.
+// Apply a consistent colour preview to every product until real variant photos are added.
 const getProductColorFilter = (selectedColor) => {
-  const filters = {
-    '#111111': 'grayscale(1) brightness(0.28) contrast(1.2)',
-    '#ffffff': 'grayscale(1) brightness(1.65) contrast(0.65)',
-    '#e7c9a9': 'sepia(0.7) saturate(0.75) hue-rotate(345deg) brightness(1.12)',
-  };
+  const hex = String(selectedColor || '').replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(hex)) return 'none';
 
-  return filters[String(selectedColor).toLowerCase()] || 'none';
+  const red = parseInt(hex.slice(0, 2), 16);
+  const green = parseInt(hex.slice(2, 4), 16);
+  const blue = parseInt(hex.slice(4, 6), 16);
+  const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+
+  if (brightness < 28) return 'grayscale(1) brightness(0.28) contrast(1.2)';
+  if (brightness > 242) return 'grayscale(1) brightness(1.65) contrast(0.65)';
+
+  const max = Math.max(red, green, blue) / 255;
+  const min = Math.min(red, green, blue) / 255;
+  const delta = max - min;
+  let hue = 0;
+
+  if (delta !== 0) {
+    if (max === red / 255) hue = 60 * (((green - blue) / 255 / delta) % 6);
+    else if (max === green / 255) hue = 60 * ((blue - red) / 255 / delta + 2);
+    else hue = 60 * ((red - green) / 255 / delta + 4);
+  }
+  if (hue < 0) hue += 360;
+
+  return `grayscale(1) sepia(1) saturate(4) hue-rotate(${Math.round(hue - 35)}deg) brightness(${brightness > 180 ? 1.12 : 0.92})`;
 };
 
 function Stars({ rating = 5 }) {
@@ -57,7 +74,7 @@ export default function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
-  const selectedColorFilter = product.id === '1' ? getProductColorFilter(color) : 'none';
+  const selectedColorFilter = getProductColorFilter(color);
   const [activeTab, setActiveTab] = useState('reviews');
   const [message, setMessage] = useState('');
   const [visibleReviews, setVisibleReviews] = useState(6);
