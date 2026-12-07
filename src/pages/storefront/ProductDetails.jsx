@@ -42,7 +42,7 @@ export default function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const selectedImage = productImages[Math.min(activeImage, productImages.length - 1)];
-  const [activeTab, setActiveTab] = useState('reviews');
+  const [activeTab, setActiveTab] = useState('details');
   const [message, setMessage] = useState('');
   const [visibleReviews, setVisibleReviews] = useState(6);
   const [reviewSort, setReviewSort] = useState('Latest');
@@ -60,6 +60,7 @@ export default function ProductDetails() {
     setColor(product.colors[0]);
     setQuantity(1);
     setActiveImage(0);
+    setActiveTab('details');
     setMessage('');
     if (user) {
       isCustomerWishlistProductSaved(productSlug).then(setSaved).catch(() => setSaved(false));
