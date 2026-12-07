@@ -121,6 +121,14 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const name = String(form.get('name')).trim();
+    let colorImages;
+    try {
+      colorImages = JSON.parse(String(form.get('color_images') || '{}'));
+      if (!colorImages || Array.isArray(colorImages) || typeof colorImages !== 'object') throw new Error();
+    } catch {
+      setNotice('Colour image gallery must be valid JSON using colour hex codes as keys and image paths or arrays as values.');
+      return;
+    }
     const payload = {
       ...(edit?.id ? { id: edit.id } : {}),
       name,
@@ -131,6 +139,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       compare_at_price: String(form.get('compare_at_price') || '') ? Number(form.get('compare_at_price')) : null,
       currency: 'NGN',
       image_url: String(form.get('image_url') || ''),
+      color_images: colorImages,
       active: form.get('active') === 'on',
       featured: form.get('featured') === 'on',
     };
@@ -239,6 +248,10 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Price (NGN)"><input name="price" type="number" min="0" step="0.01" defaultValue={edit.price ?? ''} required /></Field>
       <Field label="Compare-at price (NGN)"><input name="compare_at_price" type="number" min="0" step="0.01" defaultValue={edit.compare_at_price ?? ''} /></Field>
       <Field label="Image URL"><input name="image_url" defaultValue={edit.image_url || ''} /></Field>
+      <Field label="Colour-specific image galleries (JSON)">
+        <textarea name="color_images" rows="6" defaultValue={JSON.stringify(edit.color_images || {}, null, 2)} placeholder={'{"#111111":["/images/black-front.png","/images/black-back.png"],"#ffffff":["/images/white-front.png"]}'} />
+        <small>Use each colour swatch hex code as a key. Values can be one image path or an array of image paths from public/images or uploaded image URLs.</small>
+      </Field>
       <Field label="Description"><textarea name="description" rows="3" defaultValue={edit.description || ''} /></Field>
       <label className="admin-check"><input name="active" type="checkbox" defaultChecked={edit.active ?? true} /> Published</label>
       <label className="admin-check"><input name="featured" type="checkbox" defaultChecked={edit.featured ?? false} /> Featured product</label>
