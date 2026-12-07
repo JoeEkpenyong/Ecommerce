@@ -1,33 +1,151 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
-const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
-  const secret=Deno.env.get("PAYSTACK_SECRET_KEY"), auth=req.headers.get("Authorization");
-  if (!secret) return reply({ error: "Payment provider is not configured." },503);
-  if (!auth) return reply({ error: "Sign in is required." },401);
-  const url=Deno.env.get("SUPABASE_URL")!, anon=Deno.env.get("SUPABASE_ANON_KEY")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}}});
-  const {data:{user}}=await userClient.auth.getUser();
-  if(!user)return reply({error:"Please sign in again."},401);
-  try{
-    const {reference}=await req.json(); if(typeof reference!=="string"||!reference)return reply({error:"Payment reference is required."},400);
-    const admin=createClient(url,service);
-    const {data:payment,error}=await admin.from("payments").select("*,orders!inner(id,user_id,order_number,status)").eq("reference",reference).single();
-    if(error||!payment||payment.orders.user_id!==user.id)return reply({error:"Payment not found."},404);
-    const response=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+secret}});
-    const result=await response.json();
-    if(!response.ok||!result.status||result.data.status!=="success"){
-      await admin.from("payments").update({status:"failed",provider_response:result}).eq("id",payment.id);
-      return reply({paid:false,error:result.message||"Payment has not been completed."},400);
+  if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405);
+
+  const secret = Deno.env.get("PAYSTACK_SECRET_KEY");
+  const authorization = req.headers.get("Authorization");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (!secret || !supabaseUrl || !anonKey || !serviceRoleKey) {
+    return reply({ error: "Payment verification is not configured correctly." }, 503);
+  }
+  if (!authorization) return reply({ error: "Sign in is required." }, 401);
+
+  try {
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+
+    if (authError || !user) return reply({ error: "Please sign in again." }, 401);
+
+    let body: { reference?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return reply({ error: "A valid payment reference is required." }, 400);
     }
-    if(Math.round(Number(result.data.amount))!==Math.round(Number(payment.amount)*100)||result.data.currency!==payment.currency)
-      return reply({error:"Payment amount or currency did not match the order."},409);
-    await admin.from("payments").update({status:"success",paid_at:new Date().toISOString(),provider_response:result.data}).eq("id",payment.id);
-    const {error:finalizeError}=await admin.rpc("finalize_shopco_order",{p_order_id:payment.order_id,p_action:"paid"});
-    if(finalizeError)throw finalizeError;
-    await admin.from("notifications").insert({user_id:user.id,title:"Payment received",message:"Payment for "+payment.orders.order_number+" was confirmed."});
-    return reply({paid:true,order_number:payment.orders.order_number});
-  }catch(error){console.error(error);return reply({error:error instanceof Error?error.message:"Could not verify payment."},500);}
+
+    const reference = body.reference;
+    if (
+      typeof reference !== "string" ||
+      reference.length < 5 ||
+      reference.length > 100 ||
+      !/^[A-Za-z0-9._-]+$/.test(reference)
+    ) {
+      return reply({ error: "A valid payment reference is required." }, 400);
+    }
+
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+    const { data: payment, error: paymentLookupError } = await admin
+      .from("payments")
+      .select("id, order_id, reference, amount, currency, status, orders!inner(id, user_id, order_number, status)")
+      .eq("reference", reference)
+      .maybeSingle();
+
+    if (paymentLookupError) throw paymentLookupError;
+    if (!payment || payment.orders.user_id !== user.id) {
+      return reply({ error: "Payment not found." }, 404);
+    }
+
+    // A previously verified payment can safely return its confirmed result.
+    if (payment.status === "success" && payment.orders.status === "paid") {
+      return reply({ paid: true, order_number: payment.orders.order_number });
+    }
+
+    const providerResponse = await fetch(
+      "https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference),
+      { headers: { Authorization: "Bearer " + secret } },
+    );
+    const result = await providerResponse.json();
+
+    if (
+      !providerResponse.ok ||
+      !result?.status ||
+      result?.data?.status !== "success" ||
+      result?.data?.reference !== reference
+    ) {
+      // A pending provider transaction is not marked as failed.
+      if (result?.data?.status === "failed" || result?.data?.status === "abandoned") {
+        const { error } = await admin
+          .from("payments")
+          .update({ status: "failed", provider_response: result.data })
+          .eq("id", payment.id)
+          .neq("status", "success");
+        if (error) throw error;
+      }
+
+      return reply({
+        paid: false,
+        message: result?.message || "Paystack has not confirmed this payment yet.",
+      });
+    }
+
+    const expectedAmount = Math.round(Number(payment.amount) * 100);
+    const receivedAmount = Number(result.data.amount);
+    const expectedCurrency = String(payment.currency).trim().toUpperCase();
+    const receivedCurrency = String(result.data.currency || "").trim().toUpperCase();
+
+    if (
+      !Number.isSafeInteger(expectedAmount) ||
+      !Number.isSafeInteger(receivedAmount) ||
+      receivedAmount !== expectedAmount ||
+      receivedCurrency !== expectedCurrency
+    ) {
+      return reply({ error: "The verified payment amount or currency does not match this order." }, 409);
+    }
+
+    // Only the request that changes the payment to success sends the notification.
+    // The order-finalization RPC is safe to call again if a previous attempt was interrupted.
+    const { data: changedPayments, error: paymentUpdateError } = await admin
+      .from("payments")
+      .update({
+        status: "success",
+        paid_at: new Date().toISOString(),
+        provider_response: result.data,
+      })
+      .eq("id", payment.id)
+      .in("status", ["pending", "failed"])
+      .select("id");
+
+    if (paymentUpdateError) throw paymentUpdateError;
+
+    const { error: finalizeError } = await admin.rpc("finalize_shopco_order", {
+      p_order_id: payment.order_id,
+      p_action: "paid",
+    });
+    if (finalizeError) throw finalizeError;
+
+    if (changedPayments?.length) {
+      const { error: notificationError } = await admin.from("notifications").insert({
+        user_id: user.id,
+        title: "Payment received",
+        message: "Payment for " + payment.orders.order_number + " was confirmed.",
+      });
+      if (notificationError) throw notificationError;
+    }
+
+    return reply({ paid: true, order_number: payment.orders.order_number });
+  } catch (error) {
+    console.error("verify-payment", error);
+    return reply({
+      error: error instanceof Error ? error.message : "Could not verify this payment.",
+    }, 500);
+  }
 });
