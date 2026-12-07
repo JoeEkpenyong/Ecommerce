@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { readSession, writeSession, removeSession } from '../../utils/storage.js';
 import { validateFields, requiredRule, phoneRule } from '../../utils/validation.js';
 import { createCheckoutOrder, beginPaystackPayment, getMyAddresses } from '../../services/commerceService.js';
+import { fetchStoreShippingFee } from '../../services/databaseService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/checkout.css';
 
@@ -19,12 +20,17 @@ export default function Checkout() {
   const [notice, setNotice] = useState('');
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [shippingFee, setShippingFee] = useState(22500);
   const { user } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const subtotal = useMemo(() => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0), [items]);
-  const shipping = subtotal > 0 ? 22500 : 0;
+  const shipping = subtotal > 0 ? shippingFee : 0;
   const total = subtotal + shipping;
+
+  useEffect(() => {
+    fetchStoreShippingFee().then(setShippingFee).catch(() => {});
+  }, []);
 
   useEffect(() => {
     writeSession(draftKey, form);
