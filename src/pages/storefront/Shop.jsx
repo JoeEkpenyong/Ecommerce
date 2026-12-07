@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addToCart, getProducts, readCart } from '../../data/products.js';
+import { addToCart, getProducts, readCart } from '../../data/products.js';\nimport { money } from '../../services/storeService.js';
 import '../../styles/Shop.css';
 
 const categories = ['T-shirts', 'Shorts', 'Shirts', 'Hoodies', 'Jeans'];
@@ -79,10 +79,10 @@ function ProductCard({ product }) {
           <small>{product.rating.toFixed(1)}/5</small>
         </div>
         <div className="catalog-product-price">
-          <strong>${product.price}</strong>
+          <strong>{money(product.price)}</strong>
           {product.oldPrice && (
             <>
-              <del>${product.oldPrice}</del>
+              <del>{money(product.oldPrice)}</del>
               <span className="catalog-discount">-{discount}%</span>
             </>
           )}
@@ -99,8 +99,8 @@ export default function Shop() {
   const [style, setStyle] = useState(params.get('style') || dressStyles.find((item) => item.toLowerCase() === requestedCategory.toLowerCase()) || '');
   const [size, setSize] = useState('');
   const [color, setColor] = useState('');
-  const [minPrice, setMinPrice] = useState(50);
-  const [maxPrice, setMaxPrice] = useState(300);
+  const [minPrice, setMinPrice] = useState(75000);
+  const [maxPrice, setMaxPrice] = useState(450000);
   const [sort, setSort] = useState(params.get('sort') === 'discount' ? 'discount' : 'popular');
   const [page, setPage] = useState(1);
 
@@ -127,15 +127,15 @@ export default function Shop() {
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const visibleProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const hasFilters = category || style || size || color || minPrice > 50 || maxPrice < 300;
+  const hasFilters = category || style || size || color || minPrice > 75000 || maxPrice < 450000;
 
   const resetFilters = () => {
     setCategory('');
     setStyle('');
     setSize('');
     setColor('');
-    setMinPrice(50);
-    setMaxPrice(300);
+    setMinPrice(75000);
+    setMaxPrice(450000);
     setPage(1);
   };
 
@@ -177,13 +177,13 @@ export default function Shop() {
             <div className="shop-price-ranges">
               <label>
                 <span>Minimum</span>
-                <input aria-label="Minimum price" type="range" min="50" max="300" step="5" value={minPrice} onChange={(event) => { setMinPrice(Math.min(Number(event.target.value), maxPrice)); setPage(1); }} />
-                <strong>${minPrice}</strong>
+                <input aria-label="Minimum price" type="range" min="75000" max="450000" step="7500" value={minPrice} onChange={(event) => { setMinPrice(Math.min(Number(event.target.value), maxPrice)); setPage(1); }} />
+                <strong>{money(minPrice)}</strong>
               </label>
               <label>
                 <span>Maximum</span>
                 <input aria-label="Maximum price" type="range" min="50" max="300" step="5" value={maxPrice} onChange={(event) => { setMaxPrice(Math.max(Number(event.target.value), minPrice)); setPage(1); }} />
-                <strong>${maxPrice}</strong>
+                <strong>{money(maxPrice)}</strong>
               </label>
             </div>
           </section>
