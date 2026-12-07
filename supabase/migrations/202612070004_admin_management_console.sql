@@ -609,7 +609,7 @@ grant execute on function public.admin_process_shopco_cancellation(uuid,text,tex
 do $$
 declare target_table text;
 begin
-  foreach target_table in array array['store_settings','promotional_banners','admin_permission_grants'] loop
+  foreach target_table in array array['store_settings','promotional_banners','admin_permission_grants','cancellation_requests'] loop
     execute format('drop trigger if exists audit_%I on public.%I', target_table, target_table);
     execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function public.write_audit_log()', target_table, target_table);
   end loop;
