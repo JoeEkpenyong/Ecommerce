@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: user.email, amount, currency: order.currency, reference, callback_url: Deno.env.get("PAYSTACK_CALLBACK_URL"), metadata: { order_id: order.id, order_number: order.order_number } })
+      body: JSON.stringify({ email: user.email, amount, currency: "NGN", reference, callback_url: Deno.env.get("PAYSTACK_CALLBACK_URL"), metadata: { order_id: order.id, order_number: order.order_number } })
     });
     const result = await response.json();
     if (!response.ok || !result.status) return reply({ error: result.message || "Could not start payment." }, 502);
