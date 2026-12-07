@@ -76,6 +76,13 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
   const [permissionDrafts, setPermissionDrafts] = useState({});
 
   const refresh = useCallback(async () => {
+    const requiredPermission = SECTIONS.find(([key]) => key === section)?.[2];
+    if (!adminPermissions.includes('*') && !adminPermissions.includes(requiredPermission)) {
+      setData(null);
+      setNotice('Your administrator account does not have permission to access this section.');
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       setData(await getAdminSectionData(section));
@@ -85,7 +92,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     } finally {
       setLoading(false);
     }
-  }, [section]);
+  }, [section, adminPermissions]);
 
   useEffect(() => {
     setNotice('');
