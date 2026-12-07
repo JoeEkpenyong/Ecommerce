@@ -171,7 +171,9 @@ export async function adminDeleteBanner(id) {
   if (error) throw error;
 }
 
-export async function adminSaveSetting(id, settingValue) {
+export async function adminSaveSetting(id, settingKey, settingValue) {
+  if (settingKey === 'store_profile' && settingValue.currency !== 'NGN') throw new Error('SHOP.CO checkout currency must remain NGN.');
+  if (settingKey === 'shipping' && (!Number.isFinite(Number(settingValue.default_fee)) || Number(settingValue.default_fee) < 0)) throw new Error('Enter a valid shipping fee.');
   const { error } = await db().from('store_settings')
     .update({ setting_value: settingValue })
     .eq('id', id);
