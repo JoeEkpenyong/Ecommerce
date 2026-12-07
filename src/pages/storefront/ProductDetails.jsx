@@ -1,22 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addToCart, getProduct, getProducts } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
-import { isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
+import { getPublishedProductReviews, isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
 import '../../styles/ProductDetails.css';
-
-const reviewPreviews = [
-  { name: 'Samantha D.', date: 'August 14, 2023', text: 'The fabric feels comfortable and the fit is just right. The details look great in person.' },
-  { name: 'Alex M.', date: 'August 15, 2023', text: 'A great addition to my everyday wardrobe. The quality and finish are exactly what I wanted.' },
-  { name: 'Ethan R.', date: 'August 16, 2023', text: 'Comfortable, easy to style and a really nice fit. I would happily recommend it.' },
-  { name: 'Olivia P.', date: 'August 17, 2023', text: 'The colour and overall design look lovely. It feels good and works with different outfits.' },
-  { name: 'Liam K.', date: 'August 18, 2023', text: 'A good balance of comfort and style. The product looks like the pictures and feels well made.' },
-  { name: 'Ava H.', date: 'August 19, 2023', text: 'I like the simple design and thoughtful details. It has quickly become one of my favourites.' },
-  { name: 'Noah T.', date: 'August 20, 2023', text: 'Good everyday piece with a comfortable feel. The sizing worked well for me.' },
-  { name: 'Mia W.', date: 'August 21, 2023', text: 'Easy to wear and easy to pair with other pieces. Very happy with the overall look.' },
-];
 
 function Stars({ rating = 5 }) {
   const fullStars = Math.floor(rating);
@@ -30,6 +19,7 @@ function Stars({ rating = 5 }) {
 export default function ProductDetails() {
   const { productId } = useParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const owner = user?.id || 'guest';
   const product = getProduct(productId);
   const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
@@ -54,6 +44,7 @@ export default function ProductDetails() {
   const [message, setMessage] = useState('');
   const [visibleReviews, setVisibleReviews] = useState(6);
   const [reviewSort, setReviewSort] = useState('Latest');
+  const [reviews, setReviews] = useState([]);
 
   useEffect(() => {
     if (!message) return undefined;
@@ -74,7 +65,8 @@ export default function ProductDetails() {
       setSaved(getWishlist(owner).includes(String(productId)));
     }
     setVisibleReviews(6);
-  }, [product.id, owner, productId]);
+    getPublishedProductReviews(productSlug).then(setReviews).catch(() => setReviews([]));
+  }, [product.id, owner, productId, productSlug]);
 
   const uploadedRelatedProducts = [
     { id: 'related-blue-polo', name: 'Blue Contrast Collar Polo', image: '/images/Products/image%207.png' },
@@ -109,6 +101,12 @@ export default function ProductDetails() {
       setWishlistBusy(false);
     }
   };
+
+  const sortedReviews = [...reviews].sort((a, b) => reviewSort === 'Highest Rating'
+    ? b.rating - a.rating
+    : reviewSort === 'Lowest Rating'
+      ? a.rating - b.rating
+      : new Date(b.created_at) - new Date(a.created_at));
 
   const handleAddToCart = () => {
     addToCart(product, size, color, quantity);
@@ -148,7 +146,7 @@ export default function ProductDetails() {
           <h1>{product.name}</h1>
           <div className="pd-rating-line">
             <Stars rating={product.rating} />
-            <small>{product.rating}/5 ({product.reviews} reviews)</small>
+            <small>{product.rating}/5 ({reviews.length} published reviews)</small>
           </div>
 
           <div className="pd-price-line">
@@ -253,27 +251,28 @@ export default function ProductDetails() {
           {activeTab === 'reviews' && (
             <>
               <div className="pd-reviews-heading">
-                <h2>All Reviews <small>({product.reviews})</small></h2>
+                <h2>All Reviews <small>({reviews.length})</small></h2>
                 <div className="pd-review-actions">
                   <select aria-label="Sort reviews" value={reviewSort} onChange={(event) => setReviewSort(event.target.value)}>
                     <option>Latest</option>
                     <option>Highest Rating</option>
                     <option>Lowest Rating</option>
                   </select>
-                  <button type="button" onClick={() => setMessage('Review submission will be available with customer accounts.')}>Write a Review</button>
+                  <button type="button" onClick={() => navigate(user ? '/account/reviews' : '/login', user ? undefined : { state: { from: '/account/reviews' } })}>Write a Review</button>
                 </div>
               </div>
               <div className="pd-review-grid">
-                {reviewPreviews.slice(0, visibleReviews).map((review) => (
-                  <article className="pd-review-card" key={review.name}>
-                    <Stars rating={5} />
-                    <h3>{review.name} <span className="pd-verified" aria-label="Verified buyer">✓</span></h3>
-                    <p>{review.text}</p>
-                    <time>{review.date} · Sample review</time>
+                {sortedReviews.slice(0, visibleReviews).map((review) => (
+                  <article className="pd-review-card" key={review.id}>
+                    <Stars rating={review.rating} />
+                    <h3>{review.title || 'Customer review'} {review.verified_purchase && <span className="pd-verified" aria-label="Verified purchase">✓</span>}</h3>
+                    <p>{review.body}</p>
+                    <time>{new Date(review.created_at).toLocaleDateString()} · Verified customer</time>
                   </article>
                 ))}
+                {!reviews.length && <p>No published reviews yet. Be the first to share your experience after purchasing this product.</p>}
               </div>
-              {visibleReviews < reviewPreviews.length && (
+              {visibleReviews < sortedReviews.length && (
                 <button className="pd-load-reviews" type="button" onClick={() => setVisibleReviews((count) => Math.min(count + 2, reviewPreviews.length))}>
                   Load More Reviews
                 </button>
