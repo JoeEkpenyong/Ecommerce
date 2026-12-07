@@ -16,6 +16,7 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [user, setUser] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPermissions, setAdminPermissions] = useState([]);
   const [loading, setLoading] = useState(Boolean(supabase));
   const roleRequest = useRef(0);
 
@@ -24,18 +25,34 @@ export function AuthProvider({ children }) {
 
     if (!currentUser || !supabase) {
       setIsAdmin(false);
+      setAdminPermissions([]);
       return;
     }
 
     // The profile role is read from the database; browser metadata cannot grant admin access.
     const { data, error } = await supabase
       .from('profiles')
-      .select('role')
+      .select('role,admin_permissions_configured')
       .eq('id', currentUser.id)
       .maybeSingle();
 
     if (requestId !== roleRequest.current) return;
-    setIsAdmin(!error && data?.role === 'admin');
+    const administrator = !error && data?.role === 'admin';
+    setIsAdmin(administrator);
+    if (!administrator) {
+      setAdminPermissions([]);
+      return;
+    }
+    if (!data.admin_permissions_configured) {
+      setAdminPermissions(['*']);
+      return;
+    }
+    const { data: grants, error: grantsError } = await supabase
+      .from('admin_permission_grants')
+      .select('permission_key')
+      .eq('user_id', currentUser.id);
+    if (requestId !== roleRequest.current) return;
+    setAdminPermissions(grantsError ? [] : (grants || []).map((grant) => grant.permission_key));
   }, []);
 
   useEffect(() => {
@@ -65,6 +82,7 @@ export function AuthProvider({ children }) {
           setSession(null);
           setUser(null);
           setIsAdmin(false);
+          setAdminPermissions([]);
           setLoading(false);
         }
       });
@@ -74,6 +92,7 @@ export function AuthProvider({ children }) {
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       setIsAdmin(false);
+      setAdminPermissions([]);
       setLoading(true);
       Promise.resolve().then(() => loadRole(nextSession?.user ?? null)).finally(() => {
         if (active) setLoading(false);
@@ -93,6 +112,7 @@ export function AuthProvider({ children }) {
     setSession(null);
     setUser(null);
     setIsAdmin(false);
+    setAdminPermissions([]);
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -108,11 +128,12 @@ export function AuthProvider({ children }) {
     session,
     user,
     isAdmin,
+    adminPermissions,
     loading,
     isAuthenticated: Boolean(session?.user),
     signOut,
     refreshSession,
-  }), [session, user, isAdmin, loading, signOut, refreshSession]);
+  }), [session, user, isAdmin, adminPermissions, loading, signOut, refreshSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
