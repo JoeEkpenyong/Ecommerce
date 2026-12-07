@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { readSession, writeSession, removeSession } from '../../utils/storage.js';
 import { validateFields, requiredRule, phoneRule } from '../../utils/validation.js';
-import { createCheckoutOrder, beginPaystackPayment } from '../../services/commerceService.js';
+import { createCheckoutOrder, beginPaystackPayment, getMyAddresses } from '../../services/commerceService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/checkout.css';
 
@@ -17,6 +17,8 @@ export default function Checkout() {
   const [items] = useState(readCart);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState('');
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState('');
   const { user } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -27,6 +29,27 @@ export default function Checkout() {
   useEffect(() => {
     writeSession(draftKey, form);
   }, [form]);
+
+  useEffect(() => {
+    getMyAddresses().then((rows) => {
+      setSavedAddresses(rows);
+      const preferred = rows.find((address) => address.is_default);
+      if (!preferred) return;
+      setSelectedAddressId(preferred.id);
+      const nameParts = (preferred.recipient_name || '').trim().split(/\\s+/);
+      setForm((current) => ({
+        ...current,
+        firstName: nameParts.shift() || '',
+        lastName: nameParts.join(' '),
+        phone: preferred.phone || '',
+        address: preferred.address_line1 || '',
+        city: preferred.city || '',
+        state: preferred.state || '',
+        postalCode: preferred.postal_code || '',
+        country: preferred.country || 'Nigeria',
+      }));
+    }).catch(() => {});
+  }, []);
 
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   const submit = async (event) => {
@@ -95,6 +118,28 @@ export default function Checkout() {
           <section className="checkout-card">
             <div className="checkout-section-heading"><span>02</span><div><h2>Delivery address</h2><p>Where should we deliver?</p></div></div>
             <div className="checkout-fields two-columns">
+              <label className="field-full">Saved delivery address
+                <select value={selectedAddressId} onChange={(event) => {
+                  const selected = savedAddresses.find((address) => address.id === event.target.value);
+                  setSelectedAddressId(event.target.value);
+                  if (!selected) return;
+                  const nameParts = (selected.recipient_name || '').trim().split(/\\s+/);
+                  setForm((current) => ({
+                    ...current,
+                    firstName: nameParts.shift() || '',
+                    lastName: nameParts.join(' '),
+                    phone: selected.phone || '',
+                    address: selected.address_line1 || '',
+                    city: selected.city || '',
+                    state: selected.state || '',
+                    postalCode: selected.postal_code || '',
+                    country: selected.country || 'Nigeria',
+                  }));
+                }}>
+                  <option value="">Enter a new address</option>
+                  {savedAddresses.map((address) => <option key={address.id} value={address.id}>{address.recipient_name} — {address.address_line1}, {address.city}</option>)}
+                </select>
+              </label>
               <label className="field-full">Street address<input name="address" value={form.address} onChange={update} required /></label>
               <label>City<input name="city" value={form.city} onChange={update} required /></label>
               <label>State<input name="state" value={form.state} onChange={update} required /></label>
