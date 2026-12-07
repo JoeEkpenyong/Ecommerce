@@ -151,3 +151,36 @@ export async function getCustomerDisputeMessages(disputeId) {
   if (error) throw error;
   return data || [];
 }
+
+
+export async function isCustomerWishlistProductSaved(productSlug) {
+  const user = await currentUser();
+  const { data: product, error: productError } = await client().from('products')
+    .select('id').eq('slug', productSlug).maybeSingle();
+  if (productError) throw productError;
+  if (!product) return false;
+  const { data, error } = await client().from('wishlists')
+    .select('id').eq('user_id', user.id).eq('product_id', product.id).maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export async function toggleCustomerWishlistBySlug(productSlug) {
+  const user = await currentUser();
+  const { data: product, error: productError } = await client().from('products')
+    .select('id').eq('slug', productSlug).maybeSingle();
+  if (productError) throw productError;
+  if (!product) throw new Error('This product is not available in the online catalogue.');
+  const { data: existing, error: lookupError } = await client().from('wishlists')
+    .select('id').eq('user_id', user.id).eq('product_id', product.id).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (existing) {
+    const { error } = await client().from('wishlists').delete()
+      .eq('id', existing.id).eq('user_id', user.id);
+    if (error) throw error;
+    return false;
+  }
+  const { error } = await client().from('wishlists').insert({ user_id: user.id, product_id: product.id });
+  if (error) throw error;
+  return true;
+}
