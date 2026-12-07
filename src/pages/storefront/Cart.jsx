@@ -99,9 +99,9 @@ export default function Cart() {
               <button type="submit">Apply</button>
             </form>
             {notice && <p className="promo-notice" role="status">{notice}</p>}
-            {!loading && !user && <p className="checkout-security-note checkout-signin-note">You must sign in to continue. <Link className="checkout-signin-link" to="/login" state={{ from: { pathname: '/checkout' }, notice: 'Please log in to continue to checkout.' }}>Sign in here <span aria-hidden="true">→</span></Link></p>}
+            {!loading && !user && <p className="checkout-security-note checkout-signin-note">You must sign in to continue.</p>}
             {!loading && !user ? (
-              <Link className="checkout-signin-link" to="/login" state={{ from: { pathname: '/checkout' }, notice: 'Please log in to continue to checkout.' }}>Sign in here <span aria-hidden="true">→</span></Link>
+              <Link className="checkout-signin-link checkout-signin-button" to="/login" state={{ from: { pathname: '/checkout' }, notice: 'Please log in to continue to checkout.' }}>Sign in here <span aria-hidden="true">→</span></Link>
             ) : (
               <Link className="primary-button checkout-button" to="/checkout">Go to Checkout <span>→</span></Link>
             )}
