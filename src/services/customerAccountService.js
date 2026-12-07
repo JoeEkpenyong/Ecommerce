@@ -1,0 +1,153 @@
+import { supabase } from '../config/supabase.js';
+
+function client() {
+  if (!supabase) throw new Error('Supabase is not configured. Check your environment settings.');
+  return supabase;
+}
+
+async function currentUser() {
+  const { data, error } = await client().auth.getUser();
+  if (error) throw error;
+  if (!data.user) throw new Error('Please sign in to access your account.');
+  return data.user;
+}
+
+export async function getCustomerAccount() {
+  const user = await currentUser();
+  const [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews] = await Promise.all([
+    client().from('profiles').select('id,full_name,phone,created_at').eq('id', user.id).single(),
+    client().from('addresses').select('*').eq('user_id', user.id).order('is_default', { ascending: false }).order('created_at', { ascending: false }),
+    client().from('orders').select('*,order_items(*),payments(id,status,amount,currency,paid_at),shipments(*)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('wishlists').select('id,product_id,created_at,products(id,name,slug,price,currency,image_url,images)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('reviews').select('*,products(name,slug)').eq('user_id', user.id).order('created_at', { ascending: false }),
+  ]);
+  for (const result of [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews]) {
+    if (result.error) throw result.error;
+  }
+  return {
+    user,
+    profile: profile.data,
+    addresses: addresses.data || [],
+    orders: orders.data || [],
+    wishlist: wishlist.data || [],
+    notifications: notifications.data || [],
+    returns: returns.data || [],
+    disputes: disputes.data || [],
+    reviews: reviews.data || [],
+  };
+}
+
+export async function updateCustomerProfile({ full_name, phone }) {
+  const user = await currentUser();
+  const { error } = await client().from('profiles').update({
+    full_name: String(full_name || '').trim(),
+    phone: String(phone || '').trim() || null,
+  }).eq('id', user.id);
+  if (error) throw error;
+}
+
+export async function saveCustomerAddress(address) {
+  const user = await currentUser();
+  const payload = {
+    recipient_name: String(address.recipient_name || '').trim(),
+    phone: String(address.phone || '').trim(),
+    address_line1: String(address.address_line1 || '').trim(),
+    address_line2: String(address.address_line2 || '').trim() || null,
+    city: String(address.city || '').trim(),
+    state: String(address.state || '').trim(),
+    postal_code: String(address.postal_code || '').trim() || null,
+    country: String(address.country || 'Nigeria').trim(),
+    is_default: Boolean(address.is_default),
+  };
+  if (Object.values(payload).some((value) => value === '' || value === null && false)) {
+    throw new Error('Complete the required delivery address fields.');
+  }
+  if (payload.is_default) {
+    const { error: resetError } = await client().from('addresses').update({ is_default: false }).eq('user_id', user.id);
+    if (resetError) throw resetError;
+  }
+  const query = address.id
+    ? client().from('addresses').update(payload).eq('id', address.id).eq('user_id', user.id)
+    : client().from('addresses').insert({ ...payload, user_id: user.id });
+  const { error } = await query;
+  if (error) throw error;
+}
+
+export async function deleteCustomerAddress(addressId) {
+  const user = await currentUser();
+  const { error } = await client().from('addresses').delete().eq('id', addressId).eq('user_id', user.id);
+  if (error) throw error;
+}
+
+export async function addCustomerWishlistItem(productId) {
+  const user = await currentUser();
+  const { error } = await client().from('wishlists').upsert(
+    { user_id: user.id, product_id: productId },
+    { onConflict: 'user_id,product_id', ignoreDuplicates: true },
+  );
+  if (error) throw error;
+}
+
+export async function removeCustomerWishlistItem(productId) {
+  const user = await currentUser();
+  const { error } = await client().from('wishlists').delete().eq('user_id', user.id).eq('product_id', productId);
+  if (error) throw error;
+}
+
+export async function requestCustomerOrderCancellation(orderId, reason, details = '') {
+  const { data, error } = await client().rpc('request_shopco_order_cancellation', {
+    p_order_id: orderId,
+    p_reason: reason,
+    p_details: details,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function markCustomerNotificationRead(notificationId) {
+  const user = await currentUser();
+  const { error } = await client().from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('id', notificationId)
+    .eq('user_id', user.id);
+  if (error) throw error;
+}
+
+export async function submitCustomerReview({ productId, orderItemId, rating, title, body }) {
+  const user = await currentUser();
+  const { error } = await client().from('reviews').insert({
+    user_id: user.id,
+    product_id: productId,
+    order_item_id: orderItemId,
+    rating: Number(rating),
+    title: String(title || '').trim() || null,
+    body: String(body || '').trim(),
+    status: 'pending',
+    verified_purchase: true,
+  });
+  if (error) throw error;
+}
+
+export async function sendCustomerDisputeMessage(disputeId, message, attachmentPaths = []) {
+  const user = await currentUser();
+  const { error } = await client().from('dispute_messages').insert({
+    dispute_id: disputeId,
+    sender_id: user.id,
+    message: String(message || '').trim(),
+    attachment_urls: attachmentPaths,
+  });
+  if (error) throw error;
+}
+
+export async function getCustomerDisputeMessages(disputeId) {
+  await currentUser();
+  const { data, error } = await client().from('dispute_messages')
+    .select('id,dispute_id,sender_id,message,attachment_urls,created_at')
+    .eq('dispute_id', disputeId)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
