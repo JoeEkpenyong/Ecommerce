@@ -9,10 +9,10 @@ Deno.serve(async(req)=>{
  const userClient=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:auth}}});
  const {data:{user}}=await userClient.auth.getUser();if(!user)return reply({error:"Invalid session."},401);
  const admin=createClient(url,service);
- const {data:profile}=await admin.from("profiles").select("role").eq("id",user.id).single();
- if(profile?.role!=="admin")return reply({error:"Administrator access required."},403);
+ const {data:allowed,error:permissionError}=await userClient.rpc("admin_has_permission",{required_permission:"disputes.manage"});
+ if(permissionError||allowed!==true)return reply({error:"Dispute management permission required."},403);
  try{const {dispute_id,status,resolution}=await req.json();
-  const {data,error}=await admin.rpc("admin_resolve_shopco_dispute",{p_dispute_id:dispute_id,p_status:status,p_resolution:String(resolution||"").slice(0,5000)});
+  const {data,error}=await userClient.rpc("admin_resolve_shopco_dispute",{p_dispute_id:dispute_id,p_status:status,p_resolution:String(resolution||"").slice(0,5000)});
   if(error)throw error;
   await admin.from("notifications").insert({user_id:data.user_id,title:"Dispute updated",message:"Your dispute status is now "+status+"."});
   return reply({dispute:data});
