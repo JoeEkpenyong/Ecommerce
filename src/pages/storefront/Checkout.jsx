@@ -5,7 +5,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { readSession, writeSession, removeSession } from '../../utils/storage.js';
 import { validateFields, requiredRule, phoneRule } from '../../utils/validation.js';
-import { createCheckoutOrder, beginPaystackPayment } from '../../services/commerceService.js';\nimport { money } from '../../services/storeService.js';
+import { createCheckoutOrder, beginPaystackPayment } from '../../services/commerceService.js';
+import { money } from '../../services/storeService.js';
 import '../../styles/checkout.css';
 
 const blank = { firstName: '', lastName: '', phone: '', address: '', city: '', state: '', postalCode: '', country: 'Nigeria' };
@@ -19,7 +20,9 @@ export default function Checkout() {
   const { user } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
-  const subtotal = useMemo(() => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0), [items]);\n  const shipping = subtotal > 0 ? 22500 : 0;\n  const total = subtotal + shipping;
+  const subtotal = useMemo(() => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0), [items]);
+  const shipping = subtotal > 0 ? 22500 : 0;
+  const total = subtotal + shipping;
 
   useEffect(() => {
     writeSession(draftKey, form);
