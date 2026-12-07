@@ -33,7 +33,8 @@ export default function ProductDetails() {
   const product = getProduct(productId);
   const uploadedProductGallery = [
     '/images/Products/image%201.png',
-    '/images/Products/image%205.png',
+    '/images/52ce3b469d8d7ff6e33f95a574450e07218fc909.png',
+    '/images/51c45a78b417beff6f8fa6310534f3755fd23c5a.png',
     '/images/Products/image%206.png',
   ];
   const productImages = product.id === '1'
