@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { readSession, writeSession, removeSession } from '../../utils/storage.js';
 import { validateFields, requiredRule, phoneRule } from '../../utils/validation.js';
-import { createCheckoutOrder, beginPaystackPayment } from '../../services/commerceService.js';
+import { createCheckoutOrder, beginPaystackPayment } from '../../services/commerceService.js';\nimport { money } from '../../services/storeService.js';
 import '../../styles/checkout.css';
 
 const blank = { firstName: '', lastName: '', phone: '', address: '', city: '', state: '', postalCode: '', country: 'Nigeria' };
@@ -19,7 +19,7 @@ export default function Checkout() {
   const { user } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
-  const subtotal = useMemo(() => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0), [items]);
+  const subtotal = useMemo(() => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0), [items]);\n  const shipping = subtotal > 0 ? 22500 : 0;\n  const total = subtotal + shipping;
 
   useEffect(() => {
     writeSession(draftKey, form);
@@ -106,12 +106,12 @@ export default function Checkout() {
           <h2>Your order</h2>
           {items.map((item) => {
             const product = getProduct(item.id);
-            return <div className="checkout-order-item" key={item.key}><img src={product.image} alt={product.name} /><div><strong>{product.name}</strong><small>{item.size} · Qty {item.quantity}</small></div><b>{'$' + (product.price * item.quantity).toFixed(2)}</b></div>;
+            return <div className="checkout-order-item" key={item.key}><img src={product.image} alt={product.name} /><div><strong>{product.name}</strong><small>{item.size} · Qty {item.quantity}</small></div><b>{money(product.price * item.quantity)}</b></div>;
           })}
-          <div className="checkout-total-row"><span>Subtotal</span><strong>{'$' + subtotal.toFixed(2)}</strong></div>
-          <div className="checkout-total-row checkout-shipping-row"><span>Shipping</span><strong>Calculated at checkout</strong></div>
-          <div className="checkout-total-row checkout-grand-total"><span>Total</span><strong>{'$' + subtotal.toFixed(2)}</strong></div>
-          <p className="checkout-shipping-note">Shipping will be added to your order before payment.</p>
+          <div className="checkout-total-row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
+          <div className="checkout-total-row checkout-shipping-row"><span>Shipping</span><strong>{money(shipping)}</strong></div>
+          <div className="checkout-total-row checkout-grand-total"><span>Total</span><strong>{money(total)}</strong></div>
+          <p className="checkout-shipping-note">Delivery fee is included in your order total.</p>
           <button className="checkout-primary-button checkout-submit" type="submit" form="checkout-form" disabled={loading || !user}>
             {loading ? 'Preparing secure payment...' : 'Continue to secure payment →'}
           </button>
