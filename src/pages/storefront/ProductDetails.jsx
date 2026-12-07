@@ -39,7 +39,8 @@ export default function ProductDetails() {
       ? product.images
       : [product.image];
   const [size, setSize] = useState(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
-  const [color, setColor] = useState(product.colors[0]);
+  const defaultColor = product.colors.find((itemColor) => ['#111111', '#000000', 'black'].includes(String(itemColor).toLowerCase())) || product.colors[0];
+  const [color, setColor] = useState(defaultColor);
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [databaseColorImages, setDatabaseColorImages] = useState({});
@@ -105,7 +106,7 @@ export default function ProductDetails() {
 
   useEffect(() => {
     setSize(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
-    setColor(product.colors[0]);
+    setColor(defaultColor);
     setQuantity(1);
     setActiveImage(0);
     setActiveTab('details');
