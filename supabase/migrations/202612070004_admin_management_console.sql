@@ -223,7 +223,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   insert into public.profiles (id, full_name, email)
   values (
@@ -234,6 +234,6 @@ begin
   on conflict (id) do update set email = excluded.email;
   return new;
 end;
-$;
+$$;
 
 commit;
