@@ -201,7 +201,9 @@ export default function Shop() {
                   className={color === item.value ? 'shop-color-dot chosen' : 'shop-color-dot'}
                   style={{ backgroundColor: item.value }}
                   onClick={() => choose(setColor, item.value, color)}
-                />
+                >
+                  {color === item.value && <span aria-hidden="true">✓</span>}
+                </button>
               ))}
             </div>
           </section>
