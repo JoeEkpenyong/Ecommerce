@@ -11,8 +11,8 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authorization } } });
   const { data: { user } } = await userClient.auth.getUser();
   if (!user) return reply({ error: "Invalid session." }, 401);
-  const { data: profile } = await userClient.from("profiles").select("role").eq("id", user.id).single();
-  if (profile?.role !== "admin") return reply({ error: "Administrator access required." }, 403);
+  const { data: allowed, error: permissionError } = await userClient.rpc("admin_has_permission", { required_permission: "inventory.manage" });
+  if (permissionError || allowed !== true) return reply({ error: "Inventory management permission required." }, 403);
   try {
     const body = await req.json();
     if (!body.inventory_id || !Number.isInteger(body.quantity_on_hand) || body.quantity_on_hand < 0) {
