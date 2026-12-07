@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addToCart, getProducts, products } from '../../data/products.js';
 
@@ -31,6 +31,14 @@ const testimonials = [
 ];
 
 function ProductCard({ product }) {
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!added) return undefined;
+    const timeoutId = window.setTimeout(() => setAdded(false), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [added]);
+
   const displayName = product.displayName || product.name;
   const displayPrice = product.displayPrice ?? product.price;
   const oldPrice = product.oldPrice;
@@ -38,6 +46,7 @@ function ProductCard({ product }) {
 
   const handleQuickAdd = () => {
     addToCart(product, product.sizes?.[0] || 'Large', product.colors?.[0] || '#111111');
+    setAdded(true);
   };
 
   return (
@@ -52,7 +61,7 @@ function ProductCard({ product }) {
           onClick={handleQuickAdd}
           aria-label={`Add ${displayName} to cart`}
         >
-          Add to Cart
+          {added ? 'Added to Cart' : 'Add to Cart'}
         </button>
       </div>
       <div className="product-info">
