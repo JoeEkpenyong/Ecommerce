@@ -29,18 +29,20 @@ export default function AppRoutes() {
         <Route path="/cart" element={<Cart />} />
         <Route element={<RequireAuth />}>
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/account/profile" element={<AccountPage section="profile" />} />
+          <Route path="/account/addresses" element={<AccountPage section="addresses" />} />
+          <Route path="/account/orders" element={<AccountPage section="orders" />} />
+          <Route path="/account/tracking" element={<AccountPage section="tracking" />} />
+          <Route path="/account/wishlist" element={<AccountPage section="wishlist" />} />
+          <Route path="/account/reviews" element={<AccountPage section="reviews" />} />
+          <Route path="/account/notifications" element={<AccountPage section="notifications" />} />
+          <Route path="/account/support-requests" element={<SupportRequests />} />
+          <Route path="/wishlist" element={<Navigate to="/account/wishlist" replace />} />
         </Route>
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/payment/callback" element={<PaymentCallback />} />
-        <Route element={<RequireAuth />}>
-          <Route path="/account" element={<AccountPage />} />
-          <Route path="/account/profile" element={<AccountPage section="profile" />} />
-          <Route path="/account/orders" element={<AccountPage section="orders" />} />
-          <Route path="/account/wishlist" element={<AccountPage section="wishlist" />} />
-          <Route path="/account/support-requests" element={<SupportRequests />} />
-          <Route path="/wishlist" element={<Navigate to="/account/wishlist" replace />} />
-        </Route>
         <Route element={<RequireAdmin />}>
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/products" element={<AdminPage section="products" />} />
