@@ -258,7 +258,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   target_user_id uuid;
   order_label text;
@@ -318,7 +318,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists notify_customer_order_event on public.orders;
 create trigger notify_customer_order_event
@@ -361,7 +361,7 @@ create or replace function public.validate_customer_refund_request()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 declare
   order_owner uuid;
   order_total numeric(12,2);
@@ -402,7 +402,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists validate_customer_refund_request on public.refunds;
 create trigger validate_customer_refund_request
