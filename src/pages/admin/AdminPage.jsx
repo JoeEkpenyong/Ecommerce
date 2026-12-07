@@ -327,7 +327,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       { label: 'Customer', render: (o) => <><strong>{o.customer_name}</strong><small>{o.email}</small></> },
       { label: 'Items', render: (o) => (o.order_items || []).map((i) => i.product_name + ' × ' + i.quantity).join(', ') },
       { label: 'Total', render: (o) => money(o.total) },
-      { label: 'Status', render: (o) => <select value={o.status} onChange={(e) => act(() => adminUpdateOrder(o.id, { status: e.target.value }), 'Order status updated.')}>{['pending_payment','paid','processing','shipped','delivered'].map((s) => <option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select> },
+      { label: 'Status', render: (o) => ['paid','processing','shipped','delivered'].includes(o.status) ? <select value={o.status} onChange={(e) => act(() => adminUpdateOrder(o.id, { status: e.target.value }), 'Order status updated.')}>{['paid','processing','shipped','delivered'].map((s) => <option key={s} value={s} disabled={s === 'paid'}>{s.replaceAll('_',' ')}</option>)}</select> : o.status.replaceAll('_',' ') },
       { label: 'Cancellation', render: (o) => {
         const request = o.cancellation_requests?.[0];
         return request?.status === 'requested'
