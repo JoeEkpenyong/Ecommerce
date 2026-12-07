@@ -22,7 +22,6 @@ export async function getCustomerAccount() {
     client().from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
     client().from('reviews').select('*,products(name,slug)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
   ]);
@@ -194,13 +193,13 @@ export async function getCustomerSupportRecords() {
   const [returns, disputes, refunds] = await Promise.all([
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
   ]);
   if (returns.error) throw returns.error;
   if (disputes.error) throw disputes.error;
   if (refunds.error) throw refunds.error;
   return { returns: returns.data || [], disputes: disputes.data || [], refunds: refunds.data || [] };
 }
-
 
 export async function getPublishedProductReviews(productSlug) {
   const { data: product, error: productError } = await client().from('products')
