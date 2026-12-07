@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getProduct, readCart, saveCart } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
 import { loadCustomerCart, persistCustomerCart } from '../../services/cartService.js';
+import { fetchStoreShippingFee } from '../../services/databaseService.js';
 import '../../styles/cart.css';
 
 export default function Cart() {
@@ -11,7 +12,12 @@ export default function Cart() {
   const [promo, setPromo] = useState('');
   const [discount, setDiscount] = useState(0);
   const [notice, setNotice] = useState('');
+  const [shippingFee, setShippingFee] = useState(22500);
   const { user, loading } = useAuth();
+
+  useEffect(() => {
+    fetchStoreShippingFee().then(setShippingFee).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -22,7 +28,7 @@ export default function Cart() {
     () => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0),
     [items],
   );
-  const delivery = subtotal > 0 ? 22500 : 0;
+  const delivery = subtotal > 0 ? shippingFee : 0;
   const total = Math.max(0, subtotal + delivery - discount);
 
   const updateCart = (nextItems) => {
