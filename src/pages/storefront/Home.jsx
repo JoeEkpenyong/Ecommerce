@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addToCart, getProducts, products, readCart } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
+import { fetchActivePromotionalBanners } from '../../services/databaseService.js';
 
 const newArrivals = [
   { ...products[0], displayName: 'T-shirt with Tape Details', rating: '4.5/5' },
@@ -120,6 +121,11 @@ function ProductSection({ id, title, items }) {
 
 export default function Home() {
   const testimonialTrack = useRef(null);
+  const [promotionalBanners, setPromotionalBanners] = useState([]);
+
+  useEffect(() => {
+    fetchActivePromotionalBanners().then(setPromotionalBanners).catch(() => setPromotionalBanners([]));
+  }, []);
 
   const moveTestimonials = (direction) => {
     if (!testimonialTrack.current) return;
@@ -131,6 +137,8 @@ export default function Home() {
 
   return (
     <div className="home-page">
+      {promotionalBanners.filter((banner) => banner.placement === 'announcement').map((banner) => <div className="home-promo-announcement" key={banner.id}>{banner.link_url ? <a href={banner.link_url}>{banner.title}</a> : banner.title}{banner.subtitle && <span>{banner.subtitle}</span>}</div>)}
+      {promotionalBanners.filter((banner) => banner.placement === 'homepage_hero').slice(0, 1).map((banner) => <section className="home-promo-hero" key={banner.id} style={banner.image_url ? { backgroundImage: 'linear-gradient(90deg, rgba(0,0,0,.58), rgba(0,0,0,.08)), url(' + JSON.stringify(banner.image_url) + ')' } : undefined}><div><h2>{banner.title}</h2>{banner.subtitle && <p>{banner.subtitle}</p>}{banner.link_url && <a href={banner.link_url}>Discover more</a>}</div></section>)}
       <section className="hero-section">
         <div className="hero-copy">
           <div className="hero-content">
