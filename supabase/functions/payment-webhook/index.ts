@@ -68,13 +68,21 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceRoleKey);
     const { data: payment, error: lookupError } = await admin
       .from("payments")
-      .select("id, order_id, amount, currency, orders!inner(user_id, order_number)")
+      .select("id, order_id, amount, currency, orders!inner(user_id, order_number, currency, status)")
       .eq("reference", reference)
       .maybeSingle();
 
     if (lookupError) throw lookupError;
     // A webhook can arrive for a reference that was never stored; do not create an order from it.
     if (!payment) return reply({ received: true });
+    if (String(payment.currency || "").trim().toUpperCase() !== "NGN" || String(payment.orders.currency || "").trim().toUpperCase() !== "NGN") {
+      console.error("Rejected non-NGN payment/order for reference:", reference);
+      return reply({ error: "SHOP.CO only accepts NGN payments." }, 400);
+    }
+    if (payment.orders.status !== "pending_payment" && payment.orders.status !== "paid") {
+      console.error("Rejected payment for non-payable order:", reference);
+      return reply({ error: "Order is no longer awaiting payment." }, 409);
+    }
 
     const expectedAmount = Math.round(Number(payment.amount) * 100);
     const receivedAmount = Number(event.data.amount);
