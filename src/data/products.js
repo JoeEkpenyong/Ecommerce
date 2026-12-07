@@ -34,7 +34,10 @@ export const getProducts = () => {
   return saved;
 };
 
-export const getProduct = (id) => getProducts().find((product) => String(product.id) === String(id)) || products[0];
+export const getProduct = (id) => getProducts().find((product) => {
+  const slug = product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  return String(product.id) === String(id) || slug === String(id);
+}) || products[0];
 
 export const readCart = () => readStorage('shopco-cart', []);
 
