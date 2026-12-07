@@ -132,7 +132,7 @@ with check (public.admin_has_permission('inventory.manage'));
 
 drop policy if exists "profiles read own or admin" on public.profiles;
 create policy "profiles read own or admin" on public.profiles for select
-using (id = auth.uid() or public.admin_has_permission('customers.manage') or public.admin_has_permission('admins.manage') or public.admin_has_permission('reviews.manage'));
+using (id = auth.uid() or public.admin_has_permission('customers.manage') or public.admin_has_permission('admins.manage') or public.admin_has_permission('reviews.manage') or public.admin_has_permission('dashboard.view'));
 
 drop policy if exists "profiles update own or admin" on public.profiles;
 create policy "profiles update own or admin" on public.profiles for update
@@ -153,6 +153,7 @@ create policy "payments own or admin" on public.payments for select
 using (
   exists(select 1 from public.orders o where o.id=order_id and o.user_id=auth.uid())
   or public.admin_has_permission('payments.view')
+  or public.admin_has_permission('dashboard.view')
 );
 
 drop policy if exists "admin manages shipments" on public.shipments;
@@ -245,7 +246,7 @@ $$;
 -- Apply permission checks to read policies as well as write policies.
 drop policy if exists "categories visible when active" on public.categories;
 create policy "categories visible when active" on public.categories for select
-using (active or public.admin_has_permission('catalogue.manage'));
+using (active or public.admin_has_permission('catalogue.manage') or public.admin_has_permission('dashboard.view'));
 
 drop policy if exists "products visible when active" on public.products;
 create policy "products visible when active" on public.products for select
@@ -263,6 +264,7 @@ create policy "inventory availability visible" on public.inventory for select
 using (
   exists(select 1 from public.products p where p.id=product_id and p.active)
   or public.admin_has_permission('inventory.manage')
+  or public.admin_has_permission('dashboard.view')
 );
 
 drop policy if exists "orders own or admin" on public.orders;
@@ -275,6 +277,7 @@ using (
   or public.admin_has_permission('refunds.manage')
   or public.admin_has_permission('returns.manage')
   or public.admin_has_permission('disputes.manage')
+  or public.admin_has_permission('dashboard.view')
 );
 
 drop policy if exists "returns own or admin" on public.returns;
@@ -297,6 +300,7 @@ create policy "refunds order owner or admin" on public.refunds for select
 using (
   exists(select 1 from public.orders o where o.id=order_id and o.user_id=auth.uid())
   or public.admin_has_permission('refunds.manage')
+  or public.admin_has_permission('dashboard.view')
 );
 
 drop policy if exists "published reviews public pending own" on public.reviews;
