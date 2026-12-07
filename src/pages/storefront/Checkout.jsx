@@ -113,7 +113,9 @@ export default function Checkout() {
             return <div className="checkout-order-item" key={item.key}><img src={product.image} alt={product.name} /><div><strong>{product.name}</strong><small>{item.size} · Qty {item.quantity}</small></div><b>{'$' + (product.price * item.quantity).toFixed(2)}</b></div>;
           })}
           <div className="checkout-total-row"><span>Subtotal</span><strong>{'$' + subtotal.toFixed(2)}</strong></div>
-          <div className="checkout-total-row checkout-grand-total"><span>Shipping and final total</span><strong>Calculated securely</strong></div>
+          <div className="checkout-total-row checkout-shipping-row"><span>Shipping</span><strong>Calculated at checkout</strong></div>
+          <div className="checkout-total-row checkout-grand-total"><span>Total</span><strong>{'$' + subtotal.toFixed(2)}</strong></div>
+          <p className="checkout-shipping-note">Shipping will be added to your order before payment.</p>
           <Link to="/cart">← Return to cart</Link>
         </aside>
       </div>
