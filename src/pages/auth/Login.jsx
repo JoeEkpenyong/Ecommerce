@@ -43,7 +43,7 @@ export default function Login() {
             <Link className="auth-text-button" to="/forgot-password">Forgot password?</Link>
           </div>
           <div className="auth-password-wrap">
-            <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
             <button className="auth-show-password" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button>
           </div>
         </div>
