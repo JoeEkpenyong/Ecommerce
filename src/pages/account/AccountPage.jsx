@@ -115,8 +115,10 @@ export default function AccountPage({ section = 'overview' }) {
 
   const submitReview = (event) => {
     event.preventDefault();
-    run(() => submitCustomerReview(review), 'Your review has been submitted for moderation.');
-    setReview({ orderItemId: '', productId: '', rating: 5, title: '', body: '' });
+    run(async () => {
+      await submitCustomerReview(review);
+      setReview({ orderItemId: '', productId: '', rating: 5, title: '', body: '' });
+    }, 'Your review has been submitted for moderation.');
   };
 
   const cancelOrder = (order) => {
