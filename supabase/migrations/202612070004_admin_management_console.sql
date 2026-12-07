@@ -378,4 +378,109 @@ begin
 end;
 $;
 
+
+-- Explicitly mark accounts whose administrator permissions have been configured.
+-- Existing administrators remain unrestricted until an owner assigns a permission set.
+alter table public.profiles
+  add column if not exists admin_permissions_configured boolean not null default false;
+
+create or replace function public.admin_has_permission(required_permission text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select public.is_admin() and (
+    not exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.admin_permissions_configured
+    )
+    or exists (
+      select 1 from public.admin_permission_grants g
+      where g.user_id = auth.uid()
+        and g.permission_key = required_permission
+    )
+  );
+$;
+
+create or replace function public.admin_promote_customer(
+  target_user_id uuid,
+  permission_keys text[]
+) returns void
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if not public.admin_has_permission('admins.manage') then
+    raise exception 'Administrator management permission required.' using errcode = '42501';
+  end if;
+  if coalesce(cardinality(permission_keys),0) = 0 then
+    raise exception 'Select at least one administrator permission.';
+  end if;
+  update public.profiles
+    set role = 'admin', admin_permissions_configured = true
+    where id = target_user_id and role = 'customer';
+  if not found then raise exception 'Customer account not found.'; end if;
+  delete from public.admin_permission_grants where user_id = target_user_id;
+  insert into public.admin_permission_grants(user_id,permission_key,granted_by)
+  select target_user_id, permission_key, auth.uid()
+  from (select distinct unnest(permission_keys) as permission_key) selected;
+end;
+$;
+
+create or replace function public.admin_replace_permissions(
+  target_user_id uuid,
+  permission_keys text[]
+) returns void
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if not public.admin_has_permission('admins.manage') then
+    raise exception 'Administrator management permission required.' using errcode = '42501';
+  end if;
+  if not exists(select 1 from public.profiles where id=target_user_id and role='admin') then
+    raise exception 'Administrator account not found.';
+  end if;
+  update public.profiles set admin_permissions_configured = true where id=target_user_id;
+  delete from public.admin_permission_grants where user_id=target_user_id;
+  if coalesce(cardinality(permission_keys),0) > 0 then
+    insert into public.admin_permission_grants(user_id,permission_key,granted_by)
+    select target_user_id, permission_key, auth.uid()
+    from (select distinct unnest(permission_keys) as permission_key) selected;
+  end if;
+end;
+$;
+
+create or replace function public.admin_demote_account(target_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if not public.admin_has_permission('admins.manage') then
+    raise exception 'Administrator management permission required.' using errcode = '42501';
+  end if;
+  if target_user_id = auth.uid() then
+    raise exception 'You cannot revoke your own administrator access.';
+  end if;
+  update public.profiles
+    set role='customer', admin_permissions_configured=false
+    where id=target_user_id and role='admin';
+  if not found then raise exception 'Administrator account not found.'; end if;
+  delete from public.admin_permission_grants where user_id=target_user_id;
+end;
+$;
+
+revoke all on function public.admin_promote_customer(uuid,text[]) from public, anon;
+revoke all on function public.admin_replace_permissions(uuid,text[]) from public, anon;
+revoke all on function public.admin_demote_account(uuid) from public, anon;
+grant execute on function public.admin_promote_customer(uuid,text[]) to authenticated;
+grant execute on function public.admin_replace_permissions(uuid,text[]) to authenticated;
+grant execute on function public.admin_demote_account(uuid) to authenticated;
+
 commit;
