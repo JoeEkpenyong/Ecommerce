@@ -21,8 +21,10 @@ Deno.serve(async (req) => {
     const { data: order, error } = await admin.from("orders").select("*").eq("id", order_id).eq("user_id", user.id).single();
     if (error || !order) return reply({ error: "Order not found." }, 404);
     if (order.status !== "pending_payment") return reply({ error: "This order is not awaiting payment." }, 409);
+    if (String(order.currency || "").trim().toUpperCase() !== "NGN") return reply({ error: "This order is not denominated in NGN. Please create a new order." }, 409);
     const reference = "SHOPCO-" + crypto.randomUUID().replaceAll("-", "");
     const amount = Math.round(Number(order.total) * 100);
+    if (!Number.isSafeInteger(amount) || amount <= 0) return reply({ error: "The order amount is invalid." }, 400);
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
@@ -30,7 +32,7 @@ Deno.serve(async (req) => {
     });
     const result = await response.json();
     if (!response.ok || !result.status) return reply({ error: result.message || "Could not start payment." }, 502);
-    const { error: paymentError } = await admin.from("payments").insert({ order_id: order.id, reference, amount: order.total, currency: order.currency });
+    const { error: paymentError } = await admin.from("payments").insert({ order_id: order.id, reference, amount: order.total, currency: "NGN" });
     if (paymentError) throw paymentError;
     return reply({ authorization_url: result.data.authorization_url, reference, order_number: order.order_number });
   } catch (error) {
