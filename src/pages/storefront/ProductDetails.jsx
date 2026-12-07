@@ -260,7 +260,7 @@ export default function ProductDetails() {
                     <option>Highest Rating</option>
                     <option>Lowest Rating</option>
                   </select>
-                  <button type="button" onClick={() => navigate(user ? '/account/reviews' : '/login', user ? undefined : { state: { from: '/account/reviews' } })}>Write a Review</button>
+                  <button type="button" onClick={() => navigate(user ? '/account/reviews' : '/login', user ? undefined : { state: { from: { pathname: '/account/reviews' } } })}>Write a Review</button>
                 </div>
               </div>
               <div className="pd-review-grid">
