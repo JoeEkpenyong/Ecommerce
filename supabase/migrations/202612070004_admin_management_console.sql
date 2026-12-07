@@ -642,4 +642,24 @@ create policy "admins delete homepage banners" on storage.objects
 for delete to authenticated
 using (bucket_id='homepage-media' and public.admin_has_permission('homepage.manage'));
 
+
+create or replace function public.ensure_shopco_variant_inventory()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  insert into public.inventory(product_id,variant_id,quantity_on_hand,quantity_reserved,reorder_level)
+  values(new.product_id,new.id,0,0,0)
+  on conflict (variant_id) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists ensure_variant_inventory on public.product_variants;
+create trigger ensure_variant_inventory
+after insert on public.product_variants
+for each row execute function public.ensure_shopco_variant_inventory();
+
 commit;
