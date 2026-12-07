@@ -181,7 +181,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     const form = new FormData(event.currentTarget);
     act(async () => {
       const bannerFile = form.get('banner_image');
-      const uploadedImage = bannerFile instanceof File && bannerFile.size ? await uploadStoreImage(bannerFile, 'products') : null;
+      const uploadedImage = bannerFile instanceof File && bannerFile.size ? await uploadStoreImage(bannerFile, 'homepage') : null;
       await adminSaveBanner({
         ...(edit?.id ? { id: edit.id } : {}),
         title: String(form.get('title')),
