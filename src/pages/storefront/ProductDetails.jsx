@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { addToCart, getProduct, getProducts } from '../../data/products.js';
+import { addToCart, getProduct, getProducts } from '../../data/products.js';\nimport { money } from '../../services/storeService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
 import '../../styles/ProductDetails.css';
@@ -127,8 +127,8 @@ export default function ProductDetails() {
           </div>
 
           <div className="pd-price-line">
-            <strong>${product.price}</strong>
-            {product.oldPrice && <del>${product.oldPrice}</del>}
+            <strong>{money(product.price)}</strong>
+            {product.oldPrice && <del>{money(product.oldPrice)}</del>}
             {discount && <span className="pd-discount">-{discount}%</span>}
           </div>
 
@@ -292,8 +292,8 @@ export default function ProductDetails() {
               )}
               {item.price != null && (
                 <div className="pd-related-price">
-                  <span>${item.price}</span>
-                  {item.oldPrice && <del>${item.oldPrice}</del>}
+                  <span>{money(item.price)}</span>
+                  {item.oldPrice && <del>{money(item.oldPrice)}</del>}
                 </div>
               )}
             </Link>
