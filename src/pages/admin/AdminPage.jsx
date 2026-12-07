@@ -221,7 +221,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
 
   const renderProducts = () => <>
     <button className="admin-primary" onClick={() => setEdit({})}>Add product</button>
-    {edit && <form className="admin-form" onSubmit={saveProduct}>
+    {edit && !edit.variantEdit && <form className="admin-form" onSubmit={saveProduct}>
       <h2>{edit.id ? 'Edit product' : 'New product'}</h2>
       <Field label="Product name"><input name="name" defaultValue={edit.name || ''} required /></Field>
       <Field label="Slug"><input name="slug" defaultValue={edit.slug || ''} placeholder="Generated from product name" /></Field>
@@ -234,12 +234,37 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <label className="admin-check"><input name="featured" type="checkbox" defaultChecked={edit.featured ?? false} /> Featured product</label>
       <button className="admin-primary" disabled={busy}>Save product</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
     </form>}
+    {edit?.variantEdit && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault(); const form = new FormData(event.currentTarget);
+      act(async () => {
+        await adminSaveVariant({
+          ...(edit.variantId ? { id: edit.variantId } : {}),
+          product_id: edit.product_id,
+          size: String(form.get('size') || '') || null,
+          color: String(form.get('color') || '') || null,
+          sku: String(form.get('sku') || '') || null,
+          price: String(form.get('price') || '') ? Number(form.get('price')) : null,
+          active: form.get('active') === 'on',
+        });
+        setEdit(null);
+      }, 'Product variant saved.');
+    }}>
+      <h2>Manage variant: {edit.productName}</h2>
+      <Field label="Size"><input name="size" defaultValue={edit.size || ''} placeholder="Small, Medium, Large..." /></Field>
+      <Field label="Colour"><input name="color" defaultValue={edit.color || ''} placeholder="Colour name or hex value" /></Field>
+      <Field label="SKU"><input name="sku" defaultValue={edit.sku || ''} /></Field>
+      <Field label="Variant price (NGN, optional)"><input name="price" type="number" min="0" step="0.01" defaultValue={edit.price ?? ''} /></Field>
+      <label className="admin-check"><input type="checkbox" name="active" defaultChecked={edit.active ?? true} /> Active</label>
+      <button className="admin-primary" disabled={busy}>Save variant</button>
+      <button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
     <Table rows={data?.products || []} columns={[
       { label: 'Product', render: (p) => <><strong>{p.name}</strong><small>{p.slug}</small></> },
       { label: 'Category', render: (p) => p.categories?.name || '—' },
       { label: 'Price', render: (p) => money(p.price) },
+      { label: 'Variants', render: (p) => (p.product_variants || []).map((v) => [v.size, v.color].filter(Boolean).join(' / ') || v.sku || 'Standard').join(', ') || 'No variants' },
       { label: 'Status', render: (p) => p.active ? 'Published' : 'Hidden' },
-      { label: 'Actions', render: (p) => <><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => act(() => adminDeleteProduct(p.id), 'Product deleted.')}>Delete</button></> },
+      { label: 'Actions', render: (p) => <><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => setEdit({ variantEdit: true, product_id: p.id, productName: p.name })}>Add variant</button><button onClick={() => act(() => adminDeleteProduct(p.id), 'Product deleted.')}>Delete</button></> },
     ]} />
   </>;
 
