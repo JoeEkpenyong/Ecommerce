@@ -1,0 +1,210 @@
+import { supabase } from '../config/supabase.js';
+
+function db() {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  return supabase;
+}
+
+async function run(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data ?? [];
+}
+
+export const ADMIN_MODULES = [
+  { key: 'catalogue.manage', label: 'Products and categories' },
+  { key: 'inventory.manage', label: 'Inventory' },
+  { key: 'customers.manage', label: 'Customers' },
+  { key: 'orders.manage', label: 'Orders' },
+  { key: 'payments.view', label: 'Payment records' },
+  { key: 'refunds.manage', label: 'Refunds' },
+  { key: 'shipping.manage', label: 'Delivery and shipping' },
+  { key: 'returns.manage', label: 'Returns' },
+  { key: 'disputes.manage', label: 'Disputes and support' },
+  { key: 'reviews.manage', label: 'Product reviews' },
+  { key: 'discounts.manage', label: 'Discounts and coupons' },
+  { key: 'homepage.manage', label: 'Homepage content' },
+  { key: 'analytics.view', label: 'Sales analytics and audit logs' },
+  { key: 'settings.manage', label: 'Website settings' },
+  { key: 'admins.manage', label: 'Administrator accounts' },
+];
+
+export async function getAdminSectionData(section) {
+  const queries = {
+    dashboard: async () => {
+      const [products, orders, customers, payments, inventory] = await Promise.all([
+        run(db().from('products').select('id,active')),
+        run(db().from('orders').select('id,status,total,currency,created_at')),
+        run(db().from('profiles').select('id').eq('role', 'customer')),
+        run(db().from('payments').select('id,status,amount,currency')),
+        run(db().from('inventory').select('id,quantity_on_hand,quantity_reserved,reorder_level')),
+      ]);
+      return { products, orders, customers, payments, inventory };
+    },
+    products: () => run(db().from('products').select('*,categories(id,name),product_variants(id,size,color,sku,price,active),inventory(id,quantity_on_hand,quantity_reserved,reorder_level)').order('created_at', { ascending: false })),
+    categories: () => run(db().from('categories').select('*').order('name')),
+    inventory: () => run(db().from('inventory').select('*,products(id,name,sku),product_variants(id,name,size,color,sku)').order('updated_at', { ascending: false })),
+    customers: () => run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'customer').order('created_at', { ascending: false })),
+    orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*)').order('created_at', { ascending: false })),
+    payments: () => run(db().from('payments').select('*,orders(order_number,customer_name,email,status,total)').order('created_at', { ascending: false })),
+    refunds: () => run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status)').order('created_at', { ascending: false })),
+    shipping: () => run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })),
+    returns: () => run(db().from('returns').select('*,orders(order_number,customer_name,email),order_items(product_name,quantity)').order('created_at', { ascending: false })),
+    disputes: () => run(db().from('disputes').select('*,orders(order_number,customer_name,email),dispute_messages(*)').order('created_at', { ascending: false })),
+    reviews: () => run(db().from('reviews').select('*,products(name,slug),profiles(full_name,email)').order('created_at', { ascending: false })),
+    coupons: () => run(db().from('coupons').select('*').order('created_at', { ascending: false })),
+    homepage: () => run(db().from('promotional_banners').select('*').order('sort_order').order('created_at', { ascending: false })),
+    settings: () => run(db().from('store_settings').select('*').order('setting_key')),
+    analytics: async () => {
+      const [orders, payments, products, inventory, logs] = await Promise.all([
+        run(db().from('orders').select('id,status,total,currency,created_at')),
+        run(db().from('payments').select('id,status,amount,currency,paid_at')),
+        run(db().from('products').select('id,name,active')),
+        run(db().from('inventory').select('quantity_on_hand,quantity_reserved,reorder_level,products(name)')),
+        run(db().from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100)),
+      ]);
+      return { orders, payments, products, inventory, logs };
+    },
+    admins: async () => {
+      const [admins, grants] = await Promise.all([
+        run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'admin').order('created_at')),
+        run(db().from('admin_permission_grants').select('*').order('permission_key')),
+      ]);
+      return { admins, grants };
+    },
+  };
+  if (!queries[section]) throw new Error('Unknown administrator section.');
+  return queries[section]();
+}
+
+export async function adminSaveProduct(product) {
+  const { data, error } = await db().from('products').upsert({ ...product, currency: 'NGN' }).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function adminDeleteProduct(id) {
+  const { error } = await db().from('products').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminSaveCategory(category) {
+  const { data, error } = await db().from('categories').upsert(category).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function adminDeleteCategory(id) {
+  const { error } = await db().from('categories').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminSaveVariant(variant) {
+  const { data, error } = await db().from('product_variants').upsert(variant).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function adminAdjustStock({ inventoryId, quantity, reorderLevel, reason }) {
+  const { data, error } = await db().rpc('admin_adjust_shopco_inventory', {
+    p_inventory_id: inventoryId,
+    p_quantity_on_hand: Number(quantity),
+    p_reorder_level: Number(reorderLevel),
+    p_reason: reason || 'Administrator stock adjustment',
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminUpdateCustomer(id, changes) {
+  const { error } = await db().from('profiles').update(changes).eq('id', id).eq('role', 'customer');
+  if (error) throw error;
+}
+
+export async function adminUpdateOrder(id, changes) {
+  const { error } = await db().from('orders').update(changes).eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminSaveShipment(shipment) {
+  const { data, error } = await db().from('shipments').upsert(shipment).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function adminUpdateReturn(id, changes) {
+  const { error } = await db().from('returns').update(changes).eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminResolveDispute({ disputeId, status, resolution }) {
+  const { data, error } = await db().rpc('admin_resolve_shopco_dispute', {
+    p_dispute_id: disputeId,
+    p_status: status,
+    p_resolution: resolution,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminUpdateReview(id, changes) {
+  const { error } = await db().from('reviews').update(changes).eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminSaveCoupon(coupon) {
+  const payload = { ...coupon, code: coupon.code.trim().toUpperCase() };
+  const { data, error } = await db().from('coupons').upsert(payload).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function adminSaveBanner(banner) {
+  const { data, error } = await db().from('promotional_banners').upsert(banner).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function adminDeleteBanner(id) {
+  const { error } = await db().from('promotional_banners').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminSaveSetting(id, settingValue) {
+  const { error } = await db().from('store_settings')
+    .update({ setting_value: settingValue })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminSetAccountRole(userId, role) {
+  if (!['customer', 'admin'].includes(role)) throw new Error('Invalid account role.');
+  const { error } = await db().from('profiles').update({ role }).eq('id', userId);
+  if (error) throw error;
+  if (role === 'customer') {
+    const { error: grantError } = await db().from('admin_permission_grants').delete().eq('user_id', userId);
+    if (grantError) throw grantError;
+  }
+}
+
+export async function adminSetPermissions(userId, permissionKeys) {
+  const { error: deleteError } = await db().from('admin_permission_grants').delete().eq('user_id', userId);
+  if (deleteError) throw deleteError;
+  if (!permissionKeys.length) return;
+  const { data: { user }, error: userError } = await db().auth.getUser();
+  if (userError) throw userError;
+  const rows = permissionKeys.map((permission_key) => ({
+    user_id: userId,
+    permission_key,
+    granted_by: user.id,
+  }));
+  const { error } = await db().from('admin_permission_grants').insert(rows);
+  if (error) throw error;
+}
+
+export async function adminProcessRefund(refundId) {
+  const { data, error } = await db().functions.invoke('process-refund', { body: { refund_id: refundId } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
