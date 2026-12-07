@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getProduct, readCart, saveCart } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
+import { loadCustomerCart, persistCustomerCart } from '../../services/cartService.js';
 import '../../styles/cart.css';
 
 export default function Cart() {
@@ -11,6 +12,11 @@ export default function Cart() {
   const [discount, setDiscount] = useState(0);
   const [notice, setNotice] = useState('');
   const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!user) return;
+    loadCustomerCart().then(setItems).catch((error) => setNotice(error.message || 'Your saved cart could not be loaded.'));
+  }, [user?.id]);
 
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + (getProduct(item.id)?.price || 0) * item.quantity, 0),
@@ -22,6 +28,7 @@ export default function Cart() {
   const updateCart = (nextItems) => {
     setItems(nextItems);
     saveCart(nextItems);
+    if (user) persistCustomerCart(nextItems).catch((error) => setNotice(error.message || 'Your saved cart could not be updated.'));
   };
 
   const changeQuantity = (key, amount) => {
