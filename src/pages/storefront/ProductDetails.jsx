@@ -28,13 +28,13 @@ export default function ProductDetails() {
   const [wishlistBusy, setWishlistBusy] = useState(false);
   const [cartBusy, setCartBusy] = useState(false);
   const productSlug = product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  const uploadedProductGallery = [
-    '/images/Products/image%201.png',
-    '/images/52ce3b469d8d7ff6e33f95a574450e07218fc909.png',
-    '/images/51c45a78b417beff6f8fa6310534f3755fd23c5a.png',
-  ];
+  const uploadedColorImages = {
+    '#111111': '/images/Black%20Pictures/Black%20Onelife%20Authenticity%20T-Shirt.png',
+    '#ffffff': '/images/White%20Picture/OneLife%20Always%20Authentic%20T-Shirt.png',
+    '#e7c9a9': '/images/Light%20Brown/Tan%20Onelife%20Always%20Graphic%20T-Shirt.png',
+  };
   const baseProductImages = product.id === '1'
-    ? uploadedProductGallery
+    ? [uploadedColorImages['#111111']]
     : Array.isArray(product.images) && product.images.length
       ? product.images
       : [product.image];
@@ -46,7 +46,10 @@ export default function ProductDetails() {
   const [databaseColorImages, setDatabaseColorImages] = useState({});
   const [databaseImageUrl, setDatabaseImageUrl] = useState('');
   const databaseColorKey = Object.keys(databaseColorImages).find((key) => key.toLowerCase() === String(color).toLowerCase());
-  const configuredColorImages = databaseColorImages[databaseColorKey] ?? product.color_images?.[color] ?? product.colorImages?.[color];
+  const uploadedColorImage = product.id === '1'
+    ? uploadedColorImages[String(color).toLowerCase()]
+    : null;
+  const configuredColorImages = uploadedColorImage ?? databaseColorImages[databaseColorKey] ?? product.color_images?.[color] ?? product.colorImages?.[color];
   const productImages = Array.isArray(configuredColorImages)
     ? configuredColorImages.filter(Boolean)
     : typeof configuredColorImages === 'string' && configuredColorImages
