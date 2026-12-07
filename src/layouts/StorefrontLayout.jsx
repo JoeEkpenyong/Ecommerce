@@ -12,7 +12,7 @@ export default function StorefrontLayout() {
 
   const isCartPage = pathname === '/cart';
   const isCheckoutPage = pathname === '/checkout';
-  const hideHeaderAndFooter = isCartPage || isCheckoutPage;
+  const hideHeaderAndFooter = isCheckoutPage;
 
   return (
     <>
