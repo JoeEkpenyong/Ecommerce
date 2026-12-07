@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
     }));
     if (items.some((item: any) => (!item.product_id && !item.product_slug) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) return reply({ error: "One or more cart items are invalid." }, 400);
     const admin = createClient(url, serviceKey);
-    const shippingFee = Number(Deno.env.get("SHOPCO_SHIPPING_FEE") || "0");
+    const shippingFee = Number(Deno.env.get("SHOPCO_SHIPPING_FEE") || "22500");
     if (!Number.isFinite(shippingFee) || shippingFee < 0) return reply({ error: "Shipping is not configured correctly." }, 503);
     const { data: order, error } = await admin.rpc("create_shopco_order", {
       p_user_id: user.id, p_items: items, p_address: body.address,
