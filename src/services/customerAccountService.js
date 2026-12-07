@@ -196,3 +196,18 @@ export async function getCustomerSupportRecords() {
   if (disputes.error) throw disputes.error;
   return { returns: returns.data || [], disputes: disputes.data || [] };
 }
+
+
+export async function getPublishedProductReviews(productSlug) {
+  const { data: product, error: productError } = await client().from('products')
+    .select('id').eq('slug', productSlug).maybeSingle();
+  if (productError) throw productError;
+  if (!product) return [];
+  const { data, error } = await client().from('reviews')
+    .select('id,rating,title,body,verified_purchase,created_at')
+    .eq('product_id', product.id)
+    .eq('status', 'published')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
