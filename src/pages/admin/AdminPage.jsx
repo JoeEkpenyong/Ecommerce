@@ -1,1 +1,515 @@
-import{useMemo,useState}from'react';import{Link}from'react-router-dom';import{getAllOrders,getAdminProducts,money,saveAdminProducts,updateOrderStatus}from'../../services/storeService.js';import'../../styles/admin.css';const nav=['dashboard','products','orders','customers'];export default function AdminPage({section='dashboard'}){const[products,setProducts]=useState(getAdminProducts),[orders,setOrders]=useState(getAllOrders),[edit,setEdit]=useState(null),[note,setNote]=useState('');const customers=useMemo(()=>[...new Map(orders.map(o=>[o.email,{name:o.name,email:o.email,count:orders.filter(x=>x.email===o.email).length}])).values()],[orders]);const change=(id,status)=>{setOrders(updateOrderStatus(id,status));setNote('Status updated in local demo data.');};const remove=id=>{const next=products.filter(p=>p.id!==id);setProducts(next);saveAdminProducts(next);};const save=e=>{e.preventDefault();const d=new FormData(e.currentTarget),p={id:edit?.id||'local-'+Date.now(),name:d.get('name'),category:d.get('category'),style:d.get('style'),price:+d.get('price'),oldPrice:+d.get('oldPrice')||null,image:d.get('image')||'/images/image%207.png',sizes:['Small','Medium','Large','X-Large'],colors:['#111'],rating:4.5,reviews:0,description:d.get('description')};const next=edit?.id?products.map(x=>x.id===edit.id?p:x):[p,...products];setProducts(next);saveAdminProducts(next);setEdit(null);setNote('Product saved in this browser.');};return <main className="admin-page"><header><span>SHOP.CO MANAGEMENT</span><h1>{section==='dashboard'?'Dashboard':section[0].toUpperCase()+section.slice(1)}</h1><Link to="/">View storefront →</Link><Link to="/admin/media">Manage product and category images →</Link></header><div className="admin-layout"><nav>{nav.map(x=><Link className={section===x?'active':''} key={x} to={x==='dashboard'?'/admin':'/admin/'+x}>{x}</Link>)}</nav><section>{note&&<p>{note}</p>}{section==='dashboard'&&<><div className="admin-stats">{[['Products',products.length],['Orders',orders.length],['Customers',customers.length],['Pending',orders.filter(o=>o.status==='Pending').length]].map(([a,b])=><article key={a}>{a}<strong>{b}</strong></article>)}</div><h2>Recent orders</h2><Orders rows={orders.slice(0,6)} change={change}/></>}{section==='products'&&<><button className="admin-primary" onClick={()=>setEdit({})}>Add product</button>{edit&&<form className="admin-form" onSubmit={save}>{['name','category','style','price','oldPrice','image','description'].map(k=><label key={k}>{k}<input name={k} defaultValue={edit[k]||''} required={['name','category','price'].includes(k)}/></label>)}<button className="admin-primary">Save</button><button type="button" onClick={()=>setEdit(null)}>Cancel</button></form>}<table><thead><tr><th>Product</th><th>Price</th><th>Actions</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td>{p.name}</td><td>{money(p.price)}</td><td><button onClick={()=>setEdit(p)}>Edit</button><button onClick={()=>remove(p.id)}>Delete</button></td></tr>)}</tbody></table></>}{section==='orders'&&<><h2>Orders</h2><Orders rows={orders} change={change}/></>}{section==='customers'&&<><h2>Customers from orders</h2><table><thead><tr><th>Name</th><th>Email</th><th>Orders</th></tr></thead><tbody>{customers.map(c=><tr key={c.email}><td>{c.name}</td><td>{c.email}</td><td>{c.count}</td></tr>)}</tbody></table></>}</section></div><p className="admin-note">Demo admin records are browser-local. A protected database and server-side authorization are required before live use.</p></main>;}function Orders({rows,change}){return rows.length?<div className="admin-table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody>{rows.map(o=><tr key={o.id}><td>{o.id}</td><td>{o.name}<small>{o.email}</small></td><td>{money(o.total)}</td><td><select value={o.status} onChange={e=>change(o.id,e.target.value)}>{['Pending','Processing','Shipped','Delivered','Cancelled'].map(s=><option key={s}>{s}</option>)}</select></td></tr>)}</tbody></table></div>:<p>No orders yet.</p>;}
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
+import {
+  ADMIN_MODULES,
+  adminAdjustStock,
+  adminDeleteBanner,
+  adminDeleteCategory,
+  adminDeleteProduct,
+  adminProcessRefund,
+  adminResolveDispute,
+  adminSaveBanner,
+  adminSaveCategory,
+  adminSaveCoupon,
+  adminSaveProduct,
+  adminSaveSetting,
+  adminSaveVariant,
+  adminSetAccountRole,
+  adminSetPermissions,
+  adminUpdateCustomer,
+  adminUpdateOrder,
+  adminUpdateReturn,
+  adminUpdateReview,
+  getAdminSectionData,
+} from '../../services/adminService.js';
+import { money } from '../../services/storeService.js';
+import '../../styles/admin.css';
+
+const SECTIONS = [
+  ['dashboard', 'Dashboard', 'dashboard'],
+  ['products', 'Products', 'catalogue.manage'],
+  ['categories', 'Categories', 'catalogue.manage'],
+  ['inventory', 'Inventory', 'inventory.manage'],
+  ['customers', 'Customers', 'customers.manage'],
+  ['orders', 'Orders', 'orders.manage'],
+  ['payments', 'Payments', 'payments.view'],
+  ['refunds', 'Refunds', 'refunds.manage'],
+  ['shipping', 'Delivery and shipping', 'shipping.manage'],
+  ['returns', 'Returns', 'returns.manage'],
+  ['disputes', 'Disputes and support', 'disputes.manage'],
+  ['reviews', 'Product reviews', 'reviews.manage'],
+  ['coupons', 'Discounts and coupons', 'discounts.manage'],
+  ['homepage', 'Homepage content', 'homepage.manage'],
+  ['analytics', 'Reports and analytics', 'analytics.view'],
+  ['settings', 'Website settings', 'settings.manage'],
+  ['admins', 'Administrators', 'admins.manage'],
+];
+
+const titleFor = (section) => SECTIONS.find(([key]) => key === section)?.[1] || 'Dashboard';
+const date = (value) => value ? new Date(value).toLocaleString() : '—';
+const valueOrDash = (value) => value === null || value === undefined || value === '' ? '—' : String(value);
+const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function Table({ columns, rows, empty = 'No records found.' }) {
+  return <div className="admin-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column.label}>{column.label}</th>)}</tr></thead>
+    <tbody>{rows.length ? rows.map((row, index) => <tr key={row.id || row.key || index}>{columns.map((column) => <td key={column.label}>{column.render ? column.render(row) : valueOrDash(row[column.key])}</td>)}</tr>) : <tr><td colSpan={columns.length}>{empty}</td></tr>}</tbody>
+  </table></div>;
+}
+
+function Field({ label, children }) {
+  return <label>{label}{children}</label>;
+}
+
+export default function AdminPage({ section: initialSection = 'dashboard' }) {
+  const params = useParams();
+  const section = params.section || initialSection;
+  const { user } = useAuth();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [edit, setEdit] = useState(null);
+  const [extra, setExtra] = useState({});
+  const [permissionDrafts, setPermissionDrafts] = useState({});
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      setData(await getAdminSectionData(section));
+    } catch (error) {
+      setNotice(error.message || 'Administrator data could not be loaded.');
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [section]);
+
+  useEffect(() => {
+    setNotice('');
+    setEdit(null);
+    refresh();
+  }, [refresh]);
+
+  const act = async (callback, successMessage) => {
+    setBusy(true);
+    setNotice('');
+    try {
+      await callback();
+      setNotice(successMessage);
+      await refresh();
+    } catch (error) {
+      setNotice(error.message || 'The operation could not be completed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const customers = useMemo(() => data?.customers || [], [data]);
+  const orders = useMemo(() => data?.orders || [], [data]);
+
+  const saveProduct = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get('name')).trim();
+    const payload = {
+      ...(edit?.id ? { id: edit.id } : {}),
+      name,
+      slug: slugify(String(form.get('slug') || name)),
+      description: String(form.get('description') || ''),
+      category_id: String(form.get('category_id') || '') || null,
+      price: Number(form.get('price')),
+      compare_at_price: String(form.get('compare_at_price') || '') ? Number(form.get('compare_at_price')) : null,
+      currency: 'NGN',
+      image_url: String(form.get('image_url') || ''),
+      active: form.get('active') === 'on',
+      featured: form.get('featured') === 'on',
+    };
+    act(async () => { await adminSaveProduct(payload); setEdit(null); }, 'Product saved to Supabase.');
+  };
+
+  const saveCategory = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get('name')).trim();
+    act(async () => {
+      await adminSaveCategory({
+        ...(edit?.id ? { id: edit.id } : {}),
+        name,
+        slug: slugify(String(form.get('slug') || name)),
+        description: String(form.get('description') || ''),
+        active: form.get('active') === 'on',
+      });
+      setEdit(null);
+    }, 'Category saved to Supabase.');
+  };
+
+  const saveCoupon = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    act(async () => {
+      await adminSaveCoupon({
+        ...(edit?.id ? { id: edit.id } : {}),
+        code: String(form.get('code')),
+        description: String(form.get('description') || ''),
+        discount_type: String(form.get('discount_type')),
+        discount_value: Number(form.get('discount_value')),
+        minimum_order_amount: Number(form.get('minimum_order_amount') || 0),
+        maximum_discount_amount: String(form.get('maximum_discount_amount') || '') ? Number(form.get('maximum_discount_amount')) : null,
+        usage_limit: String(form.get('usage_limit') || '') ? Number(form.get('usage_limit')) : null,
+        usage_per_customer: Number(form.get('usage_per_customer') || 1),
+        active: form.get('active') === 'on',
+        starts_at: String(form.get('starts_at') || '') || null,
+        expires_at: String(form.get('expires_at') || '') || null,
+      });
+      setEdit(null);
+    }, 'Coupon saved.');
+  };
+
+  const saveBanner = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    act(async () => {
+      await adminSaveBanner({
+        ...(edit?.id ? { id: edit.id } : {}),
+        title: String(form.get('title')),
+        subtitle: String(form.get('subtitle') || ''),
+        image_url: String(form.get('image_url') || ''),
+        link_url: String(form.get('link_url') || ''),
+        placement: String(form.get('placement')),
+        sort_order: Number(form.get('sort_order') || 0),
+        active: form.get('active') === 'on',
+        starts_at: String(form.get('starts_at') || '') || null,
+        ends_at: String(form.get('ends_at') || '') || null,
+      });
+      setEdit(null);
+    }, 'Promotional content saved.');
+  };
+
+  const renderDashboard = () => {
+    const products = data?.products || [];
+    const payments = data?.payments || [];
+    const inventory = data?.inventory || [];
+    const paidOrders = orders.filter((order) => ['paid', 'processing', 'shipped', 'delivered'].includes(order.status));
+    const revenue = payments.filter((payment) => payment.status === 'success').reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+    const lowStock = inventory.filter((item) => item.quantity_on_hand - item.quantity_reserved <= item.reorder_level);
+    return <>
+      <div className="admin-stats">
+        {[['Products', products.length], ['Orders', orders.length], ['Customers', customers.length], ['Paid revenue', money(revenue)]].map(([label, value]) => <article key={label}>{label}<strong>{value}</strong></article>)}
+      </div>
+      <div className="admin-stats">
+        {[['Paid / active orders', paidOrders.length], ['Successful payments', payments.filter((p) => p.status === 'success').length], ['Low-stock items', lowStock.length], ['Active catalogue', products.filter((p) => p.active).length]].map(([label, value]) => <article key={label}>{label}<strong>{value}</strong></article>)}
+      </div>
+      <h2>Recent orders</h2>
+      <Table columns={[
+        { label: 'Order', render: (row) => row.order_number },
+        { label: 'Customer', render: (row) => row.customer_name },
+        { label: 'Total', render: (row) => money(row.total) },
+        { label: 'Status', key: 'status' },
+        { label: 'Date', render: (row) => date(row.created_at) },
+      ]} rows={orders.slice(0, 8)} />
+      <h2>Stock requiring attention</h2>
+      <Table columns={[
+        { label: 'Product', render: (row) => row.products?.name },
+        { label: 'On hand', key: 'quantity_on_hand' },
+        { label: 'Reserved', key: 'quantity_reserved' },
+        { label: 'Reorder at', key: 'reorder_level' },
+      ]} rows={lowStock} />
+    </>;
+  };
+
+  const renderProducts = () => <>
+    <button className="admin-primary" onClick={() => setEdit({})}>Add product</button>
+    {edit && <form className="admin-form" onSubmit={saveProduct}>
+      <h2>{edit.id ? 'Edit product' : 'New product'}</h2>
+      <Field label="Product name"><input name="name" defaultValue={edit.name || ''} required /></Field>
+      <Field label="Slug"><input name="slug" defaultValue={edit.slug || ''} placeholder="Generated from product name" /></Field>
+      <Field label="Category"><select name="category_id" defaultValue={edit.category_id || ''}><option value="">Uncategorised</option>{(data?.categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+      <Field label="Price (NGN)"><input name="price" type="number" min="0" step="0.01" defaultValue={edit.price ?? ''} required /></Field>
+      <Field label="Compare-at price (NGN)"><input name="compare_at_price" type="number" min="0" step="0.01" defaultValue={edit.compare_at_price ?? ''} /></Field>
+      <Field label="Image URL"><input name="image_url" defaultValue={edit.image_url || ''} /></Field>
+      <Field label="Description"><textarea name="description" rows="3" defaultValue={edit.description || ''} /></Field>
+      <label className="admin-check"><input name="active" type="checkbox" defaultChecked={edit.active ?? true} /> Published</label>
+      <label className="admin-check"><input name="featured" type="checkbox" defaultChecked={edit.featured ?? false} /> Featured product</label>
+      <button className="admin-primary" disabled={busy}>Save product</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+    <Table rows={data || []} columns={[
+      { label: 'Product', render: (p) => <><strong>{p.name}</strong><small>{p.slug}</small></> },
+      { label: 'Category', render: (p) => p.categories?.name || '—' },
+      { label: 'Price', render: (p) => money(p.price) },
+      { label: 'Status', render: (p) => p.active ? 'Published' : 'Hidden' },
+      { label: 'Actions', render: (p) => <><button onClick={() => setEdit(p)}>Edit</button><button onClick={() => act(() => adminDeleteProduct(p.id), 'Product deleted.')}>Delete</button></> },
+    ]} />
+  </>;
+
+  const renderCategories = () => <>
+    <button className="admin-primary" onClick={() => setEdit({})}>Add category</button>
+    {edit && <form className="admin-form" onSubmit={saveCategory}>
+      <Field label="Category name"><input name="name" defaultValue={edit.name || ''} required /></Field>
+      <Field label="Slug"><input name="slug" defaultValue={edit.slug || ''} /></Field>
+      <Field label="Description"><textarea name="description" defaultValue={edit.description || ''} /></Field>
+      <label className="admin-check"><input type="checkbox" name="active" defaultChecked={edit.active ?? true} /> Visible in storefront</label>
+      <button className="admin-primary" disabled={busy}>Save category</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+    <Table rows={data || []} columns={[
+      { label: 'Category', key: 'name' }, { label: 'Slug', key: 'slug' },
+      { label: 'Status', render: (c) => c.active ? 'Active' : 'Hidden' },
+      { label: 'Actions', render: (c) => <><button onClick={() => setEdit(c)}>Edit</button><button onClick={() => act(() => adminDeleteCategory(c.id), 'Category deleted.')}>Delete</button></> },
+    ]} />
+  </>;
+
+  const renderInventory = () => <>
+    <Table rows={data || []} columns={[
+      { label: 'Product / variant', render: (i) => <><strong>{i.products?.name}</strong><small>{i.product_variants?.size || 'Standard'} · {i.product_variants?.color || 'Any colour'}</small></> },
+      { label: 'On hand', key: 'quantity_on_hand' }, { label: 'Reserved', key: 'quantity_reserved' },
+      { label: 'Available', render: (i) => i.quantity_on_hand - i.quantity_reserved },
+      { label: 'Reorder level', key: 'reorder_level' },
+      { label: 'Action', render: (i) => <button onClick={() => setEdit({ ...i, stockEdit: true })}>Adjust stock</button> },
+    ]} />
+    {edit?.stockEdit && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault(); const form = new FormData(event.currentTarget);
+      act(() => adminAdjustStock({ inventoryId: edit.id, quantity: form.get('quantity'), reorderLevel: form.get('reorder_level'), reason: form.get('reason') }), 'Inventory updated and movement logged.');
+      setEdit(null);
+    }}>
+      <h2>Adjust stock: {edit.products?.name}</h2>
+      <Field label="New quantity on hand"><input name="quantity" type="number" min={edit.quantity_reserved} defaultValue={edit.quantity_on_hand} required /></Field>
+      <Field label="Reorder level"><input name="reorder_level" type="number" min="0" defaultValue={edit.reorder_level} required /></Field>
+      <Field label="Reason"><input name="reason" defaultValue="Administrator stock adjustment" required /></Field>
+      <button className="admin-primary" disabled={busy}>Save stock adjustment</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+  </>;
+
+  const renderCustomers = () => <Table rows={data || []} columns={[
+    { label: 'Customer', render: (c) => <><strong>{c.full_name || 'Customer'}</strong><small>{c.email}</small></> },
+    { label: 'Phone', key: 'phone' }, { label: 'Joined', render: (c) => date(c.created_at) },
+    { label: 'Actions', render: (c) => <button onClick={() => setEdit(c)}>Edit details</button> },
+  ]} />;
+
+  const renderOrders = () => <Table rows={data || []} columns={[
+    { label: 'Order', render: (o) => <><strong>{o.order_number}</strong><small>{date(o.created_at)}</small></> },
+    { label: 'Customer', render: (o) => <><strong>{o.customer_name}</strong><small>{o.email}</small></> },
+    { label: 'Items', render: (o) => (o.order_items || []).map((i) => i.product_name + ' × ' + i.quantity).join(', ') },
+    { label: 'Total', render: (o) => money(o.total) },
+    { label: 'Status', render: (o) => <select value={o.status} onChange={(e) => act(() => adminUpdateOrder(o.id, { status: e.target.value }), 'Order status updated.')}>{['pending_payment','paid','processing','shipped','delivered','cancelled','refunded'].map((s) => <option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select> },
+  ]} />;
+
+  const renderPayments = () => <Table rows={data || []} columns={[
+    { label: 'Payment', render: (p) => <><strong>{p.reference}</strong><small>{p.provider}</small></> },
+    { label: 'Order', render: (p) => p.orders?.order_number },
+    { label: 'Customer', render: (p) => p.orders?.email },
+    { label: 'Amount', render: (p) => money(p.amount) },
+    { label: 'Status', key: 'status' }, { label: 'Paid at', render: (p) => date(p.paid_at) },
+  ]} />;
+
+  const renderRefunds = () => <Table rows={data || []} columns={[
+    { label: 'Order', render: (r) => r.orders?.order_number },
+    { label: 'Customer', render: (r) => r.orders?.email },
+    { label: 'Amount', render: (r) => money(r.amount) },
+    { label: 'Reason', key: 'reason' }, { label: 'Status', key: 'status' },
+    { label: 'Action', render: (r) => r.status === 'requested' ? <button disabled={busy} onClick={() => act(() => adminProcessRefund(r.id), 'Refund processing was submitted to Paystack.')}>Process refund</button> : '—' },
+  ]} />;
+
+  const renderShipping = () => <>
+    <button className="admin-primary" onClick={() => setEdit({})}>Create shipment</button>
+    {edit && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault(); const form = new FormData(event.currentTarget);
+      const payload = {
+        ...(edit.id ? { id: edit.id } : {}),
+        order_id: String(form.get('order_id')),
+        carrier: String(form.get('carrier') || ''),
+        tracking_number: String(form.get('tracking_number') || ''),
+        tracking_url: String(form.get('tracking_url') || ''),
+        status: String(form.get('status')),
+        estimated_delivery_at: String(form.get('estimated_delivery_at') || '') || null,
+        notes: String(form.get('notes') || ''),
+      };
+      act(async () => { const { adminSaveShipment } = await import('../../services/databaseService.js'); await adminSaveShipment(payload); setEdit(null); }, 'Shipment information saved.');
+    }}>
+      <Field label="Order"><select name="order_id" defaultValue={edit.order_id || ''} required><option value="">Choose order</option>{orders.map((o) => <option key={o.id} value={o.id}>{o.order_number} — {o.customer_name}</option>)}</select></Field>
+      <Field label="Carrier"><input name="carrier" defaultValue={edit.carrier || ''} /></Field>
+      <Field label="Tracking number"><input name="tracking_number" defaultValue={edit.tracking_number || ''} /></Field>
+      <Field label="Tracking URL"><input name="tracking_url" type="url" defaultValue={edit.tracking_url || ''} /></Field>
+      <Field label="Shipment status"><select name="status" defaultValue={edit.status || 'pending'}>{['pending','processing','shipped','in_transit','out_for_delivery','delivered','failed','returned'].map((s) => <option key={s}>{s}</option>)}</select></Field>
+      <Field label="Estimated delivery"><input name="estimated_delivery_at" type="datetime-local" /></Field>
+      <Field label="Notes"><textarea name="notes" defaultValue={edit.notes || ''} /></Field>
+      <button className="admin-primary" disabled={busy}>Save shipment</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+    <Table rows={data || []} columns={[
+      { label: 'Order', render: (s) => s.orders?.order_number },
+      { label: 'Customer', render: (s) => s.orders?.email },
+      { label: 'Carrier / tracking', render: (s) => <>{s.carrier}<small>{s.tracking_number}</small></> },
+      { label: 'Status', key: 'status' }, { label: 'ETA', render: (s) => date(s.estimated_delivery_at) },
+      { label: 'Action', render: (s) => <button onClick={() => setEdit(s)}>Edit</button> },
+    ]} />
+  </>;
+
+  const renderReturns = () => <Table rows={data || []} columns={[
+    { label: 'Order', render: (r) => r.orders?.order_number },
+    { label: 'Customer', render: (r) => r.orders?.email },
+    { label: 'Reason', key: 'reason' }, { label: 'Details', key: 'details' }, { label: 'Status', key: 'status' },
+    { label: 'Update', render: (r) => <select value={r.status} onChange={(e) => act(() => adminUpdateReturn(r.id, { status: e.target.value }), 'Return request updated.')}>{['requested','approved','rejected','received','completed'].map((s) => <option key={s}>{s}</option>)}</select> },
+  ]} />;
+
+  const renderDisputes = () => <Table rows={data || []} columns={[
+    { label: 'Order', render: (d) => d.orders?.order_number },
+    { label: 'Customer', render: (d) => d.orders?.email },
+    { label: 'Subject', key: 'subject' }, { label: 'Description', key: 'description' }, { label: 'Status', key: 'status' },
+    { label: 'Resolve', render: (d) => <button onClick={() => setEdit(d)}>Review / resolve</button> },
+  ]} />;
+
+  const renderReviews = () => <Table rows={data || []} columns={[
+    { label: 'Product', render: (r) => r.products?.name },
+    { label: 'Customer', render: (r) => r.profiles?.email || r.profiles?.full_name },
+    { label: 'Rating', key: 'rating' }, { label: 'Review', render: (r) => <><strong>{r.title}</strong><small>{r.body}</small></> },
+    { label: 'Status', key: 'status' },
+    { label: 'Moderation', render: (r) => <><button onClick={() => act(() => adminUpdateReview(r.id, { status: 'published' }), 'Review published.')}>Publish</button><button onClick={() => act(() => adminUpdateReview(r.id, { status: 'rejected' }), 'Review rejected.')}>Reject</button></> },
+  ]} />;
+
+  const renderCoupons = () => <>
+    <button className="admin-primary" onClick={() => setEdit({})}>Create coupon</button>
+    {edit && <form className="admin-form" onSubmit={saveCoupon}>
+      <Field label="Coupon code"><input name="code" defaultValue={edit.code || ''} required /></Field>
+      <Field label="Description"><input name="description" defaultValue={edit.description || ''} /></Field>
+      <Field label="Discount type"><select name="discount_type" defaultValue={edit.discount_type || 'percentage'}><option value="percentage">Percentage</option><option value="fixed">Fixed NGN amount</option></select></Field>
+      <Field label="Discount value"><input name="discount_value" type="number" min="0.01" step="0.01" defaultValue={edit.discount_value || ''} required /></Field>
+      <Field label="Minimum order (NGN)"><input name="minimum_order_amount" type="number" min="0" defaultValue={edit.minimum_order_amount || 0} /></Field>
+      <Field label="Maximum discount (NGN)"><input name="maximum_discount_amount" type="number" min="0" defaultValue={edit.maximum_discount_amount || ''} /></Field>
+      <Field label="Usage limit"><input name="usage_limit" type="number" min="1" defaultValue={edit.usage_limit || ''} /></Field>
+      <Field label="Per customer"><input name="usage_per_customer" type="number" min="1" defaultValue={edit.usage_per_customer || 1} /></Field>
+      <Field label="Starts at"><input name="starts_at" type="datetime-local" /></Field>
+      <Field label="Expires at"><input name="expires_at" type="datetime-local" /></Field>
+      <label className="admin-check"><input name="active" type="checkbox" defaultChecked={edit.active ?? true} /> Active</label>
+      <button className="admin-primary" disabled={busy}>Save coupon</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+    <Table rows={data || []} columns={[
+      { label: 'Code', key: 'code' }, { label: 'Discount', render: (c) => c.discount_type === 'percentage' ? c.discount_value + '%' : money(c.discount_value) },
+      { label: 'Usage', render: (c) => c.usage_count + ' / ' + (c.usage_limit || '∞') },
+      { label: 'Expiry', render: (c) => date(c.expires_at) }, { label: 'Status', render: (c) => c.active ? 'Active' : 'Inactive' },
+      { label: 'Edit', render: (c) => <button onClick={() => setEdit(c)}>Edit</button> },
+    ]} />
+  </>;
+
+  const renderHomepage = () => <>
+    <button className="admin-primary" onClick={() => setEdit({})}>Add promotional banner</button>
+    {edit && <form className="admin-form" onSubmit={saveBanner}>
+      <Field label="Banner title"><input name="title" defaultValue={edit.title || ''} required /></Field>
+      <Field label="Subtitle"><input name="subtitle" defaultValue={edit.subtitle || ''} /></Field>
+      <Field label="Image URL"><input name="image_url" defaultValue={edit.image_url || ''} /></Field>
+      <Field label="Destination URL"><input name="link_url" defaultValue={edit.link_url || ''} /></Field>
+      <Field label="Placement"><select name="placement" defaultValue={edit.placement || 'homepage_hero'}><option value="homepage_hero">Homepage hero</option><option value="announcement">Announcement</option><option value="promotion">Promotion</option></select></Field>
+      <Field label="Display order"><input name="sort_order" type="number" defaultValue={edit.sort_order || 0} /></Field>
+      <Field label="Starts at"><input name="starts_at" type="datetime-local" /></Field>
+      <Field label="Ends at"><input name="ends_at" type="datetime-local" /></Field>
+      <label className="admin-check"><input name="active" type="checkbox" defaultChecked={edit.active ?? true} /> Active</label>
+      <button className="admin-primary" disabled={busy}>Save banner</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+    <Table rows={data || []} columns={[
+      { label: 'Banner', render: (b) => <><strong>{b.title}</strong><small>{b.placement}</small></> },
+      { label: 'Image', render: (b) => b.image_url ? <a href={b.image_url} target="_blank" rel="noreferrer">View image</a> : '—' },
+      { label: 'Schedule', render: (b) => date(b.starts_at) + ' – ' + date(b.ends_at) },
+      { label: 'Status', render: (b) => b.active ? 'Active' : 'Hidden' },
+      { label: 'Actions', render: (b) => <><button onClick={() => setEdit(b)}>Edit</button><button onClick={() => act(() => adminDeleteBanner(b.id), 'Banner deleted.')}>Delete</button></> },
+    ]} />
+  </>;
+
+  const renderSettings = () => <div className="admin-settings-list">{(data || []).map((setting) => <form className="admin-form" key={setting.id} onSubmit={(event) => {
+    event.preventDefault(); const form = new FormData(event.currentTarget);
+    try {
+      const parsed = JSON.parse(String(form.get('setting_value')));
+      act(() => adminSaveSetting(setting.id, parsed), 'Website setting saved.');
+    } catch { setNotice('Enter valid JSON before saving this setting.'); }
+  }}>
+    <h2>{setting.setting_key}</h2><p>{setting.description}</p>
+    <Field label="Setting value (JSON)"><textarea name="setting_value" rows="7" defaultValue={JSON.stringify(setting.setting_value, null, 2)} /></Field>
+    <button className="admin-primary" disabled={busy}>Save setting</button>
+  </form>)}</div>;
+
+  const renderAdmins = () => <div className="admin-admin-list">
+    {(data?.admins || []).map((admin) => {
+      const grants = (data?.grants || []).filter((grant) => grant.user_id === admin.id).map((grant) => grant.permission_key);
+      const selected = permissionDrafts[admin.id] ?? grants;
+      const isSelf = admin.id === user?.id;
+      return <article className="admin-record" key={admin.id}>
+        <h3>{admin.full_name || admin.email || 'Administrator'}</h3><p>{admin.email} · {admin.id}</p>
+        <p>{grants.length ? grants.length + ' restricted module permissions' : 'Full administrator access (no restrictions assigned)'}</p>
+        <div className="admin-permission-grid">{ADMIN_MODULES.map((module) => <label key={module.key}><input type="checkbox" checked={selected.includes(module.key)} onChange={(event) => setPermissionDrafts((current) => ({ ...current, [admin.id]: event.target.checked ? [...selected, module.key] : selected.filter((key) => key !== module.key) }))} />{module.label}</label>)}</div>
+        <button disabled={busy} onClick={() => act(() => adminSetPermissions(admin.id, selected), 'Administrator permissions saved.')}>Save permissions</button>
+        {!isSelf && <button disabled={busy} onClick={() => {
+          if (window.confirm('Remove administrator access from this account?')) act(() => adminSetAccountRole(admin.id, 'customer'), 'Administrator access removed.');
+        }}>Revoke administrator access</button>}
+      </article>;
+    })}
+    <h2>Promote a customer to administrator</h2>
+    <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault(); const id = String(new FormData(event.currentTarget).get('user_id'));
+      act(() => adminSetAccountRole(id, 'admin'), 'Administrator account created. Assign its permissions above.');
+      event.currentTarget.reset();
+    }}>
+      <Field label="Customer account"><select name="user_id" required defaultValue=""><option value="">Select customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.full_name || customer.email} — {customer.email}</option>)}</select></Field>
+      <button className="admin-primary" disabled={busy || !customers.length}>Grant administrator access</button>
+    </form>
+  </div>;
+
+  const renderAnalytics = () => {
+    const paid = (data?.payments || []).filter((p) => p.status === 'success');
+    const revenue = paid.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const orderCounts = (data?.orders || []).reduce((acc, order) => { acc[order.status] = (acc[order.status] || 0) + 1; return acc; }, {});
+    const low = (data?.inventory || []).filter((i) => i.quantity_on_hand - i.quantity_reserved <= i.reorder_level);
+    return <>
+      <div className="admin-stats">
+        {[['Total orders', data?.orders?.length || 0], ['Successful payments', paid.length], ['Gross collected', money(revenue)], ['Low stock lines', low.length]].map(([label, value]) => <article key={label}>{label}<strong>{value}</strong></article>)}
+      </div>
+      <h2>Orders by status</h2><Table rows={Object.entries(orderCounts).map(([status, count]) => ({ id: status, status, count }))} columns={[{ label: 'Status', key: 'status' }, { label: 'Orders', key: 'count' }]} />
+      <h2>Low stock</h2><Table rows={low} columns={[
+        { label: 'Product', render: (i) => i.products?.name }, { label: 'On hand', key: 'quantity_on_hand' },
+        { label: 'Reserved', key: 'quantity_reserved' }, { label: 'Reorder level', key: 'reorder_level' },
+      ]} />
+      <h2>Recent audit activity</h2><Table rows={data?.logs || []} columns={[
+        { label: 'Action', key: 'action' }, { label: 'Table', key: 'table_name' },
+        { label: 'Record', key: 'record_id' }, { label: 'Actor', key: 'actor_id' },
+        { label: 'Date', render: (log) => date(log.created_at) },
+      ]} />
+    </>;
+  };
+
+  const render = {
+    dashboard: renderDashboard, products: renderProducts, categories: renderCategories,
+    inventory: renderInventory, customers: renderCustomers, orders: renderOrders,
+    payments: renderPayments, refunds: renderRefunds, shipping: renderShipping,
+    returns: renderReturns, disputes: renderDisputes, reviews: renderReviews,
+    coupons: renderCoupons, homepage: renderHomepage, settings: renderSettings,
+    analytics: renderAnalytics, admins: renderAdmins,
+  }[section];
+
+  return <main className="admin-page">
+    <header><span>SHOP.CO MANAGEMENT</span><h1>{titleFor(section)}</h1><p>Manage the store using secure Supabase-backed administrator tools.</p>
+      <Link to="/">View storefront →</Link><Link to="/admin/media">Product and category image uploads →</Link>
+    </header>
+    <div className="admin-layout">
+      <nav aria-label="Administrator sections">{SECTIONS.map(([key, label]) => <Link className={section === key ? 'active' : ''} key={key} to={key === 'dashboard' ? '/admin' : '/admin/' + key}>{label}</Link>)}<Link to="/admin/media">Media library</Link></nav>
+      <section>
+        {notice && <p className="admin-notice" role="status">{notice}</p>}
+        {loading ? <p>Loading administrator data...</p> : data === null ? <p>Data is unavailable. Check that your administrator account has permission to access this section and that the migration has been applied.</p> : render ? render() : <p>This administrator section is not available.</p>}
+        {section === 'customers' && edit && <form className="admin-form" onSubmit={(event) => {
+          event.preventDefault(); const form = new FormData(event.currentTarget);
+          act(() => adminUpdateCustomer(edit.id, { full_name: String(form.get('full_name')), phone: String(form.get('phone')) }), 'Customer details updated.');
+          setEdit(null);
+        }}>
+          <h2>Edit customer</h2><Field label="Full name"><input name="full_name" defaultValue={edit.full_name || ''} required /></Field><Field label="Phone"><input name="phone" defaultValue={edit.phone || ''} /></Field>
+          <button className="admin-primary" disabled={busy}>Save customer</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+        </form>}
+        {section === 'disputes' && edit && <form className="admin-form" onSubmit={(event) => {
+          event.preventDefault(); const form = new FormData(event.currentTarget);
+          act(() => adminResolveDispute({ disputeId: edit.id, status: String(form.get('status')), resolution: String(form.get('resolution')) }), 'Dispute updated.');
+          setEdit(null);
+        }}>
+          <h2>Resolve dispute: {edit.subject}</h2><p>{edit.description}</p>
+          <Field label="Resolution status"><select name="status" defaultValue={edit.status}><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></Field>
+          <Field label="Resolution note"><textarea name="resolution" rows="4" defaultValue={edit.resolution || ''} required /></Field>
+          <button className="admin-primary" disabled={busy}>Save resolution</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+        </form>}
+      </section>
+    </div>
+    <p className="admin-note">Administrator actions are protected by Supabase authentication, row-level security and database permission checks. Important actions are recorded in the audit log.</p>
+  </main>;
+}
