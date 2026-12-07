@@ -12,7 +12,7 @@ import '../../styles/account.css';
 
 export default function SupportRequests() {
   const [orders, setOrders] = useState([]);
-  const [records, setRecords] = useState({ returns: [], disputes: [] });
+  const [records, setRecords] = useState({ returns: [], disputes: [], refunds: [] });
   const [kind, setKind] = useState('return');
   const [orderId, setOrderId] = useState('');
   const [reason, setReason] = useState('Damaged item');
