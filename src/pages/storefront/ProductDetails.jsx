@@ -227,7 +227,7 @@ export default function ProductDetails() {
                   className="pd-color-button"
                   key={itemColor}
                   type="button"
-                  onClick={() => { setColor(itemColor); setActiveImage(0); }}
+                  onClick={() => setColor(itemColor)}
                   aria-label={`Select colour ${itemColor}`}
                   aria-pressed={color === itemColor}
                   style={{ backgroundColor: itemColor }}
