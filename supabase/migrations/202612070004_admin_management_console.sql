@@ -552,7 +552,7 @@ create or replace function public.admin_process_shopco_cancellation(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   request_row public.cancellation_requests%rowtype;
   order_row public.orders%rowtype;
@@ -601,13 +601,13 @@ begin
     where id=p_request_id returning * into result_row;
   return result_row;
 end;
-$;
+$$;
 
 revoke all on function public.admin_process_shopco_cancellation(uuid,text,text) from public, anon;
 grant execute on function public.admin_process_shopco_cancellation(uuid,text,text) to authenticated;
 
 
-do $
+do $$
 declare target_table text;
 begin
   foreach target_table in array array['store_settings','promotional_banners','admin_permission_grants'] loop
@@ -615,7 +615,7 @@ begin
     execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function public.write_audit_log()', target_table, target_table);
   end loop;
 end;
-$;
+$$;
 
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
@@ -648,14 +648,14 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   insert into public.inventory(product_id,variant_id,quantity_on_hand,quantity_reserved,reorder_level)
   values(new.product_id,new.id,0,0,0)
   on conflict (variant_id) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists ensure_variant_inventory on public.product_variants;
 create trigger ensure_variant_inventory
