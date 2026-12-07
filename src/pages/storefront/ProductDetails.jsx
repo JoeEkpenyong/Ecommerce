@@ -44,7 +44,8 @@ export default function ProductDetails() {
   const [activeImage, setActiveImage] = useState(0);
   const [databaseColorImages, setDatabaseColorImages] = useState({});
   const [databaseImageUrl, setDatabaseImageUrl] = useState('');
-  const configuredColorImages = databaseColorImages[color] ?? databaseColorImages[color.toLowerCase()] ?? product.color_images?.[color] ?? product.colorImages?.[color];
+  const databaseColorKey = Object.keys(databaseColorImages).find((key) => key.toLowerCase() === String(color).toLowerCase());
+  const configuredColorImages = databaseColorImages[databaseColorKey] ?? product.color_images?.[color] ?? product.colorImages?.[color];
   const productImages = Array.isArray(configuredColorImages)
     ? configuredColorImages.filter(Boolean)
     : typeof configuredColorImages === 'string' && configuredColorImages
@@ -65,13 +66,23 @@ export default function ProductDetails() {
 
     const loadColourGallery = async () => {
       try {
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from('products')
           .select('color_images,image_url')
           .eq('slug', productSlug)
           .eq('active', true)
           .maybeSingle();
         if (error) throw error;
+        if (!data) {
+          const fallback = await supabase
+            .from('products')
+            .select('color_images,image_url')
+            .eq('name', product.name)
+            .eq('active', true)
+            .maybeSingle();
+          if (fallback.error) throw fallback.error;
+          data = fallback.data;
+        }
         if (!cancelled && data) {
           setDatabaseColorImages(data.color_images && typeof data.color_images === 'object' ? data.color_images : {});
           setDatabaseImageUrl(data.image_url || '');
