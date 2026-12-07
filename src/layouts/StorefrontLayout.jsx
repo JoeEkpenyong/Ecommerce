@@ -6,13 +6,14 @@ import FloatingCart from '../components/common/FloatingCart.jsx';
 export default function StorefrontLayout() {
   const { pathname } = useLocation();
   const isCartPage = pathname === '/cart';
-  const hideHeaderAndFooter = isCartPage || pathname === '/checkout';
+  const isCheckoutPage = pathname === '/checkout';
+  const hideHeaderAndFooter = isCartPage || isCheckoutPage;
 
   return (
     <>
       {!hideHeaderAndFooter && <Header />}
       <main><Outlet /></main>
-      {!isCartPage && <FloatingCart />}
+      {!isCartPage && !isCheckoutPage && <FloatingCart />}
       {!hideHeaderAndFooter && <Footer />}
     </>
   );
