@@ -3,6 +3,7 @@ import { supabase } from '../config/supabase.js';
 const BUCKETS = {
   products: 'product-images',
   categories: 'category-images',
+  homepage: 'homepage-media',
   disputes: 'customer-evidence',
   returns: 'return-attachments',
   media: 'application-media',
@@ -20,7 +21,7 @@ function safeName(file) {
 }
 
 export async function uploadStoreImage(file, type = 'products') {
-  if (!['products', 'categories'].includes(type)) throw new Error('Invalid storefront image type.');
+  if (!['products', 'categories', 'homepage'].includes(type)) throw new Error('Invalid storefront image type.');
   if (!file || !/^image\/(jpeg|png|webp|avif)$/.test(file.type)) throw new Error('Choose a JPG, PNG, WebP or AVIF image.');
   if (file.size > 10 * 1024 * 1024) throw new Error('Store images must be 10 MB or smaller.');
   const bucket = BUCKETS[type];
