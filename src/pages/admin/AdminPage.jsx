@@ -25,6 +25,7 @@ import {
   getAdminSectionData,
 } from '../../services/adminService.js';
 import { money } from '../../services/storeService.js';
+import { uploadStoreImage } from '../../services/storageService.js';
 import '../../styles/admin.css';
 
 const SECTIONS = [
@@ -171,11 +172,13 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     act(async () => {
+      const bannerFile = form.get('banner_image');
+      const uploadedImage = bannerFile instanceof File && bannerFile.size ? await uploadStoreImage(bannerFile, 'products') : null;
       await adminSaveBanner({
         ...(edit?.id ? { id: edit.id } : {}),
         title: String(form.get('title')),
         subtitle: String(form.get('subtitle') || ''),
-        image_url: String(form.get('image_url') || ''),
+        image_url: uploadedImage?.url || String(form.get('image_url') || ''),
         link_url: String(form.get('link_url') || ''),
         placement: String(form.get('placement')),
         sort_order: Number(form.get('sort_order') || 0),
@@ -229,6 +232,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Price (NGN)"><input name="price" type="number" min="0" step="0.01" defaultValue={edit.price ?? ''} required /></Field>
       <Field label="Compare-at price (NGN)"><input name="compare_at_price" type="number" min="0" step="0.01" defaultValue={edit.compare_at_price ?? ''} /></Field>
       <Field label="Image URL"><input name="image_url" defaultValue={edit.image_url || ''} /></Field>
+      <Field label="Upload banner image"><input name="banner_image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /></Field>
       <Field label="Description"><textarea name="description" rows="3" defaultValue={edit.description || ''} /></Field>
       <label className="admin-check"><input name="active" type="checkbox" defaultChecked={edit.active ?? true} /> Published</label>
       <label className="admin-check"><input name="featured" type="checkbox" defaultChecked={edit.featured ?? false} /> Featured product</label>
@@ -442,7 +446,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     event.preventDefault(); const form = new FormData(event.currentTarget);
     try {
       const parsed = JSON.parse(String(form.get('setting_value')));
-      act(() => adminSaveSetting(setting.id, parsed), 'Website setting saved.');
+      act(() => adminSaveSetting(setting.id, setting.setting_key, parsed), 'Website setting saved.');
     } catch { setNotice('Enter valid JSON before saving this setting.'); }
   }}>
     <h2>{setting.setting_key}</h2><p>{setting.description}</p>
