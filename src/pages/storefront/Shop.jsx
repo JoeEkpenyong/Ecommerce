@@ -202,7 +202,17 @@ export default function Shop() {
                   style={{ backgroundColor: item.value }}
                   onClick={() => choose(setColor, item.value, color)}
                 >
-                  {color === item.value && <span aria-hidden="true">✓</span>}
+                  {color === item.value && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        backgroundColor: item.value.toLowerCase() === '#ffffff' || item.value.toLowerCase() === '#fff' ? '#111' : '#fff',
+                        color: item.value.toLowerCase() === '#ffffff' || item.value.toLowerCase() === '#fff' ? '#fff' : '#111',
+                      }}
+                    >
+                      ✓
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
