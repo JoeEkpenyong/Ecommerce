@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { addToCart, getProducts, products, readCart } from '../../data/products.js';\nimport { money } from '../../services/storeService.js';
+import { addToCart, getProducts, products, readCart } from '../../data/products.js';
+import { money } from '../../services/storeService.js';
 
 const newArrivals = [
   { ...products[0], displayName: 'T-shirt with Tape Details', rating: '4.5/5' },
@@ -89,8 +90,8 @@ function ProductCard({ product }) {
           <small>{product.rating}</small>
         </div>
         <div className="product-price">
-          <strong>${displayPrice}</strong>
-          {oldPrice && <><del>${oldPrice}</del><span className="discount-text">-{discount}%</span></>}
+          <strong>{money(displayPrice)}</strong>
+          {oldPrice && <><del>{money(oldPrice)}</del><span className="discount-text">-{discount}%</span></>}
         </div>
       </div>
     </article>
