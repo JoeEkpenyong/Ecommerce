@@ -86,7 +86,7 @@ for all using (public.admin_has_permission('homepage.manage'))
 with check (public.admin_has_permission('homepage.manage'));
 
 create policy "admins read permission grants" on public.admin_permission_grants
-for select using (public.admin_has_permission('admins.manage'));
+for select using (user_id = auth.uid() or public.admin_has_permission('admins.manage'));
 create policy "admins insert permission grants" on public.admin_permission_grants
 for insert with check (public.admin_has_permission('admins.manage'));
 create policy "admins update permission grants" on public.admin_permission_grants
