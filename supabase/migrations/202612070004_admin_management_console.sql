@@ -509,4 +509,33 @@ using (
   )
 );
 
+
+drop policy if exists "admins upload storefront images" on storage.objects;
+create policy "admins upload storefront images" on storage.objects
+for insert to authenticated
+with check (
+  bucket_id in ('product-images','category-images')
+  and public.admin_has_permission('catalogue.manage')
+);
+
+drop policy if exists "admins update storefront images" on storage.objects;
+create policy "admins update storefront images" on storage.objects
+for update to authenticated
+using (
+  bucket_id in ('product-images','category-images')
+  and public.admin_has_permission('catalogue.manage')
+)
+with check (
+  bucket_id in ('product-images','category-images')
+  and public.admin_has_permission('catalogue.manage')
+);
+
+drop policy if exists "admins delete storefront images" on storage.objects;
+create policy "admins delete storefront images" on storage.objects
+for delete to authenticated
+using (
+  bucket_id in ('product-images','category-images')
+  and public.admin_has_permission('catalogue.manage')
+);
+
 commit;
