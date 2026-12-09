@@ -13,3 +13,7 @@
 .account-products article a{display:grid;gap:8px}
 .account-content h3{margin-top:26px}
 @media(max-width:700px){.account-form .field-full{grid-column:auto}}
+
+.wishlist-stock-in{color:#16803c;font-weight:700}.wishlist-stock-out{color:#b42318;font-weight:700}
+.account-products small{font-size:12px;color:#666}
+.account-products button:disabled{opacity:.55;cursor:not-allowed}
