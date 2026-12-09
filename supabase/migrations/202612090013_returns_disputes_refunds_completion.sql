@@ -511,7 +511,7 @@ begin
   select * into payment_row from public.payments where id=refund_row.payment_id for update;
   select coalesce(sum(amount),0) into committed from public.refunds where payment_id=refund_row.payment_id and status in ('processing','succeeded') and id<>refund_row.id;
   if committed+refund_row.amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
-  update public.refunds set status='succeeded',provider='manual',manual_method=trim(p_method),
+  update public.refunds set status='succeeded',provider='manual',provider_reference=trim(p_reference),manual_method=trim(p_method),
     manual_reference=trim(p_reference),manual_notes=nullif(trim(p_notes),''),processed_by=auth.uid(),processed_at=now()
   where id=refund_row.id returning * into refund_row;
   update public.payments set status=case when committed+refund_row.amount>=payment_row.amount then 'refunded'::public.payment_status else 'partially_refunded'::public.payment_status end
