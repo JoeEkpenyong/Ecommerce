@@ -122,3 +122,9 @@ export async function signOutAllCustomerSessions() {
   const { error } = await requireSupabase().auth.signOut({ scope: 'global' });
   if (error) throw error;
 }
+
+export async function challengeCustomerTotp(factorId) {
+  const { data, error } = await requireSupabase().auth.mfa.challenge({ factorId });
+  if (error) throw error;
+  return data;
+}
