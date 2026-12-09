@@ -98,10 +98,10 @@ export default function SupportPage() {
             <label>Status<select defaultValue={item.status} onChange={(event) => act(() => updateSupportReturn(item.id, event.target.value, item.admin_note || ''), 'Return status updated.')}>
               {['requested', 'approved', 'rejected', 'received', 'completed'].map((status) => <option key={status}>{status}</option>)}
             </select></label>
-            <button type="button" disabled={busy} onClick={() => {
+            {can('evidence.request') && <button type="button" disabled={busy} onClick={() => {
               const note = window.prompt('What additional evidence should the customer provide?');
               if (note?.trim()) act(() => requestCaseEvidence('return', item.id, note), 'Evidence request sent to the customer.');
-            }} disabled={!can('evidence.request') || busy}>Request evidence</button>
+            }}>Request evidence</button>}
           </div>}
         </CaseCard>
       )) : <p>No return requests are currently available to this support account.</p>}
