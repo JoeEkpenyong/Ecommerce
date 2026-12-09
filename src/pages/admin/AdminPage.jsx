@@ -553,7 +553,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
           const reason = window.prompt('Why should this unprocessed refund request be cancelled?');
           if (reason?.trim()) act(() => adminCancelRefund(r.id, reason), 'Refund request cancelled.');
         }}>Cancel request</button>}
-        {['pending','processing'].includes(r.status) && r.provider !== 'manual' && <button disabled={busy} onClick={() => act(() => adminVerifyRefund(r.id), 'Paystack refund status checked.')}>Verify Paystack status</button>}
+        {['pending','processing','failed'].includes(r.status) && r.provider !== 'manual' && r.provider_reference && <button disabled={busy} onClick={() => act(() => adminVerifyRefund(r.id), 'Paystack refund status checked.')}>Verify Paystack status</button>}
       </> },
     ]} />
   </>;
