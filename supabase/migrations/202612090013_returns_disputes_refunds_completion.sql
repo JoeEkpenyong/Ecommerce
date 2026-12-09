@@ -147,7 +147,7 @@ begin
     values(new.id,null,new.status,'Dispute opened',auth.uid());
   elsif new.status is distinct from old.status then
     insert into public.dispute_status_history(dispute_id,from_status,to_status,note,changed_by)
-    values(new.id,old.status,new.status,coalesce(nullif(new.resolution_explanation,''),nullif(new.resolution,'')),auth.uid());
+    values(new.id,old.status,new.status,coalesce(nullif(new.resolution_explanation,''),nullif(new.resolution,''),nullif(new.reopened_reason,'')),auth.uid());
   end if;
   return new;
 end $;
@@ -201,6 +201,7 @@ begin
   if auth.uid() is null then raise exception 'Sign in to request a return.' using errcode='42501'; end if;
   if coalesce(trim(p_reason),'')='' then raise exception 'Select a return reason.'; end if;
   if p_preferred_resolution not in ('refund','replacement','store_credit','other') then raise exception 'Select a valid preferred resolution.'; end if;
+  if p_item_condition not in ('unopened','opened','used','damaged') then raise exception 'Select a valid item condition.'; end if;
   if cardinality(coalesce(p_attachment_paths,'{}'))>5 then raise exception 'You can attach up to five files.'; end if;
   foreach path in array coalesce(p_attachment_paths,'{}') loop
     if split_part(path,'/',1)<>auth.uid()::text then raise exception 'Evidence must belong to your account.'; end if;
@@ -316,10 +317,11 @@ begin
   if p_status not in ('open','under_review','awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','resolved','rejected','escalated','closed') then raise exception 'Invalid dispute status.'; end if;
   if p_resolution_type is not null and p_resolution_type not in ('full_refund','partial_refund','replacement','return_and_refund','reject','other') then raise exception 'Invalid resolution type.'; end if;
   if p_financial_impact<0 then raise exception 'Financial impact cannot be negative.'; end if;
+  if p_status in ('resolved','rejected') and length(trim(coalesce(p_explanation,'')))<3 then raise exception 'Provide an explanation for the dispute decision.'; end if;
   if p_status='open' and not public.has_admin_permission('disputes.manage') then raise exception 'Only administrators can reopen a dispute.'; end if;
   update public.disputes set status=p_status,resolution_type=p_resolution_type,
     resolution_explanation=nullif(trim(p_explanation),''),resolution=nullif(trim(p_explanation),''),
-    financial_impact=p_financial_impact,
+    financial_impact=coalesce(p_financial_impact,financial_impact),
     resolved_by=case when p_status in ('resolved','rejected','closed') then auth.uid() else resolved_by end,
     resolved_at=case when p_status in ('resolved','rejected','closed') then now() else resolved_at end
   where id=p_dispute_id returning * into result_row;
@@ -426,6 +428,14 @@ begin
   where id=refund_row.id returning * into refund_row;
   update public.payments set status=case when committed+refund_row.amount>=payment_row.amount then 'refunded'::public.payment_status else 'partially_refunded'::public.payment_status end
   where id=payment_row.id;
+  if committed+refund_row.amount >= payment_row.amount then
+    update public.orders set status='refunded',updated_at=now() where id=refund_row.order_id and status::text not in ('cancelled','refunded');
+  elsif refund_row.order_id is not null then
+    update public.orders set status='refund_processing',updated_at=now() where id=refund_row.order_id and status::text not in ('cancelled','refunded','refund_processing');
+  end if;
+  insert into public.notifications(user_id,title,message)
+  select user_id,'Refund recorded','A manual refund of '||refund_row.amount::text||' NGN has been recorded for order '||order_number||'.'
+  from public.orders where id=refund_row.order_id;
   return refund_row;
 end $$;
 revoke all on function public.admin_record_manual_shopco_refund(uuid,text,text,text) from public,anon;
