@@ -137,7 +137,7 @@ export default function Header() {
             <span></span><span></span><span></span>
           </button>
 
-          <Link className="brand-logo" to="/" onClick={closeMenu}>{storeContent.logo_text || 'SHOP.CO'}</Link>
+          <Link className="brand-logo" to="/" onClick={closeMenu}>{storeContent.logo_url ? <img src={storeContent.logo_url} alt={storeContent.logo_text || 'SHOP.CO'} /> : storeContent.logo_text || 'SHOP.CO'}</Link>
 
           <nav className={`main-navigation ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
             {navigationItems.map((item) => item.label?.toLowerCase() === 'shop' ? (
