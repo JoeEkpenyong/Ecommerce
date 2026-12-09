@@ -41,6 +41,48 @@ export const getProduct = (id) => getProducts().find((product) => {
 
 export const readCart = () => readStorage('shopco-cart', []);
 
+export const readWishlist = () => readStorage('shopco-wishlist', []);
+
+export const isProductWishlisted = (productId) =>
+  readWishlist().some((id) => String(id) === String(productId));
+
+export const toggleWishlist = (productId) => {
+  const wishlist = readWishlist();
+  const exists = wishlist.some((id) => String(id) === String(productId));
+  const updated = exists
+    ? wishlist.filter((id) => String(id) !== String(productId))
+    : [...wishlist, productId];
+  writeStorage('shopco-wishlist', updated);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('shopco-wishlist-updated'));
+  }
+  return !exists;
+};
+
+export const getProductAvailability = (product) => {
+  if (product?.in_stock === false || product?.available === false) return 'Out of stock';
+
+  const inventoryRows = Array.isArray(product?.inventory)
+    ? product.inventory
+    : product?.inventory
+      ? [product.inventory]
+      : [];
+  const hasInventory = inventoryRows.length > 0;
+  const directStock = product?.stock_quantity ?? product?.quantity_on_hand ?? product?.stock;
+
+  if (hasInventory) {
+    const available = inventoryRows.reduce(
+      (total, row) => total + Math.max(0, Number(row.quantity_on_hand || 0) - Number(row.quantity_reserved || 0)),
+      0
+    );
+    return available > 0 ? 'In stock' : 'Out of stock';
+  }
+  if (directStock !== undefined && directStock !== null && directStock !== '') {
+    return Number(directStock) > 0 ? 'In stock' : 'Out of stock';
+  }
+  return 'Availability not listed';
+};
+
 export const saveCart = (cart) => {
   writeStorage('shopco-cart', cart);
   if (typeof window !== 'undefined') {
