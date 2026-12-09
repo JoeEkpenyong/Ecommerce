@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
     if (finalizeError) throw finalizeError;
 
     await sendOrderConfirmation(supabaseUrl, serviceRoleKey, payment.order_id);
-    return reply({ paid: true, order_number: payment.orders.order_number });
+    return reply({ paid: true, order_id: payment.order_id, order_number: payment.orders.order_number });
   } catch (error) {
     console.error("verify-payment", error);
     return reply({
