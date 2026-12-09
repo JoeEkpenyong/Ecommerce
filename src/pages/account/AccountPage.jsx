@@ -22,6 +22,7 @@ import '../../styles/account.css';
 const navigation = [
   ['/account', 'Overview'],
   ['/account/profile', 'Personal information'],
+  ['/account/security', 'Account security'],
   ['/account/addresses', 'Delivery addresses'],
   ['/account/orders', 'Orders'],
   ['/account/tracking', 'Track orders'],
@@ -319,7 +320,7 @@ function OrderTable({ orders, onCancel, busy }) {
   if (!orders.length) return <p className="account-empty">No orders yet. <Link to="/shop">Start shopping</Link></p>;
   return <div className="account-table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>{orders.map((order) => <tr key={order.id}>
-      <td>{order.order_number}</td><td>{date(order.created_at)}</td><td>{money(order.total)}</td><td>{order.status.replaceAll('_', ' ')}</td>
+      <td><Link to={'/account/orders/' + order.id}>{order.order_number}</Link></td><td>{date(order.created_at)}</td><td>{money(order.total)}</td><td>{order.status.replaceAll('_', ' ')}</td>
       <td>{['pending_payment', 'paid', 'processing'].includes(order.status)
         ? <button type="button" disabled={busy} onClick={() => onCancel(order)}>Request cancellation</button>
         : '—'}</td>
