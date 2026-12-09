@@ -69,7 +69,10 @@ Deno.serve(async (req) => {
     if (event?.event !== "charge.success" && event?.event !== "charge.failed") return reply({ received: true });
 
     const reference = event?.data?.reference;
-    if (typeof reference !== "string" || event?.data?.status !== "success") {
+    if (typeof reference !== "string" || reference.length < 5 || reference.length > 100) {
+      return reply({ error: "Invalid payment reference." }, 400);
+    }
+    if (event.event === "charge.success" && event?.data?.status !== "success") {
       return reply({ error: "Invalid successful-payment event." }, 400);
     }
 
