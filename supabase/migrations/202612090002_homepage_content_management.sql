@@ -12,7 +12,7 @@ create table if not exists public.homepage_content_settings (
 insert into public.homepage_content_settings (id, content, published)
 values (
   'default',
-  '{
+  $content${
     "store": {
       "logo_text": "SHOP.CO",
       "logo_url": "",
@@ -66,7 +66,7 @@ values (
       "description": "We have clothes that suit your style and which you are proud to wear.",
       "copyright": "SHOP.CO © 2026, All Rights Reserved"
     }
-  }'::jsonb,
+  }$content$::jsonb,
   true
 )
 on conflict (id) do nothing;
