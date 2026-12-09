@@ -267,10 +267,26 @@ export default function ProductDetails() {
 
   const handleAddToCart = async () => {
     if (cartBusy) return;
+    if (!variationsSelected) {
+      const missing = [
+        requiresColor && !selectedColor ? 'a colour' : '',
+        requiresSize && !size ? 'a size' : '',
+      ].filter(Boolean).join(' and ');
+      setMessage('Please select ' + missing + ' before adding this product.');
+      return;
+    }
+    if (!inventoryRow || availableStock < 1) {
+      setMessage('This variation is currently unavailable. Please choose another option or contact support.');
+      return;
+    }
+    if (quantity > availableStock) {
+      setMessage('Only ' + availableStock + ' item(s) available for this variation.');
+      return;
+    }
     setCartBusy(true);
     try {
       if (user) await loadCustomerCart();
-      addToCart(product, size, color, quantity);
+      addToCart(product, size, selectedColor || color, quantity);
       if (user) await persistCustomerCart(readCart());
       setMessage(`${quantity} item${quantity > 1 ? 's' : ''} added to your cart.`);
     } catch (error) {
@@ -372,14 +388,22 @@ export default function ProductDetails() {
             </div>
           </div>
 
+          <div className="pd-stock-panel" aria-live="polite">
+            <strong>Availability:</strong>
+            {inventoryLoading ? <span>Checking stock...</span>
+              : !variationsSelected ? <span>Select your size and colour to check availability.</span>
+                : !inventoryRow ? <span className="is-unavailable">Stock not configured for this variation.</span>
+                  : availableStock > 0 ? <span className="is-available">In stock · {availableStock} available</span>
+                    : <span className="is-unavailable">Out of stock</span>}
+          </div>
           <button className={saved ? "pd-wishlist-button is-saved" : "pd-wishlist-button"} type="button" aria-pressed={saved} disabled={wishlistBusy} onClick={handleToggleWishlist}>{wishlistBusy ? "Saving..." : saved ? "♥ Saved to Wishlist" : "♡ Add to Wishlist"}</button>
           <div className="pd-purchase-row">
             <div className="pd-quantity" aria-label="Quantity">
               <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity">−</button>
               <span>{quantity}</span>
-              <button type="button" onClick={() => setQuantity((value) => value + 1)} aria-label="Increase quantity">+</button>
+              <button type="button" onClick={() => setQuantity((value) => Math.min(availableStock || 50, value + 1))} disabled={!inventoryRow || quantity >= availableStock} aria-label="Increase quantity">+</button>
             </div>
-            <button className="pd-add-cart" type="button" onClick={handleAddToCart} disabled={cartBusy}>{cartBusy ? "Adding..." : "Add to Cart"}</button>
+            <button className="pd-add-cart" type="button" onClick={handleAddToCart} disabled={cartBusy || inventoryLoading || !inventoryRow || availableStock < 1}>{cartBusy ? "Adding..." : !inventoryLoading && (!inventoryRow || availableStock < 1) ? "Unavailable" : "Add to Cart"}</button>
           </div>
           {message && (
             <p className="pd-cart-feedback" role="status">
