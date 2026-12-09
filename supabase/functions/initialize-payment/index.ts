@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     });
     if (attemptError) {
       const message = attemptError.message || "A payment attempt could not be created.";
-      if (message.includes("PAYMENT_ATTEMPT_IN_PROGRESS")) return reply({ error: message }, 409);
+      if (message.includes("PAYMENT_ATTEMPT_IN_PROGRESS") || message.includes("PAYMENT_ALREADY_CONFIRMED")) return reply({ error: message }, 409);
       throw attemptError;
     }
     paymentId = attempt.payment_id;
