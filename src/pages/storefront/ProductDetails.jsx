@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { addToCart, getProduct, getProducts, readCart } from '../../data/products.js';
+import { addToCart, readCart } from '../../data/products.js';
+import { fetchProducts, normalizeStoreProduct } from '../../services/databaseService.js';
 import { money } from '../../services/storeService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getWishlist, toggleWishlist } from '../../services/storeService.js';
@@ -20,10 +21,42 @@ function Stars({ rating = 5 }) {
 
 export default function ProductDetails() {
   const { productId } = useParams();
+  const [product, setProduct] = useState(null);
+  const [catalogueProducts, setCatalogueProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetchProducts()
+      .then((rows) => {
+        const availableProducts = rows.map(normalizeStoreProduct);
+        const selectedProduct = availableProducts.find((item) =>
+          String(item.id) === String(productId) || item.slug === productId
+        );
+        if (!active) return;
+        setCatalogueProducts(availableProducts);
+        setProduct(selectedProduct || null);
+        if (!selectedProduct) setLoadError('This product is not currently available in the shop.');
+      })
+      .catch((error) => {
+        if (active) setLoadError(error.message || 'This product could not be loaded.');
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [productId]);
+
+  if (loading) return <main className="product-detail-page"><p role="status">Loading product...</p></main>;
+  if (loadError || !product) return <main className="product-detail-page"><p role="alert">{loadError || 'This product is not available.'}</p><Link to="/shop">Back to shop</Link></main>;
+
+  return <ProductDetailsContent product={product} catalogueProducts={catalogueProducts} />;
+}
+
+function ProductDetailsContent({ product, catalogueProducts }) {
+  const productId = product.id;
   const { user } = useAuth();
   const navigate = useNavigate();
   const owner = user?.id || 'guest';
-  const product = getProduct(productId);
   const [saved, setSaved] = useState(() => getWishlist(owner).includes(String(productId)));
   const [wishlistBusy, setWishlistBusy] = useState(false);
   const [cartBusy, setCartBusy] = useState(false);
@@ -214,18 +247,10 @@ export default function ProductDetails() {
     getPublishedProductReviews(productSlug).then(setReviews).catch(() => setReviews([]));
   }, [product.id, owner, productId, productSlug]);
 
-  const uploadedRelatedProducts = [
-    { id: 'related-blue-polo', name: 'Blue Contrast Collar Polo', image: '/images/Products/image%207.png' },
-    { id: 'related-rainbow-tee', name: 'Rainbow Graphic T-shirt', image: '/images/Products/image%208.png' },
-    { id: 'related-pink-polo', name: 'Rose Pink Polo Shirt', image: '/images/Products/image%209.png' },
-    { id: 'related-stripe-tee', name: 'Vertical Stripe T-shirt', image: '/images/Products/image%2010.png' },
-  ];
-  const relatedProducts = product.id === '1'
-    ? uploadedRelatedProducts
-    : [
-        ...getProducts().filter((item) => item.id !== product.id && item.category === product.category),
-        ...getProducts().filter((item) => item.id !== product.id && item.category !== product.category),
-      ].slice(0, 4);
+  const relatedProducts = catalogueProducts
+    .filter((item) => String(item.id) !== String(product.id) && item.category === product.category)
+    .concat(catalogueProducts.filter((item) => String(item.id) !== String(product.id) && item.category !== product.category))
+    .slice(0, 4);
 
   const selectedVariant = variantInventory.variants.find((variant) =>
     (variant.size || null) === (size || null)
