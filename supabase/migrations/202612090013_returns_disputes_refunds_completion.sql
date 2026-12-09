@@ -416,6 +416,8 @@ declare
   item_refunded numeric;
   linked_item uuid;
   return_qty integer;
+  linked_dispute_status text;
+  existing_dispute_refund uuid;
 begin
   if not public.admin_has_permission('refunds.manage') then raise exception 'Refund-management permission required.' using errcode='42501'; end if;
   if p_amount is null or p_amount<=0 or p_refund_type not in ('order','partial','product','return','dispute','cancellation','manual') then
@@ -432,6 +434,7 @@ begin
       and r.status in ('approved','item_received','refund_processing','completed')
     for update;
     if linked_item is null then raise exception 'The linked return must belong to this order and be approved.'; end if;
+    if exists(select 1 from public.refunds where return_id=p_return_id) then raise exception 'A refund request already exists for this return. Retry or review the existing refund instead.'; end if;
     if p_order_item_id is not null and p_order_item_id<>linked_item then raise exception 'The selected product does not match the linked return.'; end if;
     p_order_item_id:=linked_item;
   elsif p_refund_type='return' then
@@ -439,9 +442,13 @@ begin
   end if;
 
   if p_dispute_id is not null then
-    if not exists(select 1 from public.disputes d where d.id=p_dispute_id and d.order_id=p_order_id
-      and d.status in ('resolution_proposed','resolved')) then
+    select status,refund_id into linked_dispute_status,existing_dispute_refund
+    from public.disputes where id=p_dispute_id and order_id=p_order_id for update;
+    if linked_dispute_status not in ('resolution_proposed','resolved') then
       raise exception 'The linked dispute must belong to this order and have a proposed or approved resolution.';
+    end if;
+    if existing_dispute_refund is not null or exists(select 1 from public.refunds where dispute_id=p_dispute_id) then
+      raise exception 'A refund request already exists for this dispute. Review or retry the existing refund instead.';
     end if;
   elsif p_refund_type='dispute' then
     raise exception 'Select the dispute this refund relates to.';
