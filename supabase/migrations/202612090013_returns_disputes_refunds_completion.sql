@@ -386,6 +386,8 @@ revoke all on function public.add_shopco_dispute_internal_note(uuid,text) from p
 grant execute on function public.add_shopco_dispute_internal_note(uuid,text) to authenticated;
 
 -- Refund safeguards: one payment row is locked while available refundable value is checked.
+alter table public.refunds drop constraint if exists refunds_status_check;
+alter table public.refunds add constraint refunds_status_check check(status in ('requested','pending','processing','succeeded','failed','cancelled'));
 alter table public.refunds
   add column if not exists refund_type text not null default 'order' check(refund_type in ('order','partial','product','return','dispute','cancellation','manual')),
   add column if not exists order_item_id uuid references public.order_items(id) on delete set null,
