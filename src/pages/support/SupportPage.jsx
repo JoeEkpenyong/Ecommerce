@@ -51,7 +51,7 @@ function CaseCard({ title, meta, children }) {
 export default function SupportPage() {
   const { user, isAdmin, supportPermissions } = useAuth();
   const [section, setSection] = useState('enquiries');
-  const [workspace, setWorkspace] = useState({ enquiries: [], returns: [], disputes: [], orders: [] });
+  const [workspace, setWorkspace] = useState({ enquiries: [], returns: [], disputes: [], orders: [], customers: [] });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -176,6 +176,17 @@ export default function SupportPage() {
     </div>
   );
 
+  const renderCustomers = () => (
+    <div className="support-case-list">
+      {workspace.customers.length ? workspace.customers.map((customer) => (
+        <CaseCard key={customer.id} title={customer.full_name || 'Customer'} meta={customer.email || 'No email on profile'}>
+          <p>Phone: {customer.phone || 'Not provided'}</p>
+          <small>Customer since {date(customer.created_at)}</small>
+        </CaseCard>
+      )) : <p>No customer profiles are linked to active support cases.</p>}
+    </div>
+  );
+
   const renderOrders = () => (
     <div className="support-case-list">
       {workspace.orders.length ? workspace.orders.map((order) => (
@@ -193,6 +204,7 @@ export default function SupportPage() {
     ['returns', 'Returns', 'returns.manage'],
     ['disputes', 'Disputes', 'disputes.manage'],
     ['orders', 'Orders', 'orders.view'],
+    ['customers', 'Customers', 'customers.view'],
   ];
 
   return (
@@ -213,7 +225,8 @@ export default function SupportPage() {
         section === 'enquiries' ? renderEnquiries()
           : section === 'returns' ? renderReturns()
             : section === 'disputes' ? renderDisputes()
-              : renderOrders()
+            : section === 'orders' ? renderOrders()
+              : renderCustomers()
       )}
     </main>
   );
