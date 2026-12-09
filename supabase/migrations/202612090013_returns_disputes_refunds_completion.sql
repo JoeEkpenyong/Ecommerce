@@ -390,7 +390,7 @@ grant execute on function public.add_shopco_dispute_internal_note(uuid,text) to 
 
 -- Refund safeguards: one payment row is locked while available refundable value is checked.
 alter table public.refunds drop constraint if exists refunds_status_check;
-alter table public.refunds add constraint refunds_status_check check(status in ('requested','pending','processing','succeeded','failed','cancelled'));
+alter table public.refunds add constraint refunds_status_check check(status in ('requested','pending','processing','needs_attention','succeeded','failed','cancelled'));
 alter table public.refunds
   add column if not exists refund_type text not null default 'order' check(refund_type in ('order','partial','product','return','dispute','cancellation','manual')),
   add column if not exists order_item_id uuid references public.order_items(id) on delete set null,
@@ -511,7 +511,7 @@ begin
   if not public.has_admin_permission('refunds.manage') then raise exception 'Refund-management permission required.'; end if;
   if length(trim(coalesce(p_method,'')))<2 or length(trim(coalesce(p_reference,'')))<3 then raise exception 'Record the manual refund method and transaction reference.'; end if;
   select * into refund_row from public.refunds where id=p_refund_id for update;
-  if refund_row.id is null or refund_row.status not in ('requested','failed') then raise exception 'This refund cannot be manually completed.'; end if;
+  if refund_row.id is null or refund_row.status not in ('requested','failed','needs_attention') then raise exception 'This refund cannot be manually completed.'; end if;
   select * into payment_row from public.payments where id=refund_row.payment_id for update;
   select coalesce(sum(amount),0) into committed from public.refunds where payment_id=refund_row.payment_id and status in ('processing','succeeded') and id<>refund_row.id;
   if committed+refund_row.amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
