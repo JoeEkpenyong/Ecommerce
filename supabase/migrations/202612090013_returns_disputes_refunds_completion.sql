@@ -773,14 +773,14 @@ revoke all on function public.admin_cancel_shopco_refund(uuid,text) from public,
 grant execute on function public.admin_cancel_shopco_refund(uuid,text) to authenticated;
 
 -- Extend the immutable audit trail to the new case-history and private-note tables.
-do $
+do $audit$
 declare t text;
 begin
   foreach t in array array['return_status_history','dispute_status_history','dispute_internal_notes','support_evidence_requests','dispute_messages','returns','disputes','refunds','store_settings'] loop
     execute format('drop trigger if exists audit_%I on public.%I',t,t);
     execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function public.write_audit_log()',t,t);
   end loop;
-end $;
+end $audit$;
 
 -- Preserve the legacy support RPC name while applying the full lifecycle.
 create or replace function public.support_update_return_status(p_return_id uuid,p_status text,p_note text default null)
