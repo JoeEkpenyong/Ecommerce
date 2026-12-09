@@ -1,4 +1,6 @@
 import { supabase } from '../config/supabase.js';
+import { getProducts, readWishlist } from '../data/products.js';
+import { writeStorage } from '../utils/storage.js';
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured. Check your environment settings.');
@@ -18,7 +20,7 @@ export async function getCustomerAccount() {
     client().from('profiles').select('id,full_name,phone,created_at').eq('id', user.id).single(),
     client().from('addresses').select('*').eq('user_id', user.id).order('is_default', { ascending: false }).order('created_at', { ascending: false }),
     client().from('orders').select('*,order_items(*),payments(id,status,amount,currency,paid_at),shipments(*)').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('wishlists').select('id,product_id,created_at,products(id,name,slug,price,currency,image_url,images)').eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('wishlists').select('id,product_id,created_at,products(id,name,slug,price,currency,image_url,images,inventory(quantity_on_hand,quantity_reserved))').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
@@ -251,4 +253,32 @@ export async function createCustomerRefundRequest({ orderId, paymentId, amount, 
     reason: String(reason || '').trim(),
   });
   if (error) throw error;
+}
+
+
+/** Merge guest browser wishlist items into the signed-in customer's account. */
+export async function syncGuestWishlist() {
+  const user = await currentUser();
+  const guestIds = readWishlist();
+  if (!Array.isArray(guestIds) || !guestIds.length) return;
+  const localProducts = getProducts();
+  const rows = [];
+  for (const guestId of guestIds) {
+    const localProduct = localProducts.find((item) => String(item.id) === String(guestId));
+    if (!localProduct) continue;
+    const slug = localProduct.slug || localProduct.name.toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const { data: product, error } = await client().from('products')
+      .select('id').eq('slug', slug).maybeSingle();
+    if (error) throw error;
+    if (product) rows.push({ user_id: user.id, product_id: product.id });
+  }
+  if (rows.length) {
+    const { error } = await client().from('wishlists').upsert(rows, {
+      onConflict: 'user_id,product_id', ignoreDuplicates: true,
+    });
+    if (error) throw error;
+  }
+  writeStorage('shopco-wishlist', []);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('shopco-wishlist-updated'));
 }
