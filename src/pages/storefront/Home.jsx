@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addToCart, getProducts, products, readCart } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
-import { fetchActivePromotionalBanners } from '../../services/databaseService.js';
+import { fetchActivePromotionalBanners, fetchPublishedHomepageContent } from '../../services/databaseService.js';
 
 const newArrivals = [
   { ...products[0], displayName: 'T-shirt with Tape Details', rating: '4.5/5' },
@@ -122,10 +122,19 @@ function ProductSection({ id, title, items }) {
 export default function Home() {
   const testimonialTrack = useRef(null);
   const [promotionalBanners, setPromotionalBanners] = useState([]);
+  const [homepageContent, setHomepageContent] = useState(null);
 
   useEffect(() => {
     fetchActivePromotionalBanners().then(setPromotionalBanners).catch(() => setPromotionalBanners([]));
+    fetchPublishedHomepageContent().then(setHomepageContent).catch(() => setHomepageContent(null));
   }, []);
+
+  const heroContent = homepageContent?.hero || {};
+  const sectionContent = homepageContent?.sections || {};
+  const productsForHome = getProducts();
+  const selectProducts = (ids, fallback) => Array.isArray(ids) && ids.length
+    ? productsForHome.filter((product) => ids.some((id) => String(id) === String(product.id))).slice(0, 4)
+    : fallback;
 
   const moveTestimonials = (direction) => {
     if (!testimonialTrack.current) return;
@@ -143,14 +152,10 @@ export default function Home() {
         <div className="hero-copy">
           <div className="hero-content">
             <h1 className="hero-heading">
-              FIND CLOTHES
-              <br />
-              THAT MATCHES
-              <br />
-              YOUR STYLE
+              {(heroContent.heading || 'FIND CLOTHES\nTHAT MATCHES\nYOUR STYLE').split('\n').map((line, index) => <span key={index}>{line}{index < (heroContent.heading || 'FIND CLOTHES\nTHAT MATCHES\nYOUR STYLE').split('\n').length - 1 && <br />}</span>)}
             </h1>
-            <p className="hero-description">Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style.</p>
-            <Link className="primary-button" to="/shop">Shop Now</Link>
+            <p className="hero-description">{heroContent.description || 'Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style.'}</p>
+            <Link className="primary-button" to={heroContent.button_url || '/shop'}>{heroContent.button_label || 'Shop Now'}</Link>
           </div>
           <div className="hero-stats">
           <div><strong>200+</strong><span>International Brands</span></div>
@@ -159,7 +164,7 @@ export default function Home() {
           </div>
         </div>
         <div className="hero-visual">
-          <img src="/images/b26fea69ccfd8aa5825862cdb9604a4fb4930464.jpg" alt="Two models wearing the latest SHOP.CO collection" />
+          <img src={heroContent.image_url || "/images/b26fea69ccfd8aa5825862cdb9604a4fb4930464.jpg"} alt="Models wearing the latest SHOP.CO collection" />
           <svg className="sparkle sparkle-one" width="104" height="104" viewBox="0 0 104 104" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M52 0C53.7654 27.955 76.0448 50.2347 104 52C76.0448 53.7654 53.7654 76.0448 52 104C50.2347 76.0448 27.955 53.7654 0 52C27.955 50.2347 50.2347 27.955 52 0Z" fill="black" />
           </svg>
@@ -220,8 +225,10 @@ export default function Home() {
         </div>
       </section>
 
-      <ProductSection id="new-arrivals" title="NEW ARRIVALS" items={getProducts().slice(0, 4)} />
-      <ProductSection id="top-selling" title="TOP SELLING" items={getProducts().slice(-4)} />
+      {sectionContent.featured?.enabled !== false && <ProductSection id="featured-products" title={sectionContent.featured?.title || 'Featured Products'} items={selectProducts(sectionContent.featured?.product_ids, productsForHome.filter((product) => product.featured).slice(0, 4).length ? productsForHome.filter((product) => product.featured).slice(0, 4) : productsForHome.slice(0, 4))} />}
+      {sectionContent.new_arrivals?.enabled !== false && <ProductSection id="new-arrivals" title={sectionContent.new_arrivals?.title || "NEW ARRIVALS"} items={selectProducts(sectionContent.new_arrivals?.product_ids, productsForHome.slice(0, 4))} />}
+      {sectionContent.best_sellers?.enabled !== false && <ProductSection id="top-selling" title={sectionContent.best_sellers?.title || "TOP SELLING"} items={selectProducts(sectionContent.best_sellers?.product_ids, productsForHome.slice(-4))} />}
+      {sectionContent.recommended?.enabled !== false && <ProductSection id="recommended-products" title={sectionContent.recommended?.title || 'Recommended For You'} items={selectProducts(sectionContent.recommended?.product_ids, productsForHome.slice(4, 8))} />}
 
       <section className="browse-section section-container">
         <div className="browse-panel">
@@ -243,7 +250,7 @@ export default function Home() {
 
       <section className="testimonials-section section-container">
         <div className="testimonial-heading">
-          <h2 className="testimonial-title">OUR HAPPY CUSTOMERS</h2>
+          <h2 className="testimonial-title">{sectionContent.testimonials?.title || 'OUR HAPPY CUSTOMERS'}</h2>
           <div className="testimonial-arrows">
             <button type="button" aria-label="Previous customer reviews" onClick={() => moveTestimonials(-1)}>
               <svg className="testimonial-arrow-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -264,7 +271,7 @@ export default function Home() {
             <p>“Great quality and a smooth shopping experience.”</p>
           </article>
           <div className="testimonial-grid" ref={testimonialTrack}>
-          {testimonials.map((testimonial) => (
+          {(sectionContent.testimonials?.items?.length ? sectionContent.testimonials.items : testimonials).map((testimonial) => (
             <article className="testimonial-card" key={testimonial.name}>
               <div className="testimonial-stars" aria-label="5 out of 5 stars">{Array.from({ length: 5 }, (_, index) => <span key={index}>★</span>)}</div>
               <h3 className={`testimonial-customer-name${testimonial.name === 'Sarah M.' ? ' testimonial-customer-name-sarah' : ''}`}>
