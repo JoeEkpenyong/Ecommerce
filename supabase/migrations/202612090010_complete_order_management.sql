@@ -205,8 +205,8 @@ begin
     when 'returned' then 'returned'
     else null end;
   if mapped_order_status is not null then
-    perform set_config('shopco.order_status_source','shipbubble',true);
-    perform set_config('shopco.order_status_note','Shipment provider reported '||new.status||'.',true);
+    perform set_config('shopco.order_status_source',case when new.provider='shipbubble' then 'shipbubble' else 'admin' end,true);
+    perform set_config('shopco.order_status_note',case when new.provider='shipbubble' then 'Shipment provider reported '||new.status||'.' else 'Administrator updated shipment to '||new.status||'.' end,true);
     update public.orders set status=mapped_order_status::public.order_status,updated_at=now()
     where id=new.order_id and status::text is distinct from mapped_order_status
       and (
