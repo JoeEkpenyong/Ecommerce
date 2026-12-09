@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
   enrollCustomerTotp,
+  challengeCustomerTotp,
   listCustomerMfaFactors,
   removeCustomerMfaFactor,
   requestCustomerEmailChange,
@@ -49,8 +50,7 @@ export default function AccountSecurity() {
     if (!enrollment?.id) throw new Error('Start authenticator setup first.');
     let activeChallenge = challengeId;
     if (!activeChallenge) {
-      const { data, error } = await (await import('../../config/supabase.js')).supabase.auth.mfa.challenge({ factorId: enrollment.id });
-      if (error) throw error;
+      const data = await challengeCustomerTotp(enrollment.id);
       activeChallenge = data.id;
       setChallengeId(activeChallenge);
     }
@@ -107,7 +107,7 @@ export default function AccountSecurity() {
           <label>Authentication code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,8}" value={code} onChange={(event) => setCode(event.target.value)} required /></label>
           <button className="account-primary" disabled={busy || code.replace(/\s/g, '').length < 6}>Verify and enable</button>
         </form>
-        <button type="button" onClick={() => { setEnrollment(null); setChallengeId(''); setCode(''); }}>Cancel setup</button>
+        <button type="button" onClick={() => run(async () => { await removeCustomerMfaFactor(enrollment.id); setEnrollment(null); setChallengeId(''); setCode(''); await refreshFactors(); }, 'Authenticator setup cancelled.')}>Cancel setup</button>
       </div>}
       {factors.some((factor) => factor.status === 'verified') && <p className="security-enabled">Two-factor authentication is active.</p>}
     </section>
