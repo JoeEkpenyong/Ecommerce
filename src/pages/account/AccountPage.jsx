@@ -33,7 +33,7 @@ const navigation = [
 ];
 
 const blankAddress = {
-  recipient_name: '', phone: '', address_line1: '', address_line2: '',
+  recipient_name: '', phone: '', address_line1: '', address_line2: '', delivery_instructions: '',
   city: '', state: '', postal_code: '', country: 'Nigeria', is_default: false,
 };
 
@@ -112,6 +112,7 @@ export default function AccountPage({ section = 'overview' }) {
       phone: item.phone || '',
       address_line1: item.address_line1 || '',
       address_line2: item.address_line2 || '',
+      delivery_instructions: item.delivery_instructions || '',
       city: item.city || '',
       state: item.state || '',
       postal_code: item.postal_code || '',
@@ -230,6 +231,7 @@ export default function AccountPage({ section = 'overview' }) {
               <strong>{item.recipient_name} {item.is_default && <small>Default</small>}</strong>
               <p>{item.address_line1}{item.address_line2 ? ', ' + item.address_line2 : ''}, {item.city}, {item.state}, {item.country}</p>
               <p>{item.phone}</p>
+              {item.delivery_instructions && <p>Delivery instructions: {item.delivery_instructions}</p>}
               <button type="button" onClick={() => editAddress(item)}>Edit</button>
               <button type="button" disabled={busy} onClick={() => run(() => deleteCustomerAddress(item.id), 'Address deleted.')}>Remove</button>
             </article>)}
@@ -240,7 +242,8 @@ export default function AccountPage({ section = 'overview' }) {
               <label>Recipient name<input value={address.recipient_name} onChange={(e) => setAddress({ ...address, recipient_name: e.target.value })} required /></label>
               <label>Phone<input value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} required /></label>
               <label>Address line 1<input value={address.address_line1} onChange={(e) => setAddress({ ...address, address_line1: e.target.value })} required /></label>
-              <label>Address line 2<input value={address.address_line2} onChange={(e) => setAddress({ ...address, address_line2: e.target.value })} /></label>
+              <label>Apartment / unit (optional)<input value={address.address_line2} onChange={(e) => setAddress({ ...address, address_line2: e.target.value })} /></label>
+              <label className="field-full">Additional delivery instructions<textarea rows="3" value={address.delivery_instructions} onChange={(e) => setAddress({ ...address, delivery_instructions: e.target.value })} placeholder="Landmark, gate code, directions or best time to deliver" /></label>
               <label>City<input value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} required /></label>
               <label>State<input value={address.state} onChange={(e) => setAddress({ ...address, state: e.target.value })} required /></label>
               <label>Postal code<input value={address.postal_code} onChange={(e) => setAddress({ ...address, postal_code: e.target.value })} /></label>
