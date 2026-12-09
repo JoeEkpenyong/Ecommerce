@@ -12,6 +12,7 @@ import {
 } from '../../services/supportService.js';
 import { createAttachmentSignedUrl, uploadCustomerAttachment } from '../../services/storageService.js';
 import '../../styles/support.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const date = (value) => value ? new Date(value).toLocaleString() : '—';
 
@@ -280,7 +281,7 @@ export default function SupportPage() {
           <button key={key} className={section === key ? 'active' : ''} onClick={() => setSection(key)}>{label}</button>
         ))}
       </nav>
-      {loading ? <p>Loading support cases...</p> : (
+      {loading ? <SkeletonLoader variant="support" label="Loading support cases" /> : (
         section === 'enquiries' ? renderEnquiries()
           : section === 'returns' ? renderReturns()
             : section === 'disputes' ? renderDisputes()
