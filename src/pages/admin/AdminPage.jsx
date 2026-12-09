@@ -9,6 +9,7 @@ import {
   adminDeleteProduct,
   adminProcessRefund,
   adminProcessCancellation,
+  adminCreateShipment,
   adminResolveDispute,
   adminSaveBanner,
   adminSaveHomepageContent,
@@ -65,6 +66,17 @@ const SECTIONS = [
 const titleFor = (section) => SECTIONS.find(([key]) => key === section)?.[1] || 'Dashboard';
 const date = (value) => value ? new Date(value).toLocaleString() : '—';
 const valueOrDash = (value) => value === null || value === undefined || value === '' ? '—' : String(value);
+const ORDER_NEXT_STATUSES = {
+  paid: ['confirmed', 'processing', 'ready_for_dispatch'],
+  confirmed: ['processing'],
+  processing: ['ready_for_dispatch', 'shipped'],
+  ready_for_dispatch: ['shipped'],
+  shipped: ['out_for_delivery', 'delivered'],
+  out_for_delivery: ['delivered'],
+  delivered: ['return_requested'],
+  return_requested: ['returned'],
+  returned: ['refund_processing'],
+};
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function Table({ columns, rows, empty = 'No records found.' }) {
@@ -361,7 +373,20 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       { label: 'Customer', render: (o) => <><strong>{o.customer_name}</strong><small>{o.email}</small></> },
       { label: 'Items', render: (o) => (o.order_items || []).map((i) => i.product_name + ' × ' + i.quantity).join(', ') },
       { label: 'Total', render: (o) => money(o.total) },
-      { label: 'Status', render: (o) => ['paid','processing','shipped','delivered'].includes(o.status) ? <select value={o.status} onChange={(e) => act(() => adminUpdateOrder(o.id, { status: e.target.value }), 'Order status updated.')}>{['paid','processing','shipped','delivered'].map((s) => <option key={s} value={s} disabled={s === 'paid'}>{s.replaceAll('_',' ')}</option>)}</select> : o.status.replaceAll('_',' ') },
+      { label: 'Status', render: (o) => {
+        const next = ORDER_NEXT_STATUSES[o.status] || [];
+        return next.length ? <select value="" onChange={(e) => {
+          const status = e.target.value;
+          if (status) act(() => adminUpdateOrder(o.id, { status, note: 'Updated from order management.' }), 'Order status updated.');
+        }}><option value="">Move from {o.status.replaceAll('_',' ')}</option>{next.map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}</select> : o.status.replaceAll('_',' ');
+      } },
+      { label: 'Shipment', render: (o) => {
+        const shipment = o.shipments?.find((item) => item.provider === 'shipbubble');
+        return shipment ? <><strong>{shipment.status.replaceAll('_',' ')}</strong><small>{shipment.tracking_number || shipment.provider_order_id || 'Tracking pending'}</small></> :
+          ['paid','confirmed','processing','ready_for_dispatch'].includes(o.status)
+            ? <button disabled={busy} onClick={() => act(() => adminCreateShipment(o.id), 'Shipbubble shipment booking completed.')}>Create / retry Shipbubble label</button>
+            : 'Not booked';
+      } },
       { label: 'Cancellation', render: (o) => {
         const request = o.cancellation_requests?.[0];
         return request?.status === 'requested'
@@ -376,7 +401,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
         requestId: edit.cancellation.id,
         decision,
         note: String(form.get('admin_note') || ''),
-      }), decision === 'approve' ? 'Cancellation approved, order cancelled and stock returned to inventory.' : 'Cancellation request rejected.');
+      }), decision === 'approve' ? 'Cancellation approved. If payment was captured, a Paystack refund has been submitted automatically.' : 'Cancellation request rejected.');
       setEdit(null);
     }}>
       <h2>Cancellation request · {edit.order.order_number}</h2>
