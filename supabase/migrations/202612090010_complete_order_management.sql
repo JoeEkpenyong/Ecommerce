@@ -147,8 +147,8 @@ begin
 
   allowed := case old_state
     when 'pending_payment' then new_state in ('paid','confirmed','cancelled')
-    when 'paid' then new_state in ('confirmed','processing','ready_for_dispatch','cancelled','refund_processing')
-    when 'confirmed' then new_state in ('processing','cancelled')
+    when 'paid' then new_state in ('confirmed','processing','ready_for_dispatch','shipped','cancelled','refund_processing')
+    when 'confirmed' then new_state in ('processing','ready_for_dispatch','shipped','cancelled','refund_processing')
     when 'processing' then new_state in ('ready_for_dispatch','shipped','cancelled','refund_processing')
     when 'ready_for_dispatch' then new_state in ('shipped','cancelled')
     when 'shipped' then new_state in ('out_for_delivery','delivered','returned')
@@ -197,6 +197,8 @@ begin
     when 'returned' then 'returned'
     else null end;
   if mapped_order_status is not null then
+    perform set_config('shopco.order_status_source','shipbubble',true);
+    perform set_config('shopco.order_status_note','Shipment provider reported '||new.status||'.',true);
     update public.orders set status=mapped_order_status::public.order_status,updated_at=now()
     where id=new.order_id and status::text is distinct from mapped_order_status
       and (
@@ -317,5 +319,137 @@ end;
 $$;
 revoke all on function public.admin_process_shopco_cancellation(uuid,text,text) from public,anon;
 grant execute on function public.admin_process_shopco_cancellation(uuid,text,text) to authenticated;
+
+
+-- Snapshot the commercial terms and selected delivery method on each new order.
+create or replace function public.snapshot_shopco_order_terms()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+  new.discount_snapshot := jsonb_build_object(
+    'discount_amount',coalesce(new.discount,0),
+    'coupon_code',to_jsonb(new)->>'coupon_code',
+    'currency',new.currency,
+    'captured_at',now()
+  );
+  if new.shipping_method is null then
+    new.shipping_method := coalesce(new.shipping_courier_name,new.shipping_service_code,'Courier delivery');
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists snapshot_shopco_order_terms_before_insert on public.orders;
+create trigger snapshot_shopco_order_terms_before_insert
+before insert on public.orders for each row
+execute function public.snapshot_shopco_order_terms();
+
+create or replace function public.snapshot_shopco_shipping_method()
+returns trigger language plpgsql set search_path=public as $
+begin
+  if new.shipping_courier_name is not null then
+    new.shipping_method := concat_ws(' · ',new.shipping_courier_name,new.shipping_service_code);
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists snapshot_shopco_shipping_method_before_update on public.orders;
+create trigger snapshot_shopco_shipping_method_before_update
+before update of shipping_courier_name,shipping_service_code on public.orders
+for each row execute function public.snapshot_shopco_shipping_method();
+
+-- A customer may request cancellation of confirmed, paid or processing orders;
+-- pending payment orders can be abandoned only when no payment is in flight.
+create or replace function public.request_shopco_order_cancellation(
+  p_order_id uuid,
+  p_reason text,
+  p_details text default null
+) returns public.cancellation_requests
+language plpgsql security definer set search_path=public as $
+declare
+  order_row public.orders%rowtype;
+  result_row public.cancellation_requests%rowtype;
+  request_status text;
+begin
+  if auth.uid() is null then
+    raise exception 'Please sign in to request an order cancellation.' using errcode='42501';
+  end if;
+  if coalesce(trim(p_reason),'')='' then raise exception 'Select a cancellation reason.'; end if;
+  select * into order_row from public.orders
+  where id=p_order_id and user_id=auth.uid() for update;
+  if not found then raise exception 'Order not found in your account.' using errcode='42501'; end if;
+  if exists(select 1 from public.cancellation_requests where order_id=p_order_id) then
+    raise exception 'A cancellation request already exists for this order.';
+  end if;
+  if order_row.status::text='pending_payment' then
+    if exists(select 1 from public.payments where order_id=p_order_id and status in ('pending','processing','success')) then
+      raise exception 'A payment attempt is active or has succeeded. Wait for payment verification or contact support.';
+    end if;
+    request_status := 'approved';
+  elsif order_row.status::text in ('paid','confirmed','processing') then
+    request_status := 'requested';
+  else
+    raise exception 'This order is no longer eligible for cancellation.';
+  end if;
+  insert into public.cancellation_requests(order_id,user_id,reason,details,status)
+  values(p_order_id,auth.uid(),trim(p_reason),nullif(trim(p_details),''),request_status)
+  returning * into result_row;
+  if order_row.status::text='pending_payment' then
+    perform public.finalize_shopco_order(p_order_id,'release');
+    update public.orders set status='cancelled',updated_at=now() where id=p_order_id;
+    update public.cancellation_requests set status='completed',updated_at=now()
+    where id=result_row.id returning * into result_row;
+  end if;
+  return result_row;
+end;
+$;
+revoke all on function public.request_shopco_order_cancellation(uuid,text,text) from public,anon;
+grant execute on function public.request_shopco_order_cancellation(uuid,text,text) to authenticated;
+
+-- Returns can only be opened for delivered orders and advance the order lifecycle.
+create or replace function public.validate_shopco_return_eligibility()
+returns trigger language plpgsql set search_path=public as $
+declare order_row public.orders%rowtype;
+begin
+  if tg_op='INSERT' then
+    if auth.uid() is null or new.user_id<>auth.uid() then
+      raise exception 'Sign in to request a return.' using errcode='42501';
+    end if;
+    select * into order_row from public.orders
+    where id=new.order_id and user_id=auth.uid() for update;
+    if not found or order_row.status::text not in ('delivered','return_requested') then
+      raise exception 'Returns can only be requested for delivered orders.';
+    end if;
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists validate_shopco_return_eligibility on public.returns;
+create trigger validate_shopco_return_eligibility
+before insert on public.returns for each row
+execute function public.validate_shopco_return_eligibility();
+
+create or replace function public.sync_shopco_return_order_status()
+returns trigger language plpgsql security definer set search_path=public as $
+declare target_status text;
+begin
+  if tg_op='INSERT' then
+    target_status := 'return_requested';
+  elsif new.status::text in ('received','completed') and old.status::text not in ('received','completed') then
+    target_status := 'returned';
+  else
+    return new;
+  end if;
+  perform set_config('shopco.order_status_source','system',true);
+  perform set_config('shopco.order_status_note','Return request status: '||new.status::text,true);
+  update public.orders set status=target_status::public.order_status,updated_at=now()
+  where id=new.order_id and status::text is distinct from target_status
+    and ((target_status='return_requested' and status::text='delivered')
+      or (target_status='returned' and status::text='return_requested'));
+  return new;
+end;
+$;
+drop trigger if exists sync_shopco_return_order_status on public.returns;
+create trigger sync_shopco_return_order_status
+after insert or update of status on public.returns
+for each row execute function public.sync_shopco_return_order_status();
 
 commit;
