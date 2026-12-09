@@ -5,6 +5,7 @@ import Shop from '../pages/storefront/Shop.jsx';
 import ProductDetails from '../pages/storefront/ProductDetails.jsx';
 import Cart from '../pages/storefront/Cart.jsx';
 import Checkout from '../pages/storefront/Checkout.jsx';
+import Wishlist from '../pages/storefront/Wishlist.jsx';
 import About from '../pages/storefront/About.jsx';
 import Contact from '../pages/storefront/Contact.jsx';
 import PaymentCallback from '../pages/storefront/PaymentCallback.jsx';
@@ -29,6 +30,7 @@ export default function AppRoutes() {
         <Route path="/shop" element={<Shop />} />
         <Route path="/product/:productId" element={<ProductDetails />} />
         <Route path="/cart" element={<Cart />} />
+        <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/wishlist" element={<WishlistPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/checkout" element={<Checkout />} />
@@ -37,7 +39,7 @@ export default function AppRoutes() {
           <Route path="/account/addresses" element={<AccountPage section="addresses" />} />
           <Route path="/account/orders" element={<AccountPage section="orders" />} />
           <Route path="/account/tracking" element={<AccountPage section="tracking" />} />
-          <Route path="/account/wishlist" element={<AccountPage section="wishlist" />} />
+          <Route path="/account/wishlist" element={<Navigate to="/wishlist" replace />} />
           <Route path="/account/reviews" element={<AccountPage section="reviews" />} />
           <Route path="/account/notifications" element={<AccountPage section="notifications" />} />
           <Route path="/account/support-requests" element={<SupportRequests />} />
