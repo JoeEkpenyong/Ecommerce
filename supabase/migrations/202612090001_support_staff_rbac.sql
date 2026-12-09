@@ -5,6 +5,128 @@
 
 alter type public.app_role add value if not exists 'support_staff';
 
+-- Bring the existing administrator permission UI and its database schema into alignment.
+alter table public.profiles
+  add column if not exists email text,
+  add column if not exists admin_permissions_configured boolean not null default false;
+
+update public.profiles p
+set email = u.email
+from auth.users u
+where u.id = p.id and p.email is distinct from u.email;
+
+create or replace function public.sync_shopco_profile_email()
+returns trigger
+language plpgsql security definer
+set search_path = public
+as $
+begin
+  update public.profiles set email = new.email where id = new.id;
+  return new;
+end;
+$;
+drop trigger if exists sync_shopco_profile_email on auth.users;
+create trigger sync_shopco_profile_email
+after update of email on auth.users
+for each row execute function public.sync_shopco_profile_email();
+
+create table if not exists public.admin_permission_grants (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  permission_key text not null check (permission_key in (
+    'dashboard.view','catalogue.manage','inventory.manage','customers.manage',
+    'orders.manage','payments.view','refunds.manage','shipping.manage',
+    'returns.manage','disputes.manage','reviews.manage','discounts.manage',
+    'homepage.manage','analytics.view','settings.manage','admins.manage'
+  )),
+  created_at timestamptz not null default now(),
+  primary key (user_id, permission_key)
+);
+alter table public.admin_permission_grants enable row level security;
+create policy "admins and owners read admin grants"
+on public.admin_permission_grants for select to authenticated
+using (user_id = auth.uid() or public.is_admin());
+create policy "admins manage admin grants"
+on public.admin_permission_grants for all to authenticated
+using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.admin_promote_customer(
+  target_user_id uuid, permission_keys text[] default '{}'
+) returns void
+language plpgsql security definer
+set search_path = public
+as $
+declare requested_key text;
+begin
+  if not public.is_admin() then raise exception 'Administrator access required.'; end if;
+  if coalesce(array_length(permission_keys,1),0) = 0 then raise exception 'Select at least one administrator permission.'; end if;
+  foreach requested_key in array permission_keys loop
+    if requested_key not in (
+      'dashboard.view','catalogue.manage','inventory.manage','customers.manage',
+      'orders.manage','payments.view','refunds.manage','shipping.manage',
+      'returns.manage','disputes.manage','reviews.manage','discounts.manage',
+      'homepage.manage','analytics.view','settings.manage','admins.manage'
+    ) then raise exception 'Invalid administrator permission: %', requested_key; end if;
+  end loop;
+  update public.profiles
+  set role = 'admin'::public.app_role, admin_permissions_configured = true
+  where id = target_user_id;
+  if not found then raise exception 'Account not found.'; end if;
+  delete from public.admin_permission_grants where user_id = target_user_id;
+  insert into public.admin_permission_grants(user_id,permission_key)
+  select target_user_id, unnest(permission_keys);
+end;
+$;
+
+create or replace function public.admin_demote_account(target_user_id uuid)
+returns void
+language plpgsql security definer
+set search_path = public
+as $
+begin
+  if not public.is_admin() then raise exception 'Administrator access required.'; end if;
+  if target_user_id = auth.uid() then raise exception 'You cannot remove your own administrator access.'; end if;
+  update public.profiles
+  set role = 'customer'::public.app_role, admin_permissions_configured = false
+  where id = target_user_id and role::text = 'admin';
+  if not found then raise exception 'Administrator account not found.'; end if;
+  delete from public.admin_permission_grants where user_id = target_user_id;
+end;
+$;
+
+create or replace function public.admin_replace_permissions(
+  target_user_id uuid, permission_keys text[]
+) returns void
+language plpgsql security definer
+set search_path = public
+as $
+declare requested_key text;
+begin
+  if not public.is_admin() then raise exception 'Administrator access required.'; end if;
+  if not exists (select 1 from public.profiles where id = target_user_id and role::text = 'admin') then
+    raise exception 'Administrator account not found.';
+  end if;
+  foreach requested_key in array coalesce(permission_keys,'{}') loop
+    if requested_key not in (
+      'dashboard.view','catalogue.manage','inventory.manage','customers.manage',
+      'orders.manage','payments.view','refunds.manage','shipping.manage',
+      'returns.manage','disputes.manage','reviews.manage','discounts.manage',
+      'homepage.manage','analytics.view','settings.manage','admins.manage'
+    ) then raise exception 'Invalid administrator permission: %', requested_key; end if;
+  end loop;
+  update public.profiles set admin_permissions_configured = true where id = target_user_id;
+  delete from public.admin_permission_grants where user_id = target_user_id;
+  insert into public.admin_permission_grants(user_id,permission_key)
+  select target_user_id, unnest(coalesce(permission_keys,'{}'));
+end;
+$;
+
+revoke all on function public.admin_promote_customer(uuid,text[]) from public;
+revoke all on function public.admin_demote_account(uuid) from public;
+revoke all on function public.admin_replace_permissions(uuid,text[]) from public;
+grant execute on function public.admin_promote_customer(uuid,text[]) to authenticated;
+grant execute on function public.admin_demote_account(uuid) to authenticated;
+grant execute on function public.admin_replace_permissions(uuid,text[]) to authenticated;
+
 create table if not exists public.support_permission_grants (
   user_id uuid not null references public.profiles(id) on delete cascade,
   permission_key text not null check (permission_key in (
