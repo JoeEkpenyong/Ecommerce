@@ -220,6 +220,28 @@ export default function ProductDetails() {
     ? Math.round((1 - product.price / product.oldPrice) * 100)
     : null;
 
+  const selectedVariant = variantInventory.variants.find((variant) =>
+    (variant.size || null) === (size || null)
+    && (variant.color || null) === (selectedColor || null)
+  );
+  const inventoryRow = variantInventory.variants.length
+    ? variantInventory.inventory.find((row) => row.variant_id === selectedVariant?.id)
+    : variantInventory.inventory.find((row) => row.variant_id == null);
+  const availableStock = inventoryRow
+    ? Math.max(0, Number(inventoryRow.quantity_on_hand || 0) - Number(inventoryRow.quantity_reserved || 0))
+    : 0;
+  const requiresSize = product.sizes.length > 0;
+  const requiresColor = product.colors.length > 0;
+  const variationsSelected = (!requiresSize || Boolean(size)) && (!requiresColor || Boolean(selectedColor));
+  const specifications = productMetadata.specifications && typeof productMetadata.specifications === 'object'
+    ? productMetadata.specifications
+    : { Category: product.category, Style: product.style || 'Not specified' };
+  const specificationEntries = Object.entries(specifications)
+    .filter(([, value]) => value !== null && value !== undefined && value !== '');
+  const deliveryInformation = productMetadata.delivery_information
+    || 'Delivery options, fees and estimated delivery dates are confirmed at checkout after you enter your delivery address.';
+  const returnPolicy = productMetadata.return_policy
+    || 'Return requests can be submitted from your account. Eligibility is reviewed under the store return policy. Contact support if you need help before ordering.';
   const handleToggleWishlist = async () => {
     if (wishlistBusy) return;
     setWishlistBusy(true);
