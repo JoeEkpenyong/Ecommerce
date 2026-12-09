@@ -157,11 +157,13 @@ export default function Checkout() {
       const message = error.message || 'Checkout could not be completed.';
       setNotice(message);
       notify(message, 'error');
-      if (message.includes('PRICE_OR_AVAILABILITY_CHANGED')) {
+      if (message.includes('PRICE_OR_AVAILABILITY_CHANGED') || message.includes('STOCK_UNAVAILABLE')) {
         try {
           const refreshed = await previewCheckoutQuote({ items: quoteItems(items), couponCode });
           setQuote(refreshed);
-          setNotice('The order changed while it was being prepared. Review the new total and confirm again.');
+          setNotice(refreshed.available
+            ? 'The order changed while it was being prepared. Review the new total and confirm again.'
+            : 'One or more products no longer have enough stock. Review the availability shown and update your cart.');
         } catch (refreshError) {
           setNotice(refreshError.message || message);
         }
