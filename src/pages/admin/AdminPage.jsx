@@ -11,6 +11,7 @@ import {
   adminProcessCancellation,
   adminResolveDispute,
   adminSaveBanner,
+  adminSaveHomepageContent,
   adminSaveCategory,
   adminSaveCoupon,
   adminSaveProduct,
@@ -476,6 +477,30 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
   </>;
 
   const renderHomepage = () => <>
+    <section className="admin-record">
+      <h2>Homepage layout and content</h2>
+      <p>Manage the store logo, announcement, navigation, search, hero, product sections, testimonials, newsletter and footer. Edit the JSON below and keep its structure valid.</p>
+      <form className="admin-form" onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        let content;
+        try {
+          content = JSON.parse(String(form.get('homepage_content') || '{}'));
+          if (!content || Array.isArray(content) || typeof content !== 'object') throw new Error();
+        } catch {
+          setNotice('Homepage content must be valid JSON. Check the commas, quotes and brackets.');
+          return;
+        }
+        act(() => adminSaveHomepageContent(content, form.get('published') === 'on'), 'Homepage content saved.');
+      }}>
+        <Field label="Homepage content configuration (JSON)">
+          <textarea name="homepage_content" rows="26" defaultValue={JSON.stringify(data?.content?.content || {}, null, 2)} spellCheck="false" />
+        </Field>
+        <label className="admin-check"><input name="published" type="checkbox" defaultChecked={data?.content?.published ?? true} /> Publish content on the storefront</label>
+        <button className="admin-primary" disabled={busy}>Save homepage content</button>
+      </form>
+    </section>
+    <h2>Promotional banners</h2>
     <button className="admin-primary" onClick={() => setEdit({})}>Add promotional banner</button>
     {edit && <form className="admin-form" onSubmit={saveBanner}>
       <Field label="Banner title"><input name="title" defaultValue={edit.title || ''} required /></Field>
@@ -490,7 +515,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <label className="admin-check"><input name="active" type="checkbox" defaultChecked={edit.active ?? true} /> Active</label>
       <button className="admin-primary" disabled={busy}>Save banner</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
     </form>}
-    <Table rows={data || []} columns={[
+    <Table rows={data?.banners || []} columns={[
       { label: 'Banner', render: (b) => <><strong>{b.title}</strong><small>{b.placement}</small></> },
       { label: 'Image', render: (b) => b.image_url ? <a href={b.image_url} target="_blank" rel="noreferrer">View image</a> : '—' },
       { label: 'Schedule', render: (b) => date(b.starts_at) + ' – ' + date(b.ends_at) },
