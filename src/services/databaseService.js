@@ -224,6 +224,19 @@ export async function fetchActivePromotionalBanners() {
 }
 
 
+export async function subscribeToNewsletter(email) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Enter a valid email address.');
+  }
+  const { error } = await db().from('newsletter_subscribers').upsert(
+    { email: normalizedEmail, status: 'subscribed', source: 'homepage' },
+    { onConflict: 'email', ignoreDuplicates: true }
+  );
+  if (error) throw error;
+}
+
+
 export async function fetchPublishedHomepageContent() {
   const { data, error } = await db().from('homepage_content_settings')
     .select('content,published,updated_at')
