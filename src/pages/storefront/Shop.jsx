@@ -100,7 +100,23 @@ function ProductCard({ product }) {
           aria-pressed={wishlisted}
           onClick={handleWishlistToggle}
         >
-          {wishlisted ? '♥' : '♡'}
+          {wishlisted ? '♥' : <svg
+            width="21"
+            height="21"
+            viewBox="0 0 21 21"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M10.5 18.25L3.25 11.2C-0.65 7.3 5.05 0.9 10.5 6.1C15.95 0.9 21.65 7.3 17.75 11.2L10.5 18.25Z"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>}
         </button>
         <button
           className="catalog-quick-add"
