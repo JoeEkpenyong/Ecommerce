@@ -461,12 +461,12 @@ begin
   end if;
   if p_refund_type in ('product','return') then
     select coalesce(sum(amount),0) into item_refunded
-    from public.refunds where order_item_id=p_order_item_id and status in ('processing','succeeded');
+    from public.refunds where order_item_id=p_order_item_id and status in ('pending','processing','needs_attention','succeeded');
     if item_refunded+p_amount>item_amount then raise exception 'Refund exceeds the refundable value of this product or return.'; end if;
   end if;
 
   select coalesce(sum(amount),0) into committed from public.refunds
-  where payment_id=payment_row.id and status in ('processing','succeeded');
+  where payment_id=payment_row.id and status in ('pending','processing','needs_attention','succeeded');
   if committed+p_amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
   if p_refund_type='order' and p_amount<>payment_row.amount-committed then
     raise exception 'A full order refund must equal the remaining refundable payment amount.';
@@ -501,7 +501,7 @@ begin
   select * into payment_row from public.payments where id=refund_row.payment_id for update;
   if payment_row.id is null or payment_row.status not in ('success','partially_refunded') then raise exception 'A successful payment is required.'; end if;
   select coalesce(sum(amount),0) into committed from public.refunds
-  where payment_id=refund_row.payment_id and status in ('processing','succeeded') and id<>refund_row.id;
+  where payment_id=refund_row.payment_id and status in ('pending','processing','needs_attention','succeeded') and id<>refund_row.id;
   if committed+refund_row.amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
   update public.refunds set status='processing',processed_by=auth.uid() where id=refund_row.id returning * into refund_row;
   return refund_row;
@@ -519,7 +519,7 @@ begin
   select * into refund_row from public.refunds where id=p_refund_id for update;
   if refund_row.id is null or refund_row.status not in ('requested','failed','needs_attention') then raise exception 'This refund cannot be manually completed.'; end if;
   select * into payment_row from public.payments where id=refund_row.payment_id for update;
-  select coalesce(sum(amount),0) into committed from public.refunds where payment_id=refund_row.payment_id and status in ('processing','succeeded') and id<>refund_row.id;
+  select coalesce(sum(amount),0) into committed from public.refunds where payment_id=refund_row.payment_id and status in ('pending','processing','needs_attention','succeeded') and id<>refund_row.id;
   if committed+refund_row.amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
   update public.refunds set status='succeeded',provider='manual',provider_reference=trim(p_reference),manual_method=trim(p_method),
     manual_reference=trim(p_reference),manual_notes=nullif(trim(p_notes),''),processed_by=auth.uid(),processed_at=now()
