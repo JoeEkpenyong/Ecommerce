@@ -44,7 +44,13 @@ export async function getAdminSectionData(section) {
     },
     products: async () => { const [products, categories] = await Promise.all([run(db().from('products').select('*,categories(id,name),product_variants(id,size,color,sku,price,active),inventory(id,quantity_on_hand,quantity_reserved,reorder_level)').order('created_at', { ascending: false })), run(db().from('categories').select('id,name').order('name'))]); return { products, categories }; },
     categories: () => run(db().from('categories').select('*').order('name')),
-    inventory: () => run(db().from('inventory').select('*,products(id,name,sku),product_variants(id,name,size,color,sku)').order('updated_at', { ascending: false })),
+    inventory: async () => {
+      const [items, movements] = await Promise.all([
+        run(db().from('inventory').select('*,products(id,name,sku),product_variants(id,name,size,color,sku)').order('updated_at', { ascending: false })),
+        run(db().from('inventory_movements').select('*,inventory(products(name,sku),product_variants(size,color,sku))').order('created_at', { ascending: false }).limit(200)),
+      ]);
+      return { items, movements };
+    },
     customers: () => run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'customer').order('created_at', { ascending: false })),
     orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*,shipment_tracking_events(*)),order_status_history(*),cancellation_requests(*)').order('created_at', { ascending: false })),
     payments: () => run(db().from('payments').select('*,orders(order_number,customer_name,email,status,total)').order('created_at', { ascending: false })),
@@ -123,6 +129,17 @@ export async function adminAdjustStock({ inventoryId, quantity, reorderLevel, re
     p_quantity_on_hand: Number(quantity),
     p_reorder_level: Number(reorderLevel),
     p_reason: reason || 'Administrator stock adjustment',
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminAddStock({ inventoryId, quantity, reorderLevel, reason }) {
+  const { data, error } = await db().rpc('admin_add_shopco_stock', {
+    p_inventory_id: inventoryId,
+    p_quantity: Number(quantity),
+    p_reorder_level: reorderLevel === '' || reorderLevel === null || reorderLevel === undefined ? null : Number(reorderLevel),
+    p_reason: reason || 'Stock received',
   });
   if (error) throw error;
   return data;
