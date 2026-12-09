@@ -5,6 +5,7 @@ import { isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '..
 import { addToCart, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
 import { fetchActivePromotionalBanners, fetchPublishedHomepageContent, fetchProducts, normalizeStoreProduct } from '../../services/databaseService.js';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const styles = [
   { name: 'Casual', image: '/images/image%2011.png', className: 'style-casual' },
@@ -168,25 +169,33 @@ export default function Home() {
   const [promotionalBanners, setPromotionalBanners] = useState([]);
   const [homepageContent, setHomepageContent] = useState(null);
   const [homepageProducts, setHomepageProducts] = useState([]);
+  const [homeLoading, setHomeLoading] = useState(true);
 
   useEffect(() => {
-    fetchActivePromotionalBanners().then(setPromotionalBanners).catch(() => setPromotionalBanners([]));
-    fetchPublishedHomepageContent().then(setHomepageContent).catch(() => setHomepageContent(null));
-    fetchProducts()
-      .then((rows) => setHomepageProducts(rows.map((row) => {
+    let active = true;
+    Promise.all([
+      fetchActivePromotionalBanners().catch(() => []),
+      fetchPublishedHomepageContent().catch(() => null),
+      fetchProducts().catch((error) => {
+        console.error('Could not load published homepage products:', error);
+        return [];
+      }),
+    ]).then(([banners, content, rows]) => {
+      if (!active) return;
+      setPromotionalBanners(banners);
+      setHomepageContent(content);
+      setHomepageProducts(rows.map((row) => {
         const product = normalizeStoreProduct(row);
         return {
           ...product,
           displayName: product.name,
           displayPrice: product.price,
           oldPrice: product.oldPrice,
-          rating: product.rating ? `${product.rating}/5` : 'No reviews yet',
+          rating: product.rating ? String(product.rating) + '/5' : 'No reviews yet',
         };
-      })))
-      .catch((error) => {
-        console.error('Could not load published homepage products:', error);
-        setHomepageProducts([]);
-      });
+      }));
+    }).finally(() => { if (active) setHomeLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const heroContent = homepageContent?.hero || {};
@@ -216,6 +225,8 @@ export default function Home() {
       behavior: 'smooth',
     });
   };
+
+  if (homeLoading) return <main className="home-page"><SkeletonLoader variant="home" label="Loading the SHOP.CO homepage" /></main>;
 
   return (
     <div className="home-page">
