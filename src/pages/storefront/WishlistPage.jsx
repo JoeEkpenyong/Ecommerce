@@ -6,23 +6,30 @@ import { money } from '../../services/storeService.js';
 import { persistCustomerCart } from '../../services/cartService.js';
 import { getCustomerAccount, syncGuestWishlist } from '../../services/customerAccountService.js';
 import '../../styles/account.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 export default function WishlistPage() {
   const { user } = useAuth();
   const [guestIds, setGuestIds] = useState(readWishlist);
   const [rows, setRows] = useState([]);
+  const [wishlistLoading, setWishlistLoading] = useState(Boolean(user));
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState('');
   const refreshGuest = () => setGuestIds(readWishlist());
 
   useEffect(() => {
+    let active = true;
     if (user) {
-      syncGuestWishlist().then(getCustomerAccount).then((account) => setRows(account.wishlist || []))
-        .catch((error) => setNotice(error.message || 'Your wishlist could not be loaded.'));
+      setWishlistLoading(true);
+      syncGuestWishlist().then(getCustomerAccount).then((account) => { if (active) setRows(account.wishlist || []); })
+        .catch((error) => { if (active) setNotice(error.message || 'Your wishlist could not be loaded.'); })
+        .finally(() => { if (active) setWishlistLoading(false); });
+    } else {
+      setWishlistLoading(false);
     }
     const update = () => refreshGuest();
     window.addEventListener('shopco-wishlist-updated', update);
-    return () => window.removeEventListener('shopco-wishlist-updated', update);
+    return () => { active = false; window.removeEventListener('shopco-wishlist-updated', update); };
   }, [user?.id]);
 
   const guestProducts = getProducts().filter((product) => guestIds.some((id) => String(id) === String(product.id)));
@@ -62,6 +69,8 @@ export default function WishlistPage() {
     } catch (error) { setNotice(error.message || 'Could not move this product.'); }
     finally { setBusyId(''); }
   };
+
+  if (wishlistLoading) return <main className="account-page"><SkeletonLoader variant="products" label="Loading your wishlist" count={4} /></main>;
 
   return <main className="account-page">
     <nav className="breadcrumbs"><Link to="/">Home</Link><span> / </span><span>Wishlist</span></nav>
