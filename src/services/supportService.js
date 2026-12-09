@@ -54,11 +54,11 @@ export async function updateSupportReturn(returnId, status, note = '', carrier =
   return data;
 }
 
-export async function updateSupportDispute(disputeId, status, resolution = '', financialImpact = 0) {
+export async function updateSupportDispute(disputeId, status, resolution = '', financialImpact = 0, resolutionType = null) {
   const { data, error } = await db().rpc('admin_update_shopco_dispute', {
     p_dispute_id: disputeId,
     p_status: status,
-    p_resolution_type: null,
+    p_resolution_type: resolutionType,
     p_explanation: resolution || null,
     p_financial_impact: Number(financialImpact || 0),
   });
