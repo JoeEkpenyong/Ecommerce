@@ -94,7 +94,7 @@ export default function Register() {
         </div>
         <div className="auth-field">
           <label htmlFor="register-confirm-password">Confirm password</label>
-          <input id="register-confirm-password" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={6} required />
+          <input id="register-confirm-password" type="password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={PASSWORD_MIN_LENGTH} required />
         </div>
         {message && <p className={`auth-feedback ${messageType === 'success' ? 'is-success' : ''}`} role="status">{message}</p>}
         {registeredEmail && <button className="auth-text-button" type="button" onClick={resendConfirmation} disabled={resending}>{resending ? 'Requesting email...' : 'Resend confirmation email'}</button>}
