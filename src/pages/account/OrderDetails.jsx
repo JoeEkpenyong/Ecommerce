@@ -5,6 +5,7 @@ import { money } from '../../services/storeService.js';
 import '../../styles/account.css';
 
 const dateTime = (value) => value ? new Date(value).toLocaleString() : '—';
+const paymentLabel = (status) => ({ pending: 'Pending', processing: 'Processing', success: 'Successful', failed: 'Failed', cancelled: 'Cancelled', refunded: 'Refunded', partially_refunded: 'Partially refunded' }[status] || String(status || 'Unknown'));
 
 export default function OrderDetails() {
   const { orderId } = useParams();
@@ -44,6 +45,7 @@ export default function OrderDetails() {
         <p>Subtotal <strong>{money(order.subtotal)}</strong></p>
         <p>Shipping <strong>{money(order.shipping_fee)}</strong></p>
         <p>Discount <strong>−{money(order.discount || 0)}</strong></p>
+        <p>Tax <strong>{money(order.tax_amount || 0)}</strong></p>
         <p className="order-grand-total">Order total <strong>{money(order.total)}</strong></p>
       </div>
     </section>
@@ -54,12 +56,15 @@ export default function OrderDetails() {
         <p>{address.phone || order.phone}</p>
         <p>{[address.address_line1, address.address_line2, address.city, address.state, address.postal_code, address.country].filter(Boolean).join(', ')}</p>
         <p>{order.email}</p>
+        {address.delivery_instructions && <p>Delivery instructions: {address.delivery_instructions}</p>}
+        {order.shipping_courier_name && <p>Delivery service: {order.shipping_courier_name}</p>}
+        {order.shipping_delivery_eta && <p>Estimated delivery: {order.shipping_delivery_eta}</p>}
         {order.customer_note && <p>Order note: {order.customer_note}</p>}
       </section>
       <section className="account-content">
         <h2>Payment information</h2>
         {(order.payments || []).length ? order.payments.map((payment) => <article className="account-record" key={payment.id}>
-          <strong>{String(payment.status).toUpperCase()}</strong>
+          <strong>{paymentLabel(payment.status)}</strong>
           <p>{payment.provider || 'Payment provider'} · {payment.reference}</p>
           <p>{money(payment.amount)} {payment.currency}</p>
           <small>Paid: {dateTime(payment.paid_at)}</small>
