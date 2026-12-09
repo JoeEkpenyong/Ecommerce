@@ -224,14 +224,17 @@ grant execute on function public.request_shopco_return(uuid,uuid,integer,text,te
 -- Full dispute eligibility, duplicate active issue protection and immutable history.
 create or replace function public.validate_customer_dispute_ownership()
 returns trigger language plpgsql set search_path=public as $$
-declare owner_id uuid; placed_at timestamptz; delivered_at_value timestamptz; policy jsonb;
+declare owner_id uuid; placed_at timestamptz; delivered_at_value timestamptz; policy jsonb; order_status text;
 begin
   if auth.uid() is null or new.user_id<>auth.uid() then raise exception 'You can only open a dispute for your own order.' using errcode='42501'; end if;
-  select o.user_id,o.created_at,
-    coalesce((select max(s.delivered_at) from public.shipments s where s.order_id=o.id),o.updated_at)
-  into owner_id,placed_at,delivered_at_value from public.orders o where o.id=new.order_id and o.user_id=auth.uid()
-  for update;
+  select o.user_id,o.created_at,o.status::text
+  into owner_id,placed_at,order_status from public.orders o
+  where o.id=new.order_id and o.user_id=auth.uid() for update;
   if owner_id is null then raise exception 'The selected order does not belong to your account.'; end if;
+  select max(s.delivered_at) into delivered_at_value from public.shipments s where s.order_id=new.order_id;
+  if delivered_at_value is null and order_status='delivered' then
+    select updated_at into delivered_at_value from public.orders where id=new.order_id;
+  end if;
   if new.order_item_id is not null and not exists(select 1 from public.order_items oi where oi.id=new.order_item_id and oi.order_id=new.order_id) then raise exception 'The selected product does not belong to this order.'; end if;
   select setting_value into policy from public.store_settings where setting_key='dispute_policy';
   if coalesce((policy->>'enabled')::boolean,true)=false then raise exception 'Dispute submissions are temporarily disabled.'; end if;
