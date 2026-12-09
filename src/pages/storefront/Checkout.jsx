@@ -90,6 +90,7 @@ export default function Checkout() {
   useEffect(() => {
     if (!user || !items.length || !selectedShippingRate || !shippingQuoteId) {
       setQuote(null);
+      setQuoteLoading(false);
       return;
     }
     let active = true;
@@ -314,7 +315,7 @@ export default function Checkout() {
               {shippingOptions.map((rate) => {
                 const key = rate.courier_id + ':' + rate.service_code;
                 return <label className="checkout-delivery-option" key={key}>
-                  <input type="radio" name="shippingRate" checked={selectedShippingRateKey === key} onChange={() => setSelectedShippingRateKey(key)} />
+                  <input type="radio" name="shippingRate" checked={selectedShippingRateKey === key} onChange={() => { setSelectedShippingRateKey(key); setNotice(''); }} />
                   <span><strong>{rate.courier_name}</strong><small>{rate.delivery_eta || 'Delivery estimate unavailable'}{rate.service_type ? ' · ' + rate.service_type : ''}</small></span>
                   <b>{money(rate.amount)}</b>
                 </label>;
