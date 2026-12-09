@@ -38,3 +38,7 @@
   .support-page { width: min(100% - 28px, 1180px); padding-top: 32px; }
   .support-case { padding: 15px; }
 }
+
+.support-evidence { margin: 14px 0; padding: 12px 14px; background: #f7f7f7; border-radius: 7px; }
+.support-evidence p { margin: 8px 0 0; }
+.support-evidence a { color: #171717; text-decoration: underline; }
