@@ -144,7 +144,14 @@ export default function SupportPage() {
           <p className="support-status">Status: {item.status}</p>
           {(item.return_status_history || []).map((event) => <p key={event.id}><small>{event.from_status || 'Created'} → {event.to_status} · {date(event.created_at)} {event.note || ''}</small></p>)}
           {can('returns.manage') && <div className="support-actions">
-            <label>Status<select value={item.status} onChange={(event) => act(() => updateSupportReturn(item.id, event.target.value, item.admin_note || ''), 'Return status updated.')}>
+            <label>Status<select value={item.status} onChange={(event) => {
+              const status = event.target.value;
+              const note = ['approved','rejected'].includes(status) ? window.prompt('Enter the decision explanation:') : (item.admin_note || '');
+              if (['approved','rejected'].includes(status) && !note?.trim()) return;
+              const carrier = status === 'awaiting_return_shipment' ? window.prompt('Return carrier (optional):') : '';
+              const tracking = status === 'awaiting_return_shipment' ? window.prompt('Return tracking number (optional):') : '';
+              act(() => updateSupportReturn(item.id, status, note, carrier || '', tracking || ''), 'Return status updated.');
+            }}>
               {['requested', 'under_review', 'approved', 'rejected', 'awaiting_return_shipment', 'return_in_transit', 'item_received', 'refund_processing', 'completed', 'cancelled'].map((status) => <option key={status}>{status}</option>)}
             </select></label>
             {can('evidence.request') && <button type="button" disabled={busy} onClick={() => {
