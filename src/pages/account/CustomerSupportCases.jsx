@@ -6,7 +6,7 @@ import {
   submitCustomerDispute,
   submitCustomerReturn,
 } from '../../services/customerAccountService.js';
-import { uploadCustomerAttachment } from '../../services/storageService.js';
+import { createAttachmentSignedUrl, uploadCustomerAttachment } from '../../services/storageService.js';
 
 const RETURN_REASONS = [
   ['damaged', 'Damaged product'],
@@ -30,6 +30,22 @@ const RETURN_STATUSES = ['requested','under_review','approved','rejected','await
 const DISPUTE_STATUSES = ['open','under_review','awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','resolved','rejected','escalated','closed'];
 const date = (value) => value ? new Date(value).toLocaleString() : '—';
 const label = (value) => String(value || '').replaceAll('_', ' ');
+
+
+function CaseEvidenceLinks({ paths = [], bucket }) {
+  const [links, setLinks] = useState([]);
+  const key = paths.join('|');
+  useEffect(() => {
+    let active = true;
+    Promise.all(paths.map(async (path) => {
+      try { return { path, url: await createAttachmentSignedUrl(bucket, path) }; }
+      catch { return null; }
+    })).then((rows) => { if (active) setLinks(rows.filter(Boolean)); });
+    return () => { active = false; };
+  }, [bucket, key]);
+  if (!paths.length) return null;
+  return <p>{links.map((item) => <a key={item.path} href={item.url} target="_blank" rel="noreferrer">View attachment · {item.path.split('/').pop()}</a>)}</p>;
+}
 
 async function uploadFiles(files, type) {
   const selected = Array.from(files || []);
@@ -200,6 +216,7 @@ export default function CustomerSupportCases() {
         <p>Status: {label(item.status)} · Quantity: {item.quantity}</p>
         <p>Reason: {label(item.reason)} · Preferred resolution: {label(item.preferred_resolution)}</p>
         {item.resolution_explanation && <p>Decision: {item.resolution_explanation}</p>}
+        <CaseEvidenceLinks bucket="return-attachments" paths={item.attachment_paths || []} />
         <ol className="order-history-timeline">{(item.return_status_history || []).map((event) => <li key={event.id}><strong>{label(event.to_status)}</strong><small>{date(event.created_at)}</small>{event.note && <p>{event.note}</p>}</li>)}</ol>
         {item.status === 'approved' && <p>Next step: package the item and wait for return shipment instructions.</p>}
       </article>)}
@@ -213,9 +230,13 @@ export default function CustomerSupportCases() {
         <p>Status: {label(item.status)} · Submitted {date(item.created_at)}</p>
         <p>{item.description}</p>
         {item.resolution_explanation && <p>Resolution: {item.resolution_explanation}</p>}
+        <CaseEvidenceLinks bucket="customer-evidence" paths={[
+          ...(item.evidence_paths || []),
+          ...((item.dispute_messages || []).flatMap((message) => message.attachment_urls || [])),
+        ]} />
         <ol className="order-history-timeline">{(item.dispute_status_history || []).map((event) => <li key={event.id}><strong>{label(event.to_status)}</strong><small>{date(event.created_at)}</small>{event.note && <p>{event.note}</p>}</li>)}</ol>
         <h3>Conversation</h3>
-        {(item.dispute_messages || []).map((message) => <div className="account-record" key={message.id}><small>{message.sender_id === item.user_id ? 'You' : 'SHOP.CO support'} · {date(message.created_at)}</small><p>{message.message}</p></div>)}
+        {(item.dispute_messages || []).map((message) => <div className="account-record" key={message.id}><small>{message.sender_id === item.user_id ? 'You' : 'SHOP.CO support'} · {date(message.created_at)}</small><p>{message.message}</p><CaseEvidenceLinks bucket="customer-evidence" paths={message.attachment_urls || []} /></div>)}
         {!['resolved','rejected','closed'].includes(item.status) && <form className="account-form" onSubmit={(event) => sendMessage(event, item)}>
           <label className="field-full">Send a message<textarea rows="3" required value={messageDrafts[item.id] || ''} onChange={(event) => setMessageDrafts((current) => ({ ...current, [item.id]: event.target.value }))} /></label>
           <label className="field-full">Attach evidence<input name="evidence" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
