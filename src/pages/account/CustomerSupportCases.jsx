@@ -7,6 +7,7 @@ import {
   submitCustomerReturn,
 } from '../../services/customerAccountService.js';
 import { createAttachmentSignedUrl, uploadCustomerAttachment } from '../../services/storageService.js';
+import { money } from '../../services/storeService.js';
 
 const RETURN_REASONS = [
   ['damaged', 'Damaged product'],
@@ -230,7 +231,8 @@ export default function CustomerSupportCases() {
         <strong>{item.orders?.order_number} · {item.subject}</strong>
         <p>Status: {label(item.status)} · Submitted {date(item.created_at)}</p>
         <p>{item.description}</p>
-        {item.resolution_explanation && <p>Resolution: {item.resolution_explanation}</p>}
+        {item.resolution_explanation && <p>Resolution: {label(item.resolution_type)} · {item.resolution_explanation}</p>}
+        {Number(item.financial_impact || 0) > 0 && <p>Recorded financial impact: {money(item.financial_impact)}</p>}
         <CaseEvidenceLinks bucket="customer-evidence" paths={[
           ...(item.evidence_paths || []),
           ...((item.dispute_messages || []).flatMap((message) => message.attachment_urls || [])),
