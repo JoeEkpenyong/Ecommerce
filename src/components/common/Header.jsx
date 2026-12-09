@@ -32,6 +32,28 @@ function CartIcon() {
   );
 }
 
+function WishlistIcon() {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 21 21"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M10.5 18.25L3.25 11.2C-0.65 7.3 5.05 0.9 10.5 6.1C15.95 0.9 21.65 7.3 17.75 11.2L10.5 18.25Z"
+        stroke="black"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function AccountIcon() {
   return (
     <svg
@@ -162,7 +184,7 @@ export default function Header() {
             <button className="icon-button mobile-search-toggle" type="button" aria-label="Toggle search" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
               <SearchIcon />
             </button>
-            <Link className="icon-button wishlist-link" to="/wishlist" aria-label="View wishlist" title="Wishlist"><span aria-hidden="true">♡</span></Link>
+            <Link className="icon-button wishlist-link" to="/wishlist" aria-label="View wishlist" title="Wishlist"><WishlistIcon /></Link>
             <Link className="icon-button cart-link" to="/cart" aria-label={`Shopping cart, ${cartCount} items`}>
               <CartIcon />
               <span className="cart-count-badge" aria-hidden="true">{cartCount > 99 ? "99+" : cartCount}</span>
