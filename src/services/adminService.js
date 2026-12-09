@@ -54,7 +54,13 @@ export async function getAdminSectionData(section) {
     customers: () => run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'customer').order('created_at', { ascending: false })),
     orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*,shipment_tracking_events(*)),order_status_history(*),cancellation_requests(*)').order('created_at', { ascending: false })),
     payments: () => run(db().from('payments').select('*,orders(order_number,customer_name,email,status,total)').order('created_at', { ascending: false })),
-    refunds: () => run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status)').order('created_at', { ascending: false })),
+    refunds: async () => {
+      const [refunds, orders] = await Promise.all([
+        run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status,amount,currency)').order('created_at', { ascending: false })),
+        run(db().from('orders').select('id,order_number,customer_name,email,status,total,currency,payments(id,status,amount,currency,reference)').order('created_at', { ascending: false })),
+      ]);
+      return { refunds, orders };
+    },
     shipping: async () => { const [shipments, orders] = await Promise.all([run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })), run(db().from('orders').select('id,order_number,customer_name,email').order('created_at', { ascending: false }))]); return { shipments, orders }; },
     returns: () => run(db().from('returns').select('*,orders(order_number,customer_name,email,created_at,shipments(delivered_at)),order_items(product_name,quantity),return_status_history(*)').order('created_at', { ascending: false })),
     disputes: () => run(db().from('disputes').select('*,orders(order_number,customer_name,email,status,total,payments(*),shipments(*),order_items(*)),order_items(product_name,quantity),dispute_messages(*),dispute_status_history(*),dispute_internal_notes(*)').order('created_at', { ascending: false })),
