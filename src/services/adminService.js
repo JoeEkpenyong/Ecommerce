@@ -64,8 +64,20 @@ export async function getAdminSectionData(section) {
       return { refunds, orders, returns, disputes };
     },
     shipping: async () => { const [shipments, orders] = await Promise.all([run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })), run(db().from('orders').select('id,order_number,customer_name,email').order('created_at', { ascending: false }))]); return { shipments, orders }; },
-    returns: () => run(db().from('returns').select('*,orders(order_number,customer_name,email,created_at,shipments(delivered_at)),order_items(product_name,quantity),return_status_history(*)').order('created_at', { ascending: false })),
-    disputes: () => run(db().from('disputes').select('*,orders(order_number,customer_name,email,status,total,payments(*),shipments(*),order_items(*)),order_items(product_name,quantity),dispute_messages(*),dispute_status_history(*),dispute_internal_notes(*)').order('created_at', { ascending: false })),
+    returns: async () => {
+      const [items, policyRow] = await Promise.all([
+        run(db().from('returns').select('*,orders(order_number,customer_name,email,created_at,shipments(delivered_at)),order_items(product_name,quantity),return_status_history(*)').order('created_at', { ascending: false })),
+        run(db().from('store_settings').select('setting_value').eq('setting_key', 'return_policy').maybeSingle()),
+      ]);
+      return { items, policy: policyRow?.setting_value || {} };
+    },
+    disputes: async () => {
+      const [items, policyRow] = await Promise.all([
+        run(db().from('disputes').select('*,orders(order_number,customer_name,email,status,total,payments(*),shipments(*),order_items(*)),order_items(product_name,quantity),dispute_messages(*),dispute_status_history(*),dispute_internal_notes(*)').order('created_at', { ascending: false })),
+        run(db().from('store_settings').select('setting_value').eq('setting_key', 'dispute_policy').maybeSingle()),
+      ]);
+      return { items, policy: policyRow?.setting_value || {} };
+    },
     reviews: () => run(db().from('reviews').select('*,products(name,slug),profiles(full_name,email)').order('created_at', { ascending: false })),
     coupons: () => run(db().from('coupons').select('*').order('created_at', { ascending: false })),
     homepage: async () => {
@@ -367,5 +379,18 @@ export async function adminVerifyRefund(refundId) {
   const { data, error } = await db().functions.invoke('verify-refund', { body: { refund_id: refundId } });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+
+export async function adminSaveReturnPolicy(policy) {
+  const { data, error } = await db().rpc('admin_update_shopco_return_policy', { p_policy: policy });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminSaveDisputePolicy(policy) {
+  const { data, error } = await db().rpc('admin_update_shopco_dispute_policy', { p_policy: policy });
+  if (error) throw error;
   return data;
 }
