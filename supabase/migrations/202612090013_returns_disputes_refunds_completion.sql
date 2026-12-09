@@ -205,7 +205,7 @@ begin
   if cardinality(coalesce(p_attachment_paths,'{}'))>5 then raise exception 'You can attach up to five files.'; end if;
   foreach path in array coalesce(p_attachment_paths,'{}') loop
     if split_part(path,'/',1)<>auth.uid()::text then raise exception 'Evidence must belong to your account.'; end if;
-    if path !~* '\.(jpg|jpeg|png|webp|pdf)$' then raise exception 'Unsupported evidence file.'; end if;
+    if not (lower(path) like '%.jpg' or lower(path) like '%.jpeg' or lower(path) like '%.png' or lower(path) like '%.webp' or lower(path) like '%.pdf') then raise exception 'Unsupported evidence file.'; end if;
   end loop;
   insert into public.returns(order_id,user_id,order_item_id,quantity,reason,details,item_condition,preferred_resolution,attachment_paths)
   values(p_order_id,auth.uid(),p_order_item_id,p_quantity,trim(p_reason),nullif(trim(p_details),''),p_item_condition,p_preferred_resolution,coalesce(p_attachment_paths,'{}'))
@@ -262,7 +262,7 @@ begin
   if cardinality(coalesce(p_evidence_paths,'{}'))>5 then raise exception 'You can attach up to five files.'; end if;
   foreach path in array coalesce(p_evidence_paths,'{}') loop
     if split_part(path,'/',1)<>auth.uid()::text then raise exception 'Evidence must belong to your account.'; end if;
-    if path !~* '\.(jpg|jpeg|png|webp|pdf)$' then raise exception 'Unsupported evidence file.'; end if;
+    if not (lower(path) like '%.jpg' or lower(path) like '%.jpeg' or lower(path) like '%.png' or lower(path) like '%.webp' or lower(path) like '%.pdf') then raise exception 'Unsupported evidence file.'; end if;
   end loop;
   insert into public.disputes(order_id,user_id,order_item_id,category,subject,description,requested_resolution,evidence_paths)
   values(p_order_id,auth.uid(),p_order_item_id,p_category,initcap(replace(p_category,'_',' ')),trim(p_description),p_requested_resolution,coalesce(p_evidence_paths,'{}'))
@@ -298,7 +298,7 @@ begin
   if cardinality(coalesce(new.attachment_urls,'{}'))>5 then raise exception 'You can attach up to five files per message.'; end if;
   foreach path in array coalesce(new.attachment_urls,'{}') loop
     if split_part(path,'/',1)<>case_owner::text and split_part(path,'/',1)<>auth.uid()::text then raise exception 'Message evidence does not belong to this case participant.'; end if;
-    if path !~* '\.(jpg|jpeg|png|webp|pdf)$' then raise exception 'Unsupported message attachment.'; end if;
+    if not (lower(path) like '%.jpg' or lower(path) like '%.jpeg' or lower(path) like '%.png' or lower(path) like '%.webp' or lower(path) like '%.pdf') then raise exception 'Unsupported evidence file.'; end if;
   end loop;
   return new;
 end $$;
@@ -565,7 +565,7 @@ begin
   if cardinality(coalesce(p_evidence_paths,'{}'))>5 then raise exception 'You can attach up to five files.'; end if;
   foreach path in array coalesce(p_evidence_paths,'{}') loop
     if split_part(path,'/',1)<>auth.uid()::text then raise exception 'Evidence must belong to your account.'; end if;
-    if path !~* '\\.(jpg|jpeg|png|webp|pdf) then raise exception 'Unsupported evidence file.'; end if;
+    if not (lower(path) like '%.jpg' or lower(path) like '%.jpeg' or lower(path) like '%.png' or lower(path) like '%.webp' or lower(path) like '%.pdf') then raise exception 'Unsupported evidence file.'; end if;
   end loop;
   insert into public.disputes(order_id,user_id,order_item_id,category,subject,description,requested_resolution,evidence_paths)
   values(p_order_id,auth.uid(),p_order_item_id,p_category,initcap(replace(p_category,'_',' ')),trim(p_description),p_requested_resolution,coalesce(p_evidence_paths,'{}'))
