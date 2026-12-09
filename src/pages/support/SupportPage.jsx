@@ -166,7 +166,7 @@ export default function SupportPage() {
             {can('dispute.status.update') && <label>Status<select value={item.status} onChange={(event) => act(() => updateSupportDispute(item.id, event.target.value, item.resolution || ''), 'Dispute status updated.')}>
               {['open', 'investigating', 'resolved', 'closed'].map((status) => <option key={status}>{status}</option>)}
             </select></label>}
-            {can('evidence.request') && <button type="button" disabled={busy} onClick={() => {
+            {can('evidence.request') && can('disputes.manage') && <button type="button" disabled={busy} onClick={() => {
               const note = window.prompt('What additional evidence should the customer provide?');
               if (note?.trim()) act(() => requestCaseEvidence('dispute', item.id, note), 'Evidence request sent to the customer.');
             }}>Request evidence</button>}
