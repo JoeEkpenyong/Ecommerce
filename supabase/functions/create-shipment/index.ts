@@ -41,7 +41,6 @@ Deno.serve(async(req)=>{
       tracking_number:label.courier?.tracking_code||null,tracking_code:label.courier?.tracking_code||null,
       tracking_url:label.tracking_url||null,waybill_url:label.waybill_document||null,
       status,raw_provider_status:rawStatus,
-      estimated_delivery_at:order.shipping_delivery_eta?null:null,
       notes:"Shipment label created automatically after successful payment."
     };
     const {data:shipment,error:saveError}=await admin.from("shipments").insert(payload).select().single();
