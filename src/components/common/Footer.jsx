@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchPublishedHomepageContent } from '../../services/databaseService.js';
+import { fetchPublishedHomepageContent, subscribeToNewsletter } from '../../services/databaseService.js';
 import { Link } from 'react-router-dom';
 
 export default function Footer() {
@@ -13,14 +13,17 @@ export default function Footer() {
   const newsletterContent = homepageContent?.newsletter || {};
   const footerContent = homepageContent?.footer || {};
   const storeContent = homepageContent?.store || {};
-  const subscribe = (event) => {
+  const subscribe = async (event) => {
     event.preventDefault();
-    const email = event.currentTarget.elements.email.value.trim().toLowerCase();
-    const subscribers = JSON.parse(localStorage.getItem('shopco-newsletter') || '[]');
-    if (!subscribers.includes(email)) subscribers.push(email);
-    localStorage.setItem('shopco-newsletter', JSON.stringify(subscribers));
-    setNewsletterMessage('You are on the local demo subscriber list.');
-    event.currentTarget.reset();
+    const form = event.currentTarget;
+    const email = form.elements.email.value.trim().toLowerCase();
+    try {
+      await subscribeToNewsletter(email);
+      setNewsletterMessage('Thank you for subscribing to SHOP.CO updates.');
+      form.reset();
+    } catch (error) {
+      setNewsletterMessage(error.message || 'Your subscription could not be completed. Please try again.');
+    }
   };
   return (
     <footer className="site-footer">
