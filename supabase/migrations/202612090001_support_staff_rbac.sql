@@ -232,28 +232,52 @@ with check (customer_id = auth.uid() and status = 'fulfilled' and cardinality(at
 revoke update on public.support_evidence_requests from authenticated;
 grant update(status,fulfilled_at,attachment_paths) on public.support_evidence_requests to authenticated;
 
+-- These boolean helpers evaluate case linkage without leaking case rows through nested RLS checks.
+create or replace function public.customer_has_open_support_case(target_customer_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $shopco$
+  select
+    exists (select 1 from public.returns r where r.user_id = target_customer_id and r.status not in ('completed','rejected'))
+    or exists (select 1 from public.disputes d where d.user_id = target_customer_id and d.status not in ('resolved','closed'))
+    or exists (select 1 from public.contact_messages cm where cm.user_id = target_customer_id and cm.status <> 'resolved');
+$shopco$;
+
+create or replace function public.order_has_open_support_case(target_order_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $shopco$
+  select
+    exists (select 1 from public.returns r where r.order_id = target_order_id and r.status not in ('completed','rejected'))
+    or exists (select 1 from public.disputes d where d.order_id = target_order_id and d.status not in ('resolved','closed'))
+    or exists (
+      select 1 from public.orders o
+      join public.contact_messages cm on cm.user_id = o.user_id
+      where o.id = target_order_id and cm.status <> 'resolved'
+    );
+$shopco$;
+
+revoke all on function public.customer_has_open_support_case(uuid) from public;
+revoke all on function public.order_has_open_support_case(uuid) from public;
+grant execute on function public.customer_has_open_support_case(uuid) to authenticated;
+grant execute on function public.order_has_open_support_case(uuid) to authenticated;
+
 -- Support staff only see customers and orders that have an active support case.
 create policy "support staff view customers with open cases"
 on public.profiles for select to authenticated
 using (
   public.has_support_permission('customers.view')
   and role::text = 'customer'
-  and (
-    exists (select 1 from public.returns r where r.user_id = profiles.id and r.status not in ('completed','rejected'))
-    or exists (select 1 from public.disputes d where d.user_id = profiles.id and d.status not in ('resolved','closed'))
-    or exists (select 1 from public.contact_messages cm where cm.user_id = profiles.id and cm.status <> 'resolved')
-  )
+  and public.customer_has_open_support_case(profiles.id)
 );
 
 create policy "support staff view orders for open cases"
 on public.orders for select to authenticated
 using (
   public.has_support_permission('orders.view')
-  and (
-    exists (select 1 from public.returns r where r.order_id = orders.id and r.status not in ('completed','rejected'))
-    or exists (select 1 from public.disputes d where d.order_id = orders.id and d.status not in ('resolved','closed'))
-    or exists (select 1 from public.contact_messages cm where cm.user_id = orders.user_id and cm.status <> 'resolved')
-  )
+  and public.order_has_open_support_case(orders.id)
 );
 
 create policy "support staff view order items for open cases"
@@ -263,11 +287,7 @@ using (
   and exists (
     select 1 from public.orders o
     where o.id = order_items.order_id
-      and (
-        exists (select 1 from public.returns r where r.order_id = o.id and r.status not in ('completed','rejected'))
-        or exists (select 1 from public.disputes d where d.order_id = o.id and d.status not in ('resolved','closed'))
-        or exists (select 1 from public.contact_messages cm where cm.user_id = o.user_id and cm.status <> 'resolved')
-      )
+      and public.order_has_open_support_case(o.id)
   )
 );
 
