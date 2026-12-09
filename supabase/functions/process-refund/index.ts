@@ -16,7 +16,7 @@ Deno.serve(async(req)=>{
   const {refund_id}=await req.json();if(!refund_id)return reply({error:"Refund ID is required."},400);
   const {data:refund,error}=await admin.from("refunds").select("*,payments(reference,status,amount,currency),orders(total,status)").eq("id",refund_id).single();
   if(error||!refund)return reply({error:"Refund request not found."},404);
-  if(refund.status!=="requested"||refund.payments?.status!=="success")return reply({error:"Only requested refunds for successful payments can be processed."},409);
+  if(refund.status!=="requested"||!["success","partially_refunded"].includes(refund.payments?.status))return reply({error:"Only requested refunds for successful payments can be processed."},409);
   const {data:prior}=await admin.from("refunds").select("amount").eq("payment_id",refund.payment_id).in("status",["processing","succeeded"]).neq("id",refund.id);
   const committed=(prior||[]).reduce((sum:any,row:any)=>sum+Number(row.amount),0);
   if(committed+Number(refund.amount)>Number(refund.payments.amount))return reply({error:"Refund amount exceeds the remaining paid amount."},409);
