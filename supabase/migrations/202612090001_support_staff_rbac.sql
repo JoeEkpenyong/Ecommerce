@@ -207,8 +207,15 @@ using (
   and public.has_support_permission('disputes.manage')
   and exists (
     select 1 from public.disputes d
-    where d.id::text = (storage.foldername(name))[2]
-      and d.user_id::text = (storage.foldername(name))[1]
+    where d.user_id::text = (storage.foldername(name))[1]
+      and name = any(d.evidence_paths)
+  )
+  or exists (
+    select 1 from public.support_evidence_requests request
+    where request.case_type = 'dispute'
+      and request.case_id = (select d.id from public.disputes d where d.id = request.case_id and d.user_id::text = (storage.foldername(name))[1])
+      and request.customer_id::text = (storage.foldername(name))[1]
+      and name = any(request.attachment_paths)
   )
 );
 create policy "support reads return evidence"
@@ -218,8 +225,14 @@ using (
   and public.has_support_permission('returns.manage')
   and exists (
     select 1 from public.returns r
-    where r.id::text = (storage.foldername(name))[2]
-      and r.user_id::text = (storage.foldername(name))[1]
+    where r.user_id::text = (storage.foldername(name))[1]
+      and name = any(r.attachment_paths)
+  )
+  or exists (
+    select 1 from public.support_evidence_requests request
+    where request.case_type = 'return'
+      and request.customer_id::text = (storage.foldername(name))[1]
+      and name = any(request.attachment_paths)
   )
 );
 
