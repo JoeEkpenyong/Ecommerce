@@ -17,16 +17,71 @@ async function currentUser() {
 
 export async function getCustomerAccount() {
   const user = await currentUser();
-  const [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews, refunds] = await Promise.all([
-    client().from('profiles').select('id,full_name,phone,created_at').eq('id', user.id).single(),
-    client().from('addresses').select('*').eq('user_id', user.id).order('is_default', { ascending: false }).order('created_at', { ascending: false }),
-    client().from('orders').select('*,order_items(*),payments(id,status,amount,currency,paid_at),shipments(*,shipment_tracking_events(*)),order_status_history(*)).eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('wishlists').select('id,product_id,created_at,products(id,name,slug,price,currency,image_url,images,inventory(quantity_on_hand,quantity_reserved))').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('notifications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('reviews').select('*,products(name,slug)').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('refunds').select('*,orders!inner(order_number,status,user_id)').eq('orders.user_id', user.id).order('created_at', { ascending: false }),
+  const [
+    profile,
+    addresses,
+    orders,
+    wishlist,
+    notifications,
+    returns,
+    disputes,
+    reviews,
+    refunds,
+  ] = await Promise.all([
+    client()
+      .from('profiles')
+      .select('id,full_name,phone,created_at')
+      .eq('id', user.id)
+      .single(),
+
+    client()
+      .from('addresses')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: false }),
+
+    client()
+      .from('orders')
+      .select('*,order_items(*),payments(id,status,amount,currency,paid_at),shipments(*,shipment_tracking_events(*)),order_status_history(*)')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+
+    client()
+      .from('wishlists')
+      .select('id,product_id,created_at,products(id,name,slug,price,currency,image_url,images,inventory(quantity_on_hand,quantity_reserved))')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+
+    client()
+      .from('notifications')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+
+    client()
+      .from('returns')
+      .select('*,orders(order_number,status)')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+
+    client()
+      .from('disputes')
+      .select('*,orders(order_number,status)')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+
+    client()
+      .from('reviews')
+      .select('*,products(name,slug)')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }),
+
+    client()
+      .from('refunds')
+      .select('*,orders!inner(order_number,status,user_id)')
+      .eq('orders.user_id', user.id)
+      .order('created_at', { ascending: false }),
   ]);
   for (const result of [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews, refunds]) {
     if (result.error) throw result.error;
