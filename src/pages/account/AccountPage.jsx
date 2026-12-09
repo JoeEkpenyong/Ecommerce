@@ -204,8 +204,17 @@ export default function AccountPage({ section = 'overview' }) {
               const passwordError = validatePassword(passwordForm.next);
               if (passwordError) { setNotice(passwordError); return; }
               if (passwordForm.next !== passwordForm.confirm) { setNotice('The new passwords do not match.'); return; }
-              await run(() => changeCustomerPassword({ currentPassword: passwordForm.current, newPassword: passwordForm.next }), 'Your password has been changed successfully.');
-              setPasswordForm({ current: '', next: '', confirm: '' });
+              setBusy(true);
+              setNotice('');
+              try {
+                await changeCustomerPassword({ currentPassword: passwordForm.current, newPassword: passwordForm.next });
+                setNotice('Your password has been changed successfully.');
+                setPasswordForm({ current: '', next: '', confirm: '' });
+              } catch (error) {
+                setNotice(error.message || 'Your password could not be changed.');
+              } finally {
+                setBusy(false);
+              }
             }}>
               <label className="field-full">Current password<input type="password" autoComplete="current-password" value={passwordForm.current} onChange={(event) => setPasswordForm({ ...passwordForm, current: event.target.value })} required /></label>
               <label>New password<input type="password" autoComplete="new-password" minLength={8} value={passwordForm.next} onChange={(event) => setPasswordForm({ ...passwordForm, next: event.target.value })} required /></label>
