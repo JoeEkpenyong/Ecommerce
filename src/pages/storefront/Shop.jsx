@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
-import { addToCart, getProducts, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
+import { addToCart, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
+import { fetchProducts, normalizeStoreProduct } from '../../services/databaseService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/Shop.css';
 
@@ -154,6 +155,18 @@ function ProductCard({ product }) {
 export default function Shop() {
   const [params] = useSearchParams();
   const requestedCategory = params.get('category') || '';
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetchProducts()
+      .then((rows) => { if (active) setProducts(rows.map(normalizeStoreProduct)); })
+      .catch((error) => { if (active) setProductsError(error.message || 'Products could not be loaded. Please try again later.'); })
+      .finally(() => { if (active) setProductsLoading(false); });
+    return () => { active = false; };
+  }, []);
   const [category, setCategory] = useState(categories.find((item) => item.toLowerCase() === requestedCategory.toLowerCase()) || '');
   const [style, setStyle] = useState(params.get('style') || dressStyles.find((item) => item.toLowerCase() === requestedCategory.toLowerCase()) || '');
   const [size, setSize] = useState('');
@@ -167,17 +180,17 @@ export default function Shop() {
 
   const filteredProducts = useMemo(() => {
     const search = (params.get('search') || '').toLowerCase();
-    const allProducts = getProducts();
+    const allProducts = products;
     const result = allProducts.filter((product) => (
       (!category || product.category === category)
-      && (!style || product.style.toLowerCase() === style.toLowerCase())
-      && (!size || product.sizes.includes(size))
-      && (!color || product.colors.includes(color))
+      && (!style || String(product.style || '').toLowerCase() === style.toLowerCase())
+      && (!size || (product.sizes || []).includes(size))
+      && (!color || (product.colors || []).includes(color))
       && product.price >= minPrice
       && product.price <= maxPrice
       && (!availability || getProductAvailability(product) === availability)
       && (!minimumRating || Number(product.rating || 0) >= Number(minimumRating))
-      && product.name.toLowerCase().includes(search)
+      && String(product.name || '').toLowerCase().includes(search)
     ));
 
     if (sort === 'newest') {
@@ -201,7 +214,7 @@ export default function Shop() {
     if (sort === 'popular') result.sort((a, b) => b.reviews - a.reviews);
     if (sort === 'discount') result.sort((a, b) => ((b.oldPrice ? (b.oldPrice - b.price) / b.oldPrice : 0) - (a.oldPrice ? (a.oldPrice - a.price) / a.oldPrice : 0)));
     return result;
-  }, [category, style, size, color, minPrice, maxPrice, availability, minimumRating, sort, params]);
+  }, [products, category, style, size, color, minPrice, maxPrice, availability, minimumRating, sort, params]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -224,6 +237,9 @@ export default function Shop() {
     setter(current === value ? '' : value);
     setPage(1);
   };
+
+  if (productsLoading) return <main className="shop-category-page"><p role="status">Loading products...</p></main>;
+  if (productsError) return <main className="shop-category-page"><p role="alert">{productsError}</p></main>;
 
   return (
     <main className="shop-category-page">
