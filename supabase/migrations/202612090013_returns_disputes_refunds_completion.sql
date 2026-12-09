@@ -18,6 +18,7 @@ values
 ),'Customer dispute submission policy')
 on conflict(setting_key) do nothing;
 
+grant select on public.store_settings to anon, authenticated;
 drop policy if exists "public reads published return policies" on public.store_settings;
 create policy "public reads published return policies" on public.store_settings for select
 using(setting_key in ('return_policy','dispute_policy'));
