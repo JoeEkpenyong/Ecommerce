@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.scheduled-maintenance]
 verify_jwt = false
+
+[functions.shipbubble-webhook]
+verify_jwt = false
+
+[functions.create-shipment]
+verify_jwt = false
