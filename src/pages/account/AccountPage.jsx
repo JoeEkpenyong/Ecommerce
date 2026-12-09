@@ -19,6 +19,7 @@ import {
 import { changeCustomerPassword, normalizePhoneNumber, validatePassword } from '../../services/authService.js';
 import CustomerSupportCases from './CustomerSupportCases.jsx';
 import '../../styles/account.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const navigation = [
   ['/account', 'Overview'],
@@ -143,7 +144,7 @@ export default function AccountPage({ section = 'overview' }) {
   };
 
   if (loading && !account) {
-    return <main className="account-page"><p>Loading your secure account...</p></main>;
+    return <main className="account-page"><SkeletonLoader variant="account" label="Loading your account" /></main>;
   }
 
   if (!account) {
