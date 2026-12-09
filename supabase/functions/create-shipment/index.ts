@@ -36,7 +36,7 @@ Deno.serve(async(req)=>{
       estimated_delivery_at:order.shipping_delivery_eta?null:null,
       notes:"Shipment label created automatically after successful payment."
     };
-    const {data:shipment,error:saveError}=await admin.from("shipments").upsert(payload,{onConflict:"provider,provider_order_id"}).select().single();
+    const {data:shipment,error:saveError}=await admin.from("shipments").insert(payload).select().single();
     if(saveError)throw saveError;
     return reply({success:true,shipment});
   }catch(error){console.error("create-shipment",error);return reply({error:error instanceof Error?error.message:"Shipment creation failed."},500);}
