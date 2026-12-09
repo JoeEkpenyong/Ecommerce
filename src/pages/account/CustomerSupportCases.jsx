@@ -181,6 +181,7 @@ export default function CustomerSupportCases() {
     <section className="account-record">
       <h2>Open a dispute</h2>
       <p>Use a dispute when an order, delivery, product or refund has not met expectations. Duplicate active disputes for the same issue are blocked.</p>
+      <p>Submission deadline: within {workspace.disputePolicy.submission_window_days ?? 30} days after delivery, or {workspace.disputePolicy.non_delivery_deadline_days ?? 45} days after ordering for non-delivery claims.</p>
       <form className="account-form" onSubmit={createDispute}>
         <label className="field-full">Order<select required value={disputeForm.orderId} onChange={(event) => setDisputeForm((current) => ({ ...current, orderId: event.target.value, orderItemId: '' }))}><option value="">Select an order</option>{workspace.orders.map((order) => <option key={order.id} value={order.id}>{order.order_number} · {label(order.status)}</option>)}</select></label>
         <label className="field-full">Affected product (optional)<select value={disputeForm.orderItemId} onChange={(event) => setDisputeForm((current) => ({ ...current, orderItemId: event.target.value }))}><option value="">Entire order / delivery</option>{(workspace.orders.find((order) => order.id === disputeForm.orderId)?.order_items || []).map((item) => <option key={item.id} value={item.id}>{item.product_name}</option>)}</select></label>
@@ -188,7 +189,7 @@ export default function CustomerSupportCases() {
         <label>Requested resolution<select value={disputeForm.resolution} onChange={(event) => setDisputeForm((current) => ({ ...current, resolution: event.target.value }))}><option value="full_refund">Full refund</option><option value="partial_refund">Partial refund</option><option value="replacement">Replacement</option><option value="return_and_refund">Return and refund</option><option value="other">Other</option></select></label>
         <label className="field-full">Describe what happened<textarea rows="5" minLength={10} maxLength={5000} required value={disputeForm.description} onChange={(event) => setDisputeForm((current) => ({ ...current, description: event.target.value }))} /></label>
         <label className="field-full">Supporting images or PDF (up to 5 files)<input name="evidence" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
-        <button className="account-primary" disabled={busy || !workspace.orders.length}>Submit dispute</button>
+        <button className="account-primary" disabled={busy || !workspace.orders.length || workspace.disputePolicy.enabled === false}>Submit dispute</button>
       </form>
     </section>
 
