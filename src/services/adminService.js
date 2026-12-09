@@ -357,3 +357,11 @@ export async function adminCreateShipment(orderId) {
   if (data?.error) throw new Error(data.error);
   return data;
 }
+
+
+export async function adminVerifyRefund(refundId) {
+  const { data, error } = await db().functions.invoke('verify-refund', { body: { refund_id: refundId } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
