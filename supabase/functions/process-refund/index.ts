@@ -67,13 +67,31 @@ Deno.serve(async (req) => {
         merchant_note: "SHOP.CO refund request " + refund.id,
       }),
     });
-    const result = await response.json();
+    let result = await response.json();
     if (!response.ok || !result.status) {
-      await admin.from("refunds").update({
-        status: "failed",
-        provider_response: result,
-      }).eq("id", refund.id);
-      return reply({ error: result.message || "Paystack could not accept the refund request." }, 502);
+      // A duplicate-reference response means Paystack may already have accepted
+      // this exact refund. Fetch it instead of creating another transfer.
+      if (response.status === 409 || String(result.message || "").toLowerCase().includes("already exists")) {
+        const lookup = await fetch("https://api.paystack.co/refund?reference=" + encodeURIComponent(paystackReference), {
+          headers: { Authorization: "Bearer " + secret },
+        });
+        const lookupBody = await lookup.json();
+        const existing = Array.isArray(lookupBody.data)
+          ? lookupBody.data.find((item: any) => item.reference === paystackReference)
+          : null;
+        if (lookup.ok && lookupBody.status && existing) {
+          result = { status: true, data: existing, message: "Existing refund retrieved by idempotent reference." };
+        } else {
+          await admin.from("refunds").update({ status: "processing", provider_response: lookupBody }).eq("id", refund.id);
+          return reply({ success: true, status: "processing", message: "Paystack's existing refund is being looked up. Verify its status before retrying." });
+        }
+      } else {
+        await admin.from("refunds").update({
+          status: "failed",
+          provider_response: result,
+        }).eq("id", refund.id);
+        return reply({ error: result.message || "Paystack could not accept the refund request." }, 502);
+      }
     }
 
     const providerId = result.data?.id ? String(result.data.id) : null;
