@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthLayout from '../../components/auth/AuthLayout.jsx';
-import { sendPasswordReset } from '../../services/authService.js';
+import { sendPasswordReset, friendlyAuthError } from '../../services/authService.js';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -20,7 +20,7 @@ export default function ForgotPassword() {
       setSuccess(true);
       setMessage('If an account exists for this email, password reset instructions will be sent to it.');
     } catch (error) {
-      setMessage(error.message || 'We could not request a password reset. Please try again.');
+      setMessage(friendlyAuthError(error));
     } finally {
       setLoading(false);
     }
