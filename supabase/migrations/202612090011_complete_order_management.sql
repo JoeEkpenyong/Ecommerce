@@ -137,10 +137,10 @@ begin
 
   allowed := case old_state
     when 'pending_payment' then new_state in ('paid','confirmed','cancelled')
-    when 'paid' then new_state in ('confirmed','processing','ready_for_dispatch','shipped','cancelled','refund_processing')
-    when 'confirmed' then new_state in ('processing','ready_for_dispatch','shipped','cancelled','refund_processing')
-    when 'processing' then new_state in ('ready_for_dispatch','shipped','cancelled','refund_processing')
-    when 'ready_for_dispatch' then new_state in ('shipped','cancelled')
+    when 'paid' then new_state in ('confirmed','processing','ready_for_dispatch','shipped','out_for_delivery','delivered','returned','cancelled','refund_processing')
+    when 'confirmed' then new_state in ('processing','ready_for_dispatch','shipped','out_for_delivery','delivered','returned','cancelled','refund_processing')
+    when 'processing' then new_state in ('ready_for_dispatch','shipped','out_for_delivery','delivered','returned','cancelled','refund_processing')
+    when 'ready_for_dispatch' then new_state in ('shipped','out_for_delivery','delivered','returned','cancelled')
     when 'shipped' then new_state in ('out_for_delivery','delivered','returned')
     when 'out_for_delivery' then new_state in ('delivered','returned')
     when 'delivered' then new_state in ('return_requested','returned','refund_processing')
@@ -205,9 +205,9 @@ begin
     where id=new.order_id and status::text is distinct from mapped_order_status
       and (
         (mapped_order_status='shipped' and status::text in ('paid','confirmed','processing','ready_for_dispatch'))
-        or (mapped_order_status='out_for_delivery' and status::text='shipped')
-        or (mapped_order_status='delivered' and status::text in ('shipped','out_for_delivery'))
-        or (mapped_order_status='returned' and status::text in ('shipped','out_for_delivery','delivered','return_requested'))
+        or (mapped_order_status='out_for_delivery' and status::text in ('paid','confirmed','processing','ready_for_dispatch','shipped'))
+        or (mapped_order_status='delivered' and status::text in ('paid','confirmed','processing','ready_for_dispatch','shipped','out_for_delivery'))
+        or (mapped_order_status='returned' and status::text in ('paid','confirmed','processing','ready_for_dispatch','shipped','out_for_delivery','delivered','return_requested'))
       );
   end if;
   return new;
