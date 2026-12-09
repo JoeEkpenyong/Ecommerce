@@ -580,6 +580,19 @@ end $body$;
 revoke all on function public.update_shopco_return_status(uuid,text,text,text,text) from public,anon;
 grant execute on function public.update_shopco_return_status(uuid,text,text,text,text) to authenticated;
 
+
+-- Refund operators can inspect only the order, return and dispute records needed
+-- to verify the linked financial case; this does not grant case-management writes.
+drop policy if exists "refund managers read linked order items" on public.order_items;
+create policy "refund managers read linked order items" on public.order_items for select to authenticated
+using(public.admin_has_permission('refunds.manage'));
+drop policy if exists "refund managers read linked returns" on public.returns;
+create policy "refund managers read linked returns" on public.returns for select to authenticated
+using(public.admin_has_permission('refunds.manage'));
+drop policy if exists "refund managers read linked disputes" on public.disputes;
+create policy "refund managers read linked disputes" on public.disputes for select to authenticated
+using(public.admin_has_permission('refunds.manage'));
+
 -- Extend the immutable audit trail to the new case-history and private-note tables.
 do $
 declare t text;
