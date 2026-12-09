@@ -16,6 +16,7 @@
   animation: shopco-skeleton-shimmer 1.35s ease-in-out infinite;
 }
 .skeleton-line { height: 13px; margin: 10px 0; }
+.skeleton-inline-line { width: 150px; height: 12px; margin: 4px 0; }
 .skeleton-line--wide { width: 88%; }
 .skeleton-line--medium { width: 62%; }
 .skeleton-line--short { width: 42%; }
