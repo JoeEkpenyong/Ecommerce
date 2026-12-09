@@ -37,6 +37,7 @@ const blankAddress = {
   city: '', state: '', postal_code: '', country: 'Nigeria', is_default: false,
 };
 
+const orderStatusLabel = (status) => status === 'paid' ? 'Confirmed' : String(status || '').replaceAll('_', ' ');
 const date = (value) => value ? new Date(value).toLocaleDateString() : '—';
 const imageFor = (product) => product?.image_url || product?.images?.[0] || '/images/placeholder.png';
 
@@ -262,8 +263,8 @@ export default function AccountPage({ section = 'overview' }) {
             <h2>Order and shipment tracking</h2>
             {account.orders.map((order) => <article className="account-record" key={order.id}>
               <strong><Link to={'/account/orders/' + order.id}>{order.order_number}</Link></strong>
-              <p>Current order status: {order.status.replaceAll('_', ' ')}</p>
-              {(order.order_status_history || []).length > 0 && <ol className="order-history-timeline">{[...order.order_status_history].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map((event)=><li key={event.id}><strong>{event.to_status.replaceAll('_',' ')}</strong><small>{new Date(event.created_at).toLocaleString()}</small>{event.note && <p>{event.note}</p>}</li>)}</ol>}
+              <p>Current order status: {orderStatusLabel(order.status)}</p>
+              {(order.order_status_history || []).length > 0 && <ol className="order-history-timeline">{[...order.order_status_history].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map((event)=><li key={event.id}><strong>{orderStatusLabel(event.to_status)}</strong><small>{new Date(event.created_at).toLocaleString()}</small>{event.note && <p>{event.note}</p>}</li>)}</ol>}
               {(order.shipments || []).map((shipment) => <div key={shipment.id}>
                 <p>Shipment: {shipment.status.replaceAll('_', ' ')} · {shipment.carrier || 'Carrier pending'}</p>
                 <p>Tracking code: {shipment.tracking_number || 'Not available'}</p>
