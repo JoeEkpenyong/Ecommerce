@@ -196,7 +196,7 @@ export async function getCustomerSupportRecords() {
   const [returns, disputes, refunds, evidenceRequests, contactMessages] = await Promise.all([
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
+    client().from('refunds').select('*,orders!inner(order_number,status,user_id)').eq('orders.user_id', user.id).order('created_at', { ascending: false }),
     client().from('support_evidence_requests').select('*').eq('customer_id', user.id).order('created_at', { ascending: false }),
     client().from('contact_messages').select('*,contact_message_replies(*)').eq('user_id', user.id).order('created_at', { ascending: false }),
   ]);
