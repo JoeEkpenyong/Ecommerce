@@ -233,7 +233,7 @@ export default function Checkout() {
       notify(message, 'error');
       if (message.includes('PRICE_OR_AVAILABILITY_CHANGED') || message.includes('STOCK_UNAVAILABLE')) {
         try {
-          const refreshed = await previewCheckoutQuote({ items: quoteItems(items), couponCode });
+          const refreshed = await previewCheckoutQuote({ items: quoteItems(items), couponCode, shippingFee: selectedShippingRate?.amount || 0 });
           setQuote(refreshed);
           setNotice(refreshed.available
             ? 'The order changed while it was being prepared. Review the new total and confirm again.'
