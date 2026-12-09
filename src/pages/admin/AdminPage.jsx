@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import {
   ADMIN_MODULES,
   adminAdjustStock,
+  adminAddStock,
   adminDeleteBanner,
   adminDeleteCategory,
   adminDeleteProduct,
@@ -341,26 +342,73 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     ]} />
   </>;
 
-  const renderInventory = () => <>
-    <Table rows={data || []} columns={[
-      { label: 'Product / variant', render: (i) => <><strong>{i.products?.name}</strong><small>{i.product_variants?.size || 'Standard'} · {i.product_variants?.color || 'Any colour'}</small></> },
-      { label: 'On hand', key: 'quantity_on_hand' }, { label: 'Reserved', key: 'quantity_reserved' },
-      { label: 'Available', render: (i) => i.quantity_on_hand - i.quantity_reserved },
-      { label: 'Reorder level', key: 'reorder_level' },
-      { label: 'Action', render: (i) => <button onClick={() => setEdit({ ...i, stockEdit: true })}>Adjust stock</button> },
-    ]} />
-    {edit?.stockEdit && <form className="admin-form" onSubmit={(event) => {
-      event.preventDefault(); const form = new FormData(event.currentTarget);
-      act(() => adminAdjustStock({ inventoryId: edit.id, quantity: form.get('quantity'), reorderLevel: form.get('reorder_level'), reason: form.get('reason') }), 'Inventory updated and movement logged.');
-      setEdit(null);
-    }}>
-      <h2>Adjust stock: {edit.products?.name}</h2>
-      <Field label="New quantity on hand"><input name="quantity" type="number" min={edit.quantity_reserved} defaultValue={edit.quantity_on_hand} required /></Field>
-      <Field label="Reorder level"><input name="reorder_level" type="number" min="0" defaultValue={edit.reorder_level} required /></Field>
-      <Field label="Reason"><input name="reason" defaultValue="Administrator stock adjustment" required /></Field>
-      <button className="admin-primary" disabled={busy}>Save stock adjustment</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
-    </form>}
-  </>;
+  const renderInventory = () => {
+    const items = data?.items || [];
+    const movements = data?.movements || [];
+    const lowStock = items.filter((item) => item.quantity_on_hand - item.quantity_reserved <= item.reorder_level && item.quantity_on_hand - item.quantity_reserved > 0);
+    const outOfStock = items.filter((item) => item.quantity_on_hand - item.quantity_reserved <= 0);
+    return <>
+      <div className="admin-stats">
+        {[['Inventory lines', items.length], ['Low stock', lowStock.length], ['Out of stock', outOfStock.length], ['Reserved units', items.reduce((sum, item) => sum + Number(item.quantity_reserved || 0), 0)]].map(([label, value]) => <article key={label}>{label}<strong>{value}</strong></article>)}
+      </div>
+      <h2>Low-stock alerts</h2>
+      <Table rows={lowStock} columns={[
+        { label: 'Product / variation', render: (i) => <><strong>{i.products?.name}</strong><small>{i.product_variants?.size || 'Standard'} · {i.product_variants?.color || 'Any colour'}</small></> },
+        { label: 'Available', render: (i) => i.quantity_on_hand - i.quantity_reserved },
+        { label: 'Threshold', key: 'reorder_level' },
+      ]} empty="No low-stock products." />
+      <h2>Out-of-stock products</h2>
+      <Table rows={outOfStock} columns={[
+        { label: 'Product / variation', render: (i) => <><strong>{i.products?.name}</strong><small>{i.product_variants?.size || 'Standard'} · {i.product_variants?.color || 'Any colour'}</small></> },
+        { label: 'On hand', key: 'quantity_on_hand' }, { label: 'Reserved', key: 'quantity_reserved' },
+      ]} empty="No out-of-stock products." />
+      <div className="admin-record">
+        <h2>Stock by product and variation</h2>
+        <p>Available stock is on-hand quantity minus active reservations. Stock cannot be reduced below the reserved quantity.</p>
+        <Table rows={items} columns={[
+          { label: 'Product / variation', render: (i) => <><strong>{i.products?.name}</strong><small>{i.product_variants?.size || 'Standard'} · {i.product_variants?.color || 'Any colour'}{i.product_variants?.sku ? ' · ' + i.product_variants.sku : ''}</small></> },
+          { label: 'On hand', key: 'quantity_on_hand' },
+          { label: 'Reserved', key: 'quantity_reserved' },
+          { label: 'Available', render: (i) => i.quantity_on_hand - i.quantity_reserved },
+          { label: 'Low-stock threshold', key: 'reorder_level' },
+          { label: 'Last updated', render: (i) => date(i.updated_at) },
+          { label: 'Actions', render: (i) => <><button onClick={() => setEdit({ ...i, stockAdd: true })}>Add stock</button><button onClick={() => setEdit({ ...i, stockEdit: true })}>Update stock</button></> },
+        ]} />
+      </div>
+      {edit?.stockAdd && <form className="admin-form" onSubmit={(event) => {
+        event.preventDefault(); const form = new FormData(event.currentTarget);
+        act(() => adminAddStock({ inventoryId: edit.id, quantity: form.get('quantity'), reorderLevel: form.get('reorder_level'), reason: form.get('reason') }), 'New stock received and movement logged.');
+        setEdit(null);
+      }}>
+        <h2>Add stock: {edit.products?.name}</h2>
+        <p>Current on-hand quantity: {edit.quantity_on_hand}</p>
+        <Field label="Quantity received"><input name="quantity" type="number" min="1" step="1" required /></Field>
+        <Field label="Low-stock threshold"><input name="reorder_level" type="number" min="0" defaultValue={edit.reorder_level} required /></Field>
+        <Field label="Reason / supplier reference"><input name="reason" defaultValue="Stock received" required /></Field>
+        <button className="admin-primary" disabled={busy}>Receive stock</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+      </form>}
+      {edit?.stockEdit && <form className="admin-form" onSubmit={(event) => {
+        event.preventDefault(); const form = new FormData(event.currentTarget);
+        act(() => adminAdjustStock({ inventoryId: edit.id, quantity: form.get('quantity'), reorderLevel: form.get('reorder_level'), reason: form.get('reason') }), 'Inventory quantity updated and movement logged.');
+        setEdit(null);
+      }}>
+        <h2>Update stock: {edit.products?.name}</h2>
+        <Field label="New quantity on hand"><input name="quantity" type="number" min={edit.quantity_reserved} step="1" defaultValue={edit.quantity_on_hand} required /></Field>
+        <Field label="Low-stock threshold"><input name="reorder_level" type="number" min="0" defaultValue={edit.reorder_level} required /></Field>
+        <Field label="Reason"><input name="reason" defaultValue="Administrator stock adjustment" required /></Field>
+        <button className="admin-primary" disabled={busy}>Save stock update</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+      </form>}
+      <h2>Inventory movement history</h2>
+      <Table rows={movements} columns={[
+        { label: 'Date', render: (m) => date(m.created_at) },
+        { label: 'Product / variation', render: (m) => <><strong>{m.inventory?.products?.name || 'Product'}</strong><small>{m.inventory?.product_variants?.size || 'Standard'} · {m.inventory?.product_variants?.color || 'Any colour'}</small></> },
+        { label: 'Movement', render: (m) => String(m.movement_type || '').replaceAll('_', ' ') },
+        { label: 'Quantity change', render: (m) => (m.quantity_change > 0 ? '+' : '') + m.quantity_change },
+        { label: 'Reason', key: 'reason' },
+        { label: 'Reference', render: (m) => m.reference_type === 'order' ? m.reference_id : '—' },
+      ]} empty="No stock movements recorded yet." />
+    </>;
+  };
 
   const renderCustomers = () => <Table rows={data || []} columns={[
     { label: 'Customer', render: (c) => <><strong>{c.full_name || 'Customer'}</strong><small>{c.email}</small></> },
