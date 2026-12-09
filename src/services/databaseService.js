@@ -18,6 +18,30 @@ export async function fetchCategories() {
   return data ?? [];
 }
 
+export function normalizeStoreProduct(product) {
+  const category = Array.isArray(product.categories) ? product.categories[0] : product.categories;
+  const variants = Array.isArray(product.product_variants) ? product.product_variants : [];
+  const colors = [...new Set(variants.map((variant) => variant.color).filter(Boolean))];
+  const sizes = [...new Set(variants.map((variant) => variant.size).filter(Boolean))];
+  const images = Array.isArray(product.images) ? product.images.filter(Boolean) : [];
+  const image = product.image_url || product.image || images[0] || '';
+  return {
+    ...product,
+    id: String(product.id),
+    category: product.category || category?.name || 'Uncategorized',
+    style: product.style || '',
+    price: Number(product.price || 0),
+    oldPrice: product.compare_at_price == null ? null : Number(product.compare_at_price),
+    rating: Number(product.rating || 0),
+    reviews: Number(product.review_count || product.reviews_count || 0),
+    image,
+    images: images.length ? images : image ? [image] : [],
+    colors: colors.length ? colors : Array.isArray(product.colors) ? product.colors : [],
+    sizes: sizes.length ? sizes : Array.isArray(product.sizes) ? product.sizes : [],
+    description: product.description || '',
+  };
+}
+
 export async function fetchProducts({ categoryId, featured, search } = {}) {
   let query = db().from('products').select('*,categories(id,name,slug),product_variants(*),inventory(quantity_on_hand,quantity_reserved)').eq('active', true).order('created_at', { ascending: false });
   if (categoryId) query = query.eq('category_id', categoryId);
