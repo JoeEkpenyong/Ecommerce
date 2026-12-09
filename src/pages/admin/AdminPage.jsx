@@ -17,6 +17,8 @@ import {
   adminCreateRefund,
   adminRecordManualRefund,
   adminVerifyRefund,
+  adminSaveReturnPolicy,
+  adminSaveDisputePolicy,
   adminSaveBanner,
   adminSaveHomepageContent,
   adminSaveCategory,
@@ -585,7 +587,20 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     ]} />
   </>;
 
-  const renderReturns = () => <Table rows={data || []} columns={[
+  const renderReturns = () => <>
+    <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault();
+      try {
+        const policy = JSON.parse(String(new FormData(event.currentTarget).get('policy')));
+        act(() => adminSaveReturnPolicy(policy), 'Return policy saved. Product pages, checkout and return eligibility now use these settings.');
+      } catch (error) { setNotice(error.message || 'Enter valid return policy JSON.'); }
+    }}>
+      <h2>Return policy configuration</h2>
+      <p>Configure eligibility, non-refundable products, condition rules, delivery costs and refund timelines. Product IDs must be Supabase product UUIDs.</p>
+      <Field label="Return policy (JSON)"><textarea name="policy" rows="10" defaultValue={JSON.stringify(data?.policy || { enabled: true, return_window_days: 14, eligible_product_ids: [], non_returnable_product_ids: [], opened_or_used_eligible: false, return_shipping_paid_by: 'customer', refund_processing_days: 7, conditions: '', non_refundable_note: '' }, null, 2)} /></Field>
+      <button className="admin-primary" disabled={busy}>Save return policy</button>
+    </form>
+    <Table rows={data?.items || []} columns={[
     { label: 'Order / item', render: (r) => <><strong>{r.orders?.order_number}</strong><small>{r.order_items?.product_name} · Qty {r.quantity || 1}</small></> },
     { label: 'Customer', render: (r) => r.orders?.email },
     { label: 'Reason / condition', render: (r) => <>{r.reason}<small>{r.item_condition || 'Condition not supplied'}</small></> },
@@ -606,9 +621,23 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
         return_tracking_number: tracking || null,
       }), 'Return request updated and customer notified.');
     }}>{['requested','under_review','approved','rejected','awaiting_return_shipment','return_in_transit','item_received','refund_processing','completed','cancelled'].map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}</select> },
-  ]} />;
+  ]} />
+  </>;
 
-  const renderDisputes = () => <Table rows={data || []} columns={[
+  const renderDisputes = () => <>
+    <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault();
+      try {
+        const policy = JSON.parse(String(new FormData(event.currentTarget).get('policy')));
+        act(() => adminSaveDisputePolicy(policy), 'Dispute submission policy saved.');
+      } catch (error) { setNotice(error.message || 'Enter valid dispute policy JSON.'); }
+    }}>
+      <h2>Dispute submission policy</h2>
+      <p>Configure the submission deadline for delivered orders and non-delivery claims.</p>
+      <Field label="Dispute policy (JSON)"><textarea name="policy" rows="7" defaultValue={JSON.stringify(data?.policy || { enabled: true, submission_window_days: 30, non_delivery_deadline_days: 45, refund_processing_days: 7 }, null, 2)} /></Field>
+      <button className="admin-primary" disabled={busy}>Save dispute policy</button>
+    </form>
+    <Table rows={data?.items || []} columns={[
     { label: 'Order / issue', render: (d) => <><strong>{d.orders?.order_number}</strong><small>{d.category || d.subject} · {d.order_items?.product_name || 'Entire order'}</small></> },
     { label: 'Customer', render: (d) => d.orders?.email },
     { label: 'Description', key: 'description' },
@@ -619,7 +648,8 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       const reason = window.prompt('Why is this dispute being reopened?');
       if (reason?.trim()) act(() => adminReopenDispute(d.id, reason), 'Dispute reopened with an audit reason.');
     }}>Reopen</button>}</> },
-  ]} />;
+  ]} />
+  </>;
 
   const renderReviews = () => <Table rows={data || []} columns={[
     { label: 'Product', render: (r) => r.products?.name },
