@@ -61,6 +61,7 @@ export async function saveCustomerAddress(address) {
     phone: String(address.phone || '').trim(),
     address_line1: String(address.address_line1 || '').trim(),
     address_line2: String(address.address_line2 || '').trim() || null,
+    delivery_instructions: String(address.delivery_instructions || '').trim() || null,
     city: String(address.city || '').trim(),
     state: String(address.state || '').trim(),
     postal_code: String(address.postal_code || '').trim() || null,
@@ -70,9 +71,12 @@ export async function saveCustomerAddress(address) {
   if (!payload.recipient_name || !payload.phone || !payload.address_line1 || !payload.city || !payload.state || !payload.country) {
     throw new Error('Complete the required delivery address fields.');
   }
-  if (payload.is_default) {
+  const { data: existingAddresses, error: lookupError } = await client().from('addresses').select('id,is_default').eq('user_id', user.id);
+  if (lookupError) throw lookupError;
+  if (payload.is_default || !existingAddresses?.length) {
     const { error: resetError } = await client().from('addresses').update({ is_default: false }).eq('user_id', user.id);
     if (resetError) throw resetError;
+    payload.is_default = true;
   }
   const query = address.id
     ? client().from('addresses').update(payload).eq('id', address.id).eq('user_id', user.id)
