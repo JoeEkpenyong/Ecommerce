@@ -54,7 +54,13 @@ export async function getAdminSectionData(section) {
     disputes: () => run(db().from('disputes').select('*,orders(order_number,customer_name,email),dispute_messages(*)').order('created_at', { ascending: false })),
     reviews: () => run(db().from('reviews').select('*,products(name,slug),profiles(full_name,email)').order('created_at', { ascending: false })),
     coupons: () => run(db().from('coupons').select('*').order('created_at', { ascending: false })),
-    homepage: () => run(db().from('promotional_banners').select('*').order('sort_order').order('created_at', { ascending: false })),
+    homepage: async () => {
+      const [banners, contentRows] = await Promise.all([
+        run(db().from('promotional_banners').select('*').order('sort_order').order('created_at', { ascending: false })),
+        run(db().from('homepage_content_settings').select('*').eq('id', 'default').limit(1)),
+      ]);
+      return { banners, content: contentRows[0] || null };
+    },
     settings: () => run(db().from('store_settings').select('*').order('setting_key')),
     analytics: async () => {
       const [orders, payments, products, inventory, logs] = await Promise.all([
@@ -172,6 +178,19 @@ export async function adminSaveBanner(banner) {
 export async function adminDeleteBanner(id) {
   const { error } = await db().from('promotional_banners').delete().eq('id', id);
   if (error) throw error;
+}
+
+export async function adminSaveHomepageContent(content, published = true) {
+  const client = db();
+  const { data: authData } = await client.auth.getUser();
+  const { data, error } = await client.from('homepage_content_settings').upsert({
+    id: 'default',
+    content,
+    published,
+    updated_by: authData.user?.id || null,
+  }).select().single();
+  if (error) throw error;
+  return data;
 }
 
 export async function adminSaveSetting(id, settingKey, settingValue) {
