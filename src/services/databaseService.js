@@ -224,6 +224,17 @@ export async function fetchActivePromotionalBanners() {
 }
 
 
+export async function fetchPublishedHomepageContent() {
+  const { data, error } = await db().from('homepage_content_settings')
+    .select('content,published,updated_at')
+    .eq('id', 'default')
+    .eq('published', true)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.content || null;
+}
+
+
 export async function fetchStoreShippingFee() {
   const { data, error } = await db().from('store_settings')
     .select('setting_value')
