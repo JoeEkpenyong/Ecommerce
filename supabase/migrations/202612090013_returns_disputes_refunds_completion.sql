@@ -311,10 +311,21 @@ create or replace function public.admin_update_shopco_dispute(
   p_explanation text default null,p_financial_impact numeric default 0
 ) returns public.disputes
 language plpgsql security definer set search_path=public as $$
-declare result_row public.disputes%rowtype;
+declare result_row public.disputes%rowtype; current_status text; allowed boolean := false;
 begin
   if not (public.has_admin_permission('disputes.manage') or public.has_support_permission('dispute.status.update')) then raise exception 'Dispute status permission required.' using errcode='42501'; end if;
-  if p_status not in ('open','under_review','awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','resolved','rejected','escalated','closed') then raise exception 'Invalid dispute status.'; end if;
+  if p_status='open' then raise exception 'Use the authorized reopen action and provide a reason.'; end if;
+  select status into current_status from public.disputes where id=p_dispute_id for update;
+  if current_status is null then raise exception 'Dispute not found.'; end if;
+  allowed := case current_status
+    when 'open' then p_status in ('under_review','awaiting_customer_response','awaiting_internal_investigation','escalated','rejected','closed')
+    when 'under_review' then p_status in ('awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','escalated','resolved','rejected','closed')
+    when 'awaiting_customer_response' then p_status in ('under_review','awaiting_internal_investigation','escalated','closed')
+    when 'awaiting_internal_investigation' then p_status in ('under_review','resolution_proposed','escalated','resolved','rejected','closed')
+    when 'resolution_proposed' then p_status in ('resolved','under_review','awaiting_customer_response','rejected','escalated')
+    when 'escalated' then p_status in ('under_review','awaiting_internal_investigation','resolution_proposed','resolved','rejected','closed')
+    else false end;
+  if not allowed then raise exception 'Invalid dispute status transition: % to %.',current_status,p_status; end if;
   if p_resolution_type is not null and p_resolution_type not in ('full_refund','partial_refund','replacement','return_and_refund','reject','other') then raise exception 'Invalid resolution type.'; end if;
   if p_financial_impact<0 then raise exception 'Financial impact cannot be negative.'; end if;
   if p_status in ('resolved','rejected') and length(trim(coalesce(p_explanation,'')))<3 then raise exception 'Provide an explanation for the dispute decision.'; end if;
@@ -453,11 +464,25 @@ revoke all on function public.admin_resolve_shopco_dispute(uuid,text,text) from 
 grant execute on function public.admin_resolve_shopco_dispute(uuid,text,text) to authenticated;
 
 
+
+drop policy if exists "support reads dispute message attachments" on storage.objects;
+create policy "support reads dispute message attachments" on storage.objects for select to authenticated
+using (
+  bucket_id='customer-evidence'
+  and public.has_support_permission('disputes.manage')
+  and exists (
+    select 1 from public.dispute_messages m
+    join public.disputes d on d.id=m.dispute_id
+    where d.user_id::text=(storage.foldername(name))[1]
+      and name=any(m.attachment_urls)
+  )
+);
+
 -- Controlled return status changes, explanations and staff attribution.
 create or replace function public.update_shopco_return_status(
   p_return_id uuid,p_status text,p_note text default null,p_tracking_number text default null,p_carrier text default null
 ) returns public.returns language plpgsql security definer set search_path=public as $
-declare result_row public.returns%rowtype;
+declare result_row public.returns%rowtype; current_status text; allowed boolean := false;
 begin
   if not (public.has_admin_permission('returns.manage') or public.has_support_permission('returns.manage')) then
     raise exception 'Return-management permission required.' using errcode='42501';
@@ -465,6 +490,18 @@ begin
   if p_status not in ('requested','under_review','approved','rejected','awaiting_return_shipment','return_in_transit','item_received','refund_processing','completed','cancelled') then
     raise exception 'Invalid return status.';
   end if;
+  select status into current_status from public.returns where id=p_return_id for update;
+  if current_status is null then raise exception 'Return request not found.'; end if;
+  allowed := case current_status
+    when 'requested' then p_status in ('under_review','approved','rejected','cancelled')
+    when 'under_review' then p_status in ('approved','rejected','cancelled')
+    when 'approved' then p_status in ('awaiting_return_shipment','item_received','cancelled')
+    when 'awaiting_return_shipment' then p_status in ('return_in_transit','item_received','cancelled')
+    when 'return_in_transit' then p_status in ('item_received','cancelled')
+    when 'item_received' then p_status in ('refund_processing','completed')
+    when 'refund_processing' then p_status in ('completed')
+    else false end;
+  if not allowed then raise exception 'Invalid return status transition: % to %.',current_status,p_status; end if;
   if p_status in ('rejected','approved') and length(trim(coalesce(p_note,'')))<3 then
     raise exception 'Provide an explanation for the return decision.';
   end if;
