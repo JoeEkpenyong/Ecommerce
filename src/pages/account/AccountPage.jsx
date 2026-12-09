@@ -16,6 +16,7 @@ import {
   submitCustomerReview,
   updateCustomerProfile,
 } from '../../services/customerAccountService.js';
+import { changeCustomerPassword, normalizePhoneNumber, validatePassword } from '../../services/authService.js';
 import '../../styles/account.css';
 
 const navigation = [
@@ -45,6 +46,7 @@ export default function AccountPage({ section = 'overview' }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [profile, setProfile] = useState({ full_name: '', phone: '' });
+  const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' });
   const [address, setAddress] = useState(blankAddress);
   const [editingAddress, setEditingAddress] = useState(false);
   const [review, setReview] = useState({ orderItemId: '', productId: '', rating: 5, title: '', body: '' });
@@ -89,6 +91,8 @@ export default function AccountPage({ section = 'overview' }) {
 
   const saveProfile = (event) => {
     event.preventDefault();
+    try { if (profile.phone.trim()) normalizePhoneNumber(profile.phone); }
+    catch (error) { setNotice(error.message); return; }
     run(() => updateCustomerProfile(profile), 'Your personal information has been updated.');
   };
 
@@ -194,6 +198,20 @@ export default function AccountPage({ section = 'overview' }) {
               <button className="account-primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button>
             </form>
             <p>Your email address is managed through your sign-in settings.</p>
+            <h3>Change password</h3>
+            <form className="account-form" onSubmit={async (event) => {
+              event.preventDefault();
+              const passwordError = validatePassword(passwordForm.next);
+              if (passwordError) { setNotice(passwordError); return; }
+              if (passwordForm.next !== passwordForm.confirm) { setNotice('The new passwords do not match.'); return; }
+              await run(() => changeCustomerPassword({ currentPassword: passwordForm.current, newPassword: passwordForm.next }), 'Your password has been changed successfully.');
+              setPasswordForm({ current: '', next: '', confirm: '' });
+            }}>
+              <label className="field-full">Current password<input type="password" autoComplete="current-password" value={passwordForm.current} onChange={(event) => setPasswordForm({ ...passwordForm, current: event.target.value })} required /></label>
+              <label>New password<input type="password" autoComplete="new-password" minLength={8} value={passwordForm.next} onChange={(event) => setPasswordForm({ ...passwordForm, next: event.target.value })} required /></label>
+              <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} value={passwordForm.confirm} onChange={(event) => setPasswordForm({ ...passwordForm, confirm: event.target.value })} required /></label>
+              <button className="account-primary" disabled={busy}>{busy ? "Updating..." : "Change password"}</button>
+            </form>
           </>}
 
           {section === 'addresses' && <>
