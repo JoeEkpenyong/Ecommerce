@@ -27,7 +27,7 @@ end;
 $;
 drop trigger if exists sync_shopco_profile_email on auth.users;
 create trigger sync_shopco_profile_email
-after update of email on auth.users
+after insert or update of email on auth.users
 for each row execute function public.sync_shopco_profile_email();
 
 create table if not exists public.admin_permission_grants (
@@ -446,6 +446,9 @@ begin
     ) then raise exception 'Invalid support permission: %', requested_key; end if;
   end loop;
   if not exists (select 1 from public.profiles where id = p_user_id) then raise exception 'Account not found.'; end if;
+  if p_enabled and exists (select 1 from public.profiles where id = p_user_id and role::text = 'admin') then
+    raise exception 'An administrator account cannot be converted into support staff.';
+  end if;
   if p_enabled then
     update public.profiles set role = 'support_staff'::public.app_role where id = p_user_id;
     delete from public.support_permission_grants where user_id = p_user_id;
@@ -466,6 +469,19 @@ grant execute on function public.support_request_evidence(text,uuid,text) to aut
 grant execute on function public.support_update_return_status(uuid,text,text) to authenticated;
 grant execute on function public.support_update_dispute_status(uuid,text,text) to authenticated;
 grant execute on function public.admin_set_support_staff(uuid,boolean,text[]) to authenticated;
+
+-- Record support conversations, evidence requests and role-grant changes in the existing audit trail.
+do $
+declare t text;
+begin
+  foreach t in array array[
+    'contact_messages','contact_message_replies','support_evidence_requests',
+    'support_permission_grants','admin_permission_grants'
+  ] loop
+    execute format('drop trigger if exists audit_%I on public.%I', t, t);
+    execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function public.write_audit_log()', t, t);
+  end loop;
+end $;
 
 create index if not exists support_grants_user_idx on public.support_permission_grants(user_id);
 create index if not exists contact_message_replies_message_idx on public.contact_message_replies(contact_message_id,created_at);
