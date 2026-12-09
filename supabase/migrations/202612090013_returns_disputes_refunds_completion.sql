@@ -444,6 +444,7 @@ begin
   if p_dispute_id is not null then
     select status,refund_id into linked_dispute_status,existing_dispute_refund
     from public.disputes where id=p_dispute_id and order_id=p_order_id for update;
+    if linked_dispute_status is null then raise exception 'The linked dispute does not belong to this order.'; end if;
     if linked_dispute_status not in ('resolution_proposed','resolved') then
       raise exception 'The linked dispute must belong to this order and have a proposed or approved resolution.';
     end if;
