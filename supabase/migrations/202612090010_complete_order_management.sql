@@ -64,9 +64,9 @@ create table if not exists public.shipment_tracking_events (
 );
 create index if not exists shipment_tracking_events_shipment_idx
   on public.shipment_tracking_events(shipment_id,event_at asc);
-create unique index if not exists shipment_tracking_events_provider_unique
-  on public.shipment_tracking_events(shipment_id,provider_event_id)
-  where provider_event_id is not null;
+drop index if exists public.shipment_tracking_events_provider_unique;
+create unique index shipment_tracking_events_provider_unique
+  on public.shipment_tracking_events(shipment_id,provider_event_id);
 
 alter table public.order_status_history enable row level security;
 alter table public.shipment_tracking_events enable row level security;
@@ -137,11 +137,7 @@ declare
   event_note text;
 begin
   new_state := new.status::text;
-  if tg_op='INSERT' then
-    insert into public.order_status_history(order_id,from_status,to_status,note,source,changed_by)
-    values(new.id,null,new_state,'Order created','system',auth.uid());
-    return new;
-  end if;
+  if tg_op='INSERT' then return new; end if;
   old_state := old.status::text;
   if old_state=new_state then return new; end if;
 
@@ -176,6 +172,18 @@ drop trigger if exists enforce_shopco_order_status_transition on public.orders;
 create trigger enforce_shopco_order_status_transition
 before insert or update of status on public.orders
 for each row execute function public.validate_shopco_order_status_transition();
+
+create or replace function public.record_shopco_order_created()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+  insert into public.order_status_history(order_id,from_status,to_status,note,source,changed_by)
+  values(new.id,null,new.status::text,'Order created','system',auth.uid());
+  return new;
+end;
+$;
+drop trigger if exists record_shopco_order_created_after_insert on public.orders;
+create trigger record_shopco_order_created_after_insert
+after insert on public.orders for each row execute function public.record_shopco_order_created();
 
 create or replace function public.record_shopco_shipment_event()
 returns trigger language plpgsql security definer set search_path=public as $$
