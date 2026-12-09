@@ -46,7 +46,7 @@ export async function getAdminSectionData(section) {
     categories: () => run(db().from('categories').select('*').order('name')),
     inventory: () => run(db().from('inventory').select('*,products(id,name,sku),product_variants(id,name,size,color,sku)').order('updated_at', { ascending: false })),
     customers: () => run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'customer').order('created_at', { ascending: false })),
-    orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*),cancellation_requests(*)').order('created_at', { ascending: false })),
+    orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*,shipment_tracking_events(*)),order_status_history(*),cancellation_requests(*)').order('created_at', { ascending: false })),
     payments: () => run(db().from('payments').select('*,orders(order_number,customer_name,email,status,total)').order('created_at', { ascending: false })),
     refunds: () => run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status)').order('created_at', { ascending: false })),
     shipping: async () => { const [shipments, orders] = await Promise.all([run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })), run(db().from('orders').select('id,order_number,customer_name,email').order('created_at', { ascending: false }))]); return { shipments, orders }; },
@@ -134,8 +134,14 @@ export async function adminUpdateCustomer(id, changes) {
 }
 
 export async function adminUpdateOrder(id, changes) {
-  const { error } = await db().from('orders').update(changes).eq('id', id);
+  if (!changes?.status) throw new Error('Choose the next order status.');
+  const { data, error } = await db().rpc('admin_transition_shopco_order', {
+    p_order_id: id,
+    p_status: changes.status,
+    p_note: changes.note || 'Administrator status update',
+  });
   if (error) throw error;
+  return data;
 }
 
 export async function adminSaveShipment(shipment) {
@@ -252,5 +258,19 @@ export async function adminProcessCancellation({ requestId, decision, note }) {
     p_admin_note: note || null,
   });
   if (error) throw error;
+  if (decision === 'approve' && data?.refund_id) {
+    try {
+      await adminProcessRefund(data.refund_id);
+    } catch (refundError) {
+      throw new Error('Cancellation was approved and the refund request was saved, but Paystack could not complete the refund automatically. Open Refunds in the admin dashboard to retry. ' + (refundError.message || ''));
+    }
+  }
+  return data;
+}
+
+export async function adminCreateShipment(orderId) {
+  const { data, error } = await db().functions.invoke('create-shipment', { body: { order_id: orderId } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
   return data;
 }
