@@ -8,6 +8,7 @@ import { validateFields, requiredRule, phoneRule } from '../../utils/validation.
 import { createCheckoutOrder, beginPaystackPayment, getMyAddresses, getShippingRates, previewCheckoutQuote, saveMyAddress } from '../../services/commerceService.js';
 import { loadCustomerCart } from '../../services/cartService.js';
 import { money } from '../../services/storeService.js';
+import { getStoreReturnPolicy } from '../../services/customerAccountService.js';
 import '../../styles/checkout.css';
 
 const blank = { firstName: '', lastName: '', phone: '', address: '', addressLine2: '', city: '', state: '', postalCode: '', country: 'Nigeria', deliveryInstructions: '' };
@@ -46,10 +47,15 @@ export default function Checkout() {
   const [shippingQuoteId, setShippingQuoteId] = useState('');
   const [selectedShippingRateKey, setSelectedShippingRateKey] = useState('');
   const [shippingLoading, setShippingLoading] = useState(false);
+  const [returnPolicy, setReturnPolicy] = useState(null);
   const { user } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const selectedShippingRate = shippingOptions.find((rate) => rate.courier_id + ':' + rate.service_code === selectedShippingRateKey) || null;
+
+  useEffect(() => {
+    getStoreReturnPolicy().then(setReturnPolicy).catch(() => setReturnPolicy({ return_window_days: 14, refund_processing_days: 7, conditions: 'Items must be returned in their original condition.' }));
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -336,6 +342,16 @@ export default function Checkout() {
             <label className="checkout-coupon-field">Coupon code
               <input value={couponCode} onChange={(event) => setCouponCode(event.target.value)} placeholder="Enter coupon code" />
             </label>
+          </section>
+          <section className="checkout-card">
+            <div className="checkout-section-heading"><span>06</span><div><h2>Returns and refunds</h2><p>Please review the store policy before placing your order.</p></div></div>
+            <p>{returnPolicy?.conditions || 'Items must be returned in their original condition.'}</p>
+            <p>Eligible returns must be requested within {returnPolicy?.return_window_days ?? 14} days of delivery.</p>
+            <p>Opened or used products: {returnPolicy?.opened_or_used_eligible ? 'may be eligible after review' : 'not eligible'}.</p>
+            <p>Return delivery costs are paid by {returnPolicy?.return_shipping_paid_by === 'store' ? 'SHOP.CO' : 'the customer, unless otherwise approved'}.</p>
+            <p>Approved refunds are normally processed within {returnPolicy?.refund_processing_days ?? 7} days after the applicable return conditions are met.</p>
+            {returnPolicy?.non_refundable_note && <p>{returnPolicy.non_refundable_note}</p>}
+            <Link to="/account/support-requests">Read the full policy and manage returns or disputes</Link>
           </section>
           {notice && <p className="checkout-notice" role="alert">{notice}</p>}
           <p className="checkout-security-note">Your final price and stock are rechecked on the server before an order is created. Paystack receives the amount stored on that order.</p>
