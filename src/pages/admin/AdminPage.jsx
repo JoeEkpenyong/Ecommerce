@@ -522,6 +522,12 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       { label: 'Status', render: (b) => b.active ? 'Active' : 'Hidden' },
       { label: 'Actions', render: (b) => <><button onClick={() => setEdit(b)}>Edit</button><button onClick={() => act(() => adminDeleteBanner(b.id), 'Banner deleted.')}>Delete</button></> },
     ]} />
+    <h2>Newsletter subscribers</h2>
+    <Table rows={data?.subscribers || []} columns={[
+      { label: 'Email address', key: 'email' },
+      { label: 'Status', key: 'status' },
+      { label: 'Subscribed', render: (subscriber) => date(subscriber.created_at) },
+    ]} />
   </>;
 
   const renderSettings = () => <div className="admin-settings-list">{(data || []).map((setting) => <form className="admin-form" key={setting.id} onSubmit={(event) => {
