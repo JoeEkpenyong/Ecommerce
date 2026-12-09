@@ -11,7 +11,14 @@ Deno.serve(async(req)=>{
  let released=0;
  for(const id of ids){
   const {error:rpcError}=await admin.rpc("finalize_shopco_order",{p_order_id:id,p_action:"release"});
-  if(!rpcError)released++;
+  if(!rpcError){
+   released++;
+   await admin.from("payments").update({
+    status:"cancelled",
+    cancelled_at:new Date().toISOString(),
+    failure_message:"The order expired before payment was confirmed."
+   }).eq("order_id",id).in("status",["pending","processing"]);
+  }
  }
  return reply({processed:ids.length,released});
 });
