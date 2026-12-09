@@ -178,6 +178,10 @@ begin
   created_order := public.create_shopco_order(
     p_user_id,p_items,p_address,p_shipping_fee,p_customer_note
   );
+  if (created_order->>'total')::numeric <>
+     (fresh_quote->>'subtotal')::numeric + (fresh_quote->>'shipping_fee')::numeric then
+    raise exception 'PRICE_OR_AVAILABILITY_CHANGED: Product prices changed while your order was being prepared. Review and confirm the updated total.';
+  end if;
   order_id_value := (created_order->>'id')::uuid;
   discount_value := (fresh_quote->>'discount')::numeric;
 
