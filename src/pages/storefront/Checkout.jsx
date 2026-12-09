@@ -5,12 +5,12 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { readSession, writeSession } from '../../utils/storage.js';
 import { validateFields, requiredRule, phoneRule } from '../../utils/validation.js';
-import { createCheckoutOrder, beginPaystackPayment, getMyAddresses, previewCheckoutQuote } from '../../services/commerceService.js';
+import { createCheckoutOrder, beginPaystackPayment, getMyAddresses, previewCheckoutQuote, saveMyAddress } from '../../services/commerceService.js';
 import { loadCustomerCart } from '../../services/cartService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/checkout.css';
 
-const blank = { firstName: '', lastName: '', phone: '', address: '', city: '', state: '', postalCode: '', country: 'Nigeria' };
+const blank = { firstName: '', lastName: '', phone: '', address: '', addressLine2: '', city: '', state: '', postalCode: '', country: 'Nigeria', deliveryInstructions: '' };
 const draftKey = 'shopco-checkout-draft';
 const couponKey = 'shopco-checkout-coupon';
 
@@ -41,6 +41,7 @@ export default function Checkout() {
   const [couponCode, setCouponCode] = useState(() => readSession(couponKey, ''));
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [saveAddressForLater, setSaveAddressForLater] = useState(false);
   const { user } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -71,6 +72,8 @@ export default function Checkout() {
         lastName: nameParts.join(' '),
         phone: preferred.phone || '',
         address: preferred.address_line1 || '',
+        addressLine2: preferred.address_line2 || '',
+        deliveryInstructions: preferred.delivery_instructions || '',
         city: preferred.city || '',
         state: preferred.state || '',
         postalCode: preferred.postal_code || '',
@@ -138,12 +141,29 @@ export default function Checkout() {
         return;
       }
 
+      if (saveAddressForLater && !selectedAddressId) {
+        await saveMyAddress({
+          recipient_name: (form.firstName + ' ' + form.lastName).trim(),
+          phone: form.phone,
+          address_line1: form.address,
+          address_line2: form.addressLine2,
+          delivery_instructions: form.deliveryInstructions,
+          city: form.city,
+          state: form.state,
+          postal_code: form.postalCode,
+          country: form.country,
+          is_default: savedAddresses.length === 0,
+        });
+      }
+
       const order = await createCheckoutOrder({
         items: quoteItems(items),
         address: {
           recipient_name: (form.firstName + ' ' + form.lastName).trim(),
           phone: form.phone,
           address_line1: form.address,
+          address_line2: form.addressLine2,
+          delivery_instructions: form.deliveryInstructions,
           city: form.city,
           state: form.state,
           postal_code: form.postalCode,
@@ -216,10 +236,13 @@ export default function Checkout() {
                 </select>
               </label>
               <label className="field-full">Street address<input name="address" value={form.address} onChange={update} required /></label>
+              <label className="field-full">Apartment / unit (optional)<input name="addressLine2" value={form.addressLine2} onChange={update} /></label>
               <label>City<input name="city" value={form.city} onChange={update} required /></label>
               <label>State<input name="state" value={form.state} onChange={update} required /></label>
               <label>Postal code<input name="postalCode" value={form.postalCode} onChange={update} /></label>
               <label>Country<input name="country" value={form.country} onChange={update} required /></label>
+              <label className="field-full">Additional delivery instructions<textarea name="deliveryInstructions" rows="3" value={form.deliveryInstructions} onChange={update} placeholder="Landmark, gate code, directions or best time to deliver" /></label>
+              {!selectedAddressId && <label className="field-full checkout-save-address"><input type="checkbox" checked={saveAddressForLater} onChange={(event) => setSaveAddressForLater(event.target.checked)} /> Save this address to my account for future orders</label>}
             </div>
           </section>
           <section className="checkout-card checkout-coupon-card">
