@@ -118,6 +118,10 @@ Deno.serve(async (req) => {
 
       return reply({
         paid: false,
+        order_id: payment.order_id,
+        order_number: payment.orders.order_number,
+        can_retry: payment.orders.status === "pending_payment",
+        payment_status: result?.data?.status || "pending",
         message: result?.message || "Paystack has not confirmed this payment yet.",
       });
     }
@@ -138,7 +142,7 @@ Deno.serve(async (req) => {
 
     // Only the request that changes the payment to success sends the notification.
     // The order-finalization RPC is safe to call again if a previous attempt was interrupted.
-    const { data: changedPayments, error: paymentUpdateError } = await admin
+    const { error: paymentUpdateError } = await admin
       .from("payments")
       .update({
         status: "success",
