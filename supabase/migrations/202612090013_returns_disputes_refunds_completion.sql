@@ -756,6 +756,22 @@ end $body$;
 revoke all on function public.admin_update_shopco_dispute_policy(jsonb) from public,anon;
 grant execute on function public.admin_update_shopco_dispute_policy(jsonb) to authenticated;
 
+
+create or replace function public.admin_cancel_shopco_refund(p_refund_id uuid,p_reason text)
+returns public.refunds language plpgsql security definer set search_path=public as $body$
+declare result_row public.refunds%rowtype;
+begin
+  if not public.has_admin_permission('refunds.manage') then raise exception 'Refund-management permission required.'; end if;
+  if length(trim(coalesce(p_reason,'')))<3 then raise exception 'Provide a reason for cancelling the refund request.'; end if;
+  update public.refunds set status='cancelled',reason=concat_ws(' | ',nullif(reason,''),'Cancelled: '||trim(p_reason))
+  where id=p_refund_id and status in ('requested','failed')
+  returning * into result_row;
+  if result_row.id is null then raise exception 'Only unprocessed or failed refund requests can be cancelled.'; end if;
+  return result_row;
+end $body$;
+revoke all on function public.admin_cancel_shopco_refund(uuid,text) from public,anon;
+grant execute on function public.admin_cancel_shopco_refund(uuid,text) to authenticated;
+
 -- Extend the immutable audit trail to the new case-history and private-note tables.
 do $
 declare t text;
