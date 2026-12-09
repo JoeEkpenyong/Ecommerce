@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     if (refund.status !== "processing") return reply({ error: "Only pending provider refunds can be verified." }, 409);
     if (!refund.provider_reference) return reply({ error: "Paystack refund reference is not available yet." }, 409);
 
-    const numericProviderId = /^\\d+$/.test(String(refund.provider_reference));
+    const numericProviderId = /^\d+$/.test(String(refund.provider_reference));
     const endpoint = numericProviderId
       ? "https://api.paystack.co/refund/" + encodeURIComponent(refund.provider_reference)
       : "https://api.paystack.co/refund?reference=" + encodeURIComponent(refund.provider_reference);
