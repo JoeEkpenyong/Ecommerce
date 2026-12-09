@@ -325,7 +325,7 @@ create or replace function public.admin_update_shopco_dispute(
 language plpgsql security definer set search_path=public as $$
 declare result_row public.disputes%rowtype; current_status text; allowed boolean := false;
 begin
-  if not (public.has_admin_permission('disputes.manage') or public.has_support_permission('dispute.status.update')) then raise exception 'Dispute status permission required.' using errcode='42501'; end if;
+  if not (public.admin_has_permission('disputes.manage') or public.has_support_permission('dispute.status.update')) then raise exception 'Dispute status permission required.' using errcode='42501'; end if;
   if p_status='open' then raise exception 'Use the authorized reopen action and provide a reason.'; end if;
   select status into current_status from public.disputes where id=p_dispute_id for update;
   if current_status is null then raise exception 'Dispute not found.'; end if;
@@ -362,7 +362,7 @@ create or replace function public.admin_reopen_shopco_dispute(p_dispute_id uuid,
 returns public.disputes language plpgsql security definer set search_path=public as $$
 declare result_row public.disputes%rowtype;
 begin
-  if not public.has_admin_permission('disputes.manage') then raise exception 'Only an administrator can reopen a dispute.'; end if;
+  if not public.admin_has_permission('disputes.manage') then raise exception 'Only an administrator can reopen a dispute.'; end if;
   if length(trim(coalesce(p_reason,'')))<8 then raise exception 'Provide a reason for reopening the dispute.'; end if;
   update public.disputes set status='open',reopened_at=now(),reopened_reason=trim(p_reason),
     resolved_at=null,resolved_by=null where id=p_dispute_id and status in ('resolved','rejected','closed')
@@ -417,7 +417,7 @@ declare
   linked_item uuid;
   return_qty integer;
 begin
-  if not public.has_admin_permission('refunds.manage') then raise exception 'Refund-management permission required.' using errcode='42501'; end if;
+  if not public.admin_has_permission('refunds.manage') then raise exception 'Refund-management permission required.' using errcode='42501'; end if;
   if p_amount is null or p_amount<=0 or p_refund_type not in ('order','partial','product','return','dispute','cancellation','manual') then
     raise exception 'Invalid refund amount or type.';
   end if;
@@ -494,7 +494,7 @@ create or replace function public.admin_prepare_shopco_refund(p_refund_id uuid)
 returns public.refunds language plpgsql security definer set search_path=public as $$
 declare refund_row public.refunds%rowtype; payment_row public.payments%rowtype; committed numeric;
 begin
-  if not public.has_admin_permission('refunds.manage') then raise exception 'Refund-management permission required.' using errcode='42501'; end if;
+  if not public.admin_has_permission('refunds.manage') then raise exception 'Refund-management permission required.' using errcode='42501'; end if;
   select * into refund_row from public.refunds where id=p_refund_id for update;
   if refund_row.id is null then raise exception 'Refund request not found.'; end if;
   if refund_row.status not in ('requested','failed') then raise exception 'This refund is already being processed or has completed.'; end if;
@@ -514,7 +514,7 @@ create or replace function public.admin_record_manual_shopco_refund(
 ) returns public.refunds language plpgsql security definer set search_path=public as $$
 declare refund_row public.refunds%rowtype; payment_row public.payments%rowtype; committed numeric;
 begin
-  if not public.has_admin_permission('refunds.manage') then raise exception 'Refund-management permission required.'; end if;
+  if not public.admin_has_permission('refunds.manage') then raise exception 'Refund-management permission required.'; end if;
   if length(trim(coalesce(p_method,'')))<2 or length(trim(coalesce(p_reference,'')))<3 then raise exception 'Record the manual refund method and transaction reference.'; end if;
   select * into refund_row from public.refunds where id=p_refund_id for update;
   if refund_row.id is null or refund_row.status not in ('requested','failed','needs_attention') then raise exception 'This refund cannot be manually completed.'; end if;
@@ -583,7 +583,7 @@ create or replace function public.update_shopco_return_status(
 ) returns public.returns language plpgsql security definer set search_path=public as $body$
 declare result_row public.returns%rowtype; current_status text; allowed boolean := false;
 begin
-  if not (public.has_admin_permission('returns.manage') or public.has_support_permission('returns.manage')) then
+  if not (public.admin_has_permission('returns.manage') or public.has_support_permission('returns.manage')) then
     raise exception 'Return-management permission required.' using errcode='42501';
   end if;
   if p_status not in ('requested','under_review','approved','rejected','awaiting_return_shipment','return_in_transit','item_received','refund_processing','completed','cancelled') then
@@ -728,7 +728,7 @@ create or replace function public.admin_update_shopco_return_policy(p_policy jso
 returns jsonb language plpgsql security definer set search_path=public as $body$
 declare result jsonb;
 begin
-  if not (public.has_admin_permission('returns.manage') or public.has_admin_permission('settings.manage')) then
+  if not (public.admin_has_permission('returns.manage') or public.admin_has_permission('settings.manage')) then
     raise exception 'Return policy management permission required.' using errcode='42501';
   end if;
   if jsonb_typeof(p_policy)<>'object' then raise exception 'Return policy must be a JSON object.'; end if;
@@ -751,7 +751,7 @@ create or replace function public.admin_update_shopco_dispute_policy(p_policy js
 returns jsonb language plpgsql security definer set search_path=public as $body$
 declare result jsonb;
 begin
-  if not (public.has_admin_permission('disputes.manage') or public.has_admin_permission('settings.manage')) then
+  if not (public.admin_has_permission('disputes.manage') or public.admin_has_permission('settings.manage')) then
     raise exception 'Dispute policy management permission required.' using errcode='42501';
   end if;
   if jsonb_typeof(p_policy)<>'object' then raise exception 'Dispute policy must be a JSON object.'; end if;
@@ -771,7 +771,7 @@ create or replace function public.admin_cancel_shopco_refund(p_refund_id uuid,p_
 returns public.refunds language plpgsql security definer set search_path=public as $body$
 declare result_row public.refunds%rowtype;
 begin
-  if not public.has_admin_permission('refunds.manage') then raise exception 'Refund-management permission required.'; end if;
+  if not public.admin_has_permission('refunds.manage') then raise exception 'Refund-management permission required.'; end if;
   if length(trim(coalesce(p_reason,'')))<3 then raise exception 'Provide a reason for cancelling the refund request.'; end if;
   update public.refunds set status='cancelled',reason=concat_ws(' | ',nullif(reason,''),'Cancelled: '||trim(p_reason))
   where id=p_refund_id and status in ('requested','failed')
