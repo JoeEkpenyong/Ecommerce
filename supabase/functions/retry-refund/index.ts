@@ -58,15 +58,16 @@ Deno.serve(async (req) => {
     if (!response.ok || !body.status) return reply({ error: body.message || "Paystack could not retry this refund." }, 502);
 
     const providerStatus = String(body.data?.status || "processing").toLowerCase();
-    const nextStatus = ["processed", "successful", "success", "completed"].includes(providerStatus)
-      ? "succeeded"
+    const nextStatus = ["failed", "rejected", "cancelled"].includes(providerStatus)
+      ? "failed"
+      : providerStatus === "needs-attention" ? "needs_attention"
       : providerStatus === "pending" ? "pending" : "processing";
     const { error: updateError } = await admin.from("refunds").update({
       status: nextStatus,
       provider_response: body.data,
       provider_reference: body.data?.id ? String(body.data.id) : refund.provider_reference,
       processed_by: user.id,
-      processed_at: nextStatus === "succeeded" ? new Date().toISOString() : null,
+      processed_at: null,
     }).eq("id", refund.id);
     if (updateError) throw updateError;
 
