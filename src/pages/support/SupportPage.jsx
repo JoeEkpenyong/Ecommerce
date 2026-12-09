@@ -216,7 +216,7 @@ export default function SupportPage() {
           <div className="support-actions">
             {can('dispute.status.update') && <label>Status<select value={item.status} onChange={(event) => {
               const status = event.target.value;
-              const terminal = ['resolved','rejected'].includes(status);
+              const terminal = ['resolution_proposed','resolved','rejected'].includes(status);
               const explanation = terminal ? window.prompt('Provide the decision explanation:') : (item.resolution_explanation || item.resolution || '');
               if (terminal && !explanation?.trim()) return;
               const resolutionType = terminal ? window.prompt('Resolution type: full_refund, partial_refund, replacement, return_and_refund, reject, or other', status === 'rejected' ? 'reject' : (item.resolution_type || 'other')) : item.resolution_type;
