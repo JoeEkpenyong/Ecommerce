@@ -271,6 +271,10 @@ using (
   )
 );
 
+create policy "customers read own enquiries"
+on public.contact_messages for select to authenticated
+using (user_id = auth.uid());
+
 create policy "support staff view enquiries"
 on public.contact_messages for select to authenticated
 using (public.has_support_permission('enquiries.manage'));
