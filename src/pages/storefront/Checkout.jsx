@@ -10,6 +10,7 @@ import { loadCustomerCart } from '../../services/cartService.js';
 import { money } from '../../services/storeService.js';
 import { getStoreReturnPolicy } from '../../services/customerAccountService.js';
 import '../../styles/checkout.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const blank = { firstName: '', lastName: '', phone: '', address: '', addressLine2: '', city: '', state: '', postalCode: '', country: 'Nigeria', deliveryInstructions: '' };
 const draftKey = 'shopco-checkout-draft';
@@ -358,7 +359,7 @@ export default function Checkout() {
         </form>
         <aside className="checkout-order-card">
           <h2>Your order</h2>
-          {quoteLoading && <p className="checkout-quote-status">Checking current prices and availability…</p>}
+          {quoteLoading && <div className="checkout-quote-status"><SkeletonLoader variant="inline" label="Checking current prices and availability" /></div>}
           {(lineByIndex.length ? lineByIndex : items.map((item) => ({ ...item, product_name: getProduct(item.id)?.name || 'Product', available: false }))).map((line, index) => {
             const localProduct = items[index] ? getProduct(items[index].id) : null;
             const displayQuantity = Number(line.quantity || items[index]?.quantity || 0);
