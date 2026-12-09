@@ -429,7 +429,8 @@ begin
       and r.status in ('approved','item_received','refund_processing','completed')
     for update;
     if linked_item is null then raise exception 'The linked return must belong to this order and be approved.'; end if;
-    p_order_item_id:=coalesce(p_order_item_id,linked_item);
+    if p_order_item_id is not null and p_order_item_id<>linked_item then raise exception 'The selected product does not match the linked return.'; end if;
+    p_order_item_id:=linked_item;
   elsif p_refund_type='return' then
     raise exception 'Select the approved return this refund relates to.';
   end if;
