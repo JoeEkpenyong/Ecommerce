@@ -177,7 +177,9 @@ begin
   if now()>delivered_at_value + make_interval(days=>coalesce((policy->>'return_window_days')::integer,14)) then raise exception 'The return window for this order has expired.'; end if;
   if coalesce(policy->'non_returnable_product_ids','[]'::jsonb) ? product_value::text
     or lower(coalesce(product_policy,'')) like '%non-refundable%'
-    or lower(coalesce(product_policy,'')) like '%not eligible for return%' then
+    or lower(coalesce(product_policy,'')) like '%not eligible for return%'
+    or lower(coalesce(product_policy,'')) like '%final sale%'
+    or lower(coalesce(product_policy,'')) like '%no returns%' then
     raise exception 'This product is not eligible for return.';
   end if;
   if jsonb_array_length(coalesce(policy->'eligible_product_ids','[]'::jsonb))>0 and not (policy->'eligible_product_ids' ? product_value::text) then raise exception 'This product is not included in the return policy.'; end if;
@@ -231,6 +233,7 @@ begin
   into owner_id,placed_at,order_status from public.orders o
   where o.id=new.order_id and o.user_id=auth.uid() for update;
   if owner_id is null then raise exception 'The selected order does not belong to your account.'; end if;
+  if order_status in ('pending_payment','cancelled') then raise exception 'Disputes can only be opened for an active or completed paid order.'; end if;
   select max(s.delivered_at) into delivered_at_value from public.shipments s where s.order_id=new.order_id;
   if delivered_at_value is null and order_status='delivered' then
     select updated_at into delivered_at_value from public.orders where id=new.order_id;
