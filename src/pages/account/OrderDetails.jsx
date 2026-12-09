@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { getCustomerOrderById } from '../../services/customerAccountService.js';
+import { money } from '../../services/storeService.js';
+import '../../styles/account.css';
+
+const dateTime = (value) => value ? new Date(value).toLocaleString() : '—';
+
+export default function OrderDetails() {
+  const { orderId } = useParams();
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getCustomerOrderById(orderId)
+      .then((row) => { if (active) setOrder(row); })
+      .catch((reason) => { if (active) setError(reason.message || 'Order details could not be loaded.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [orderId]);
+
+  if (loading) return <main className="account-page"><p>Loading order details...</p></main>;
+  if (error || !order) return <main className="account-page"><p className="account-notice" role="alert">{error || 'Order not found.'}</p><Link to="/account/orders">Back to orders</Link></main>;
+
+  const address = order.shipping_address || {};
+  return <main className="account-page">
+    <nav className="breadcrumbs"><Link to="/account">My account</Link><span> / </span><Link to="/account/orders">Orders</Link><span> / </span><span>{order.order_number}</span></nav>
+    <header className="account-heading">
+      <div><span>ORDER DETAILS</span><h1>{order.order_number}</h1><p>Placed {dateTime(order.created_at)} · {String(order.status).replaceAll('_', ' ')}</p></div>
+      <Link className="account-primary" to="/account/orders">Back to order history</Link>
+    </header>
+    <section className="account-content">
+      <h2>Items in this order</h2>
+      <div className="account-table-wrap"><table><thead><tr><th>Product</th><th>Variation</th><th>Unit price</th><th>Quantity</th><th>Total</th></tr></thead>
+        <tbody>{(order.order_items || []).map((item) => <tr key={item.id}>
+          <td>{item.product_name}</td><td>{[item.size, item.color].filter(Boolean).join(' / ') || 'Standard'}</td>
+          <td>{money(item.unit_price)}</td><td>{item.quantity}</td><td>{money(item.line_total ?? item.unit_price * item.quantity)}</td>
+        </tr>)}</tbody>
+      </table></div>
+      <div className="order-total-list">
+        <p>Subtotal <strong>{money(order.subtotal)}</strong></p>
+        <p>Shipping <strong>{money(order.shipping_fee)}</strong></p>
+        <p>Discount <strong>−{money(order.discount || 0)}</strong></p>
+        <p className="order-grand-total">Order total <strong>{money(order.total)}</strong></p>
+      </div>
+    </section>
+    <div className="order-detail-grid">
+      <section className="account-content">
+        <h2>Delivery information</h2>
+        <p><strong>{address.recipient_name || order.customer_name}</strong></p>
+        <p>{address.phone || order.phone}</p>
+        <p>{[address.address_line1, address.address_line2, address.city, address.state, address.postal_code, address.country].filter(Boolean).join(', ')}</p>
+        <p>{order.email}</p>
+        {order.customer_note && <p>Order note: {order.customer_note}</p>}
+      </section>
+      <section className="account-content">
+        <h2>Payment information</h2>
+        {(order.payments || []).length ? order.payments.map((payment) => <article className="account-record" key={payment.id}>
+          <strong>{String(payment.status).toUpperCase()}</strong>
+          <p>{payment.provider || 'Payment provider'} · {payment.reference}</p>
+          <p>{money(payment.amount)} {payment.currency}</p>
+          <small>Paid: {dateTime(payment.paid_at)}</small>
+        </article>) : <p>Payment information is not available yet.</p>}
+      </section>
+    </div>
+    <section className="account-content order-shipment-section">
+      <h2>Shipment tracking</h2>
+      {(order.shipments || []).length ? order.shipments.map((shipment) => <article className="account-record" key={shipment.id}>
+        <strong>{String(shipment.status).replaceAll('_', ' ')}</strong>
+        <p>Carrier: {shipment.carrier || 'Not assigned'}</p>
+        <p>Tracking number: {shipment.tracking_number || 'Not available'}</p>
+        {shipment.estimated_delivery_at && <p>Estimated delivery: {dateTime(shipment.estimated_delivery_at)}</p>}
+        {shipment.tracking_url && <a href={shipment.tracking_url} target="_blank" rel="noreferrer">Track with carrier</a>}
+      </article>) : <p>Tracking information will appear here after dispatch.</p>}
+    </section>
+  </main>;
+}
