@@ -434,7 +434,7 @@ begin
       and r.status in ('approved','item_received','refund_processing','completed')
     for update;
     if linked_item is null then raise exception 'The linked return must belong to this order and be approved.'; end if;
-    if exists(select 1 from public.refunds where return_id=p_return_id) then raise exception 'A refund request already exists for this return. Retry or review the existing refund instead.'; end if;
+    if exists(select 1 from public.refunds where return_id=p_return_id and status<>'cancelled') then raise exception 'A refund request already exists for this return. Retry or review the existing refund instead.'; end if;
     if p_order_item_id is not null and p_order_item_id<>linked_item then raise exception 'The selected product does not match the linked return.'; end if;
     p_order_item_id:=linked_item;
   elsif p_refund_type='return' then
@@ -448,7 +448,7 @@ begin
     if linked_dispute_status not in ('resolution_proposed','resolved') then
       raise exception 'The linked dispute must belong to this order and have a proposed or approved resolution.';
     end if;
-    if existing_dispute_refund is not null or exists(select 1 from public.refunds where dispute_id=p_dispute_id) then
+    if existing_dispute_refund is not null or exists(select 1 from public.refunds where dispute_id=p_dispute_id and status<>'cancelled') then
       raise exception 'A refund request already exists for this dispute. Review or retry the existing refund instead.';
     end if;
   elsif p_refund_type='dispute' then
@@ -785,6 +785,13 @@ begin
   where id=p_refund_id and status in ('requested','failed')
   returning * into result_row;
   if result_row.id is null then raise exception 'Only unprocessed or failed refund requests can be cancelled.'; end if;
+  if result_row.return_id is not null then
+    update public.returns set status='item_received'
+    where id=result_row.return_id and status='refund_processing';
+  end if;
+  if result_row.dispute_id is not null then
+    update public.disputes set refund_id=null where id=result_row.dispute_id and refund_id=result_row.id;
+  end if;
   return result_row;
 end $body$;
 revoke all on function public.admin_cancel_shopco_refund(uuid,text) from public,anon;
