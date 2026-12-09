@@ -55,12 +55,13 @@ export async function getAdminSectionData(section) {
     reviews: () => run(db().from('reviews').select('*,products(name,slug),profiles(full_name,email)').order('created_at', { ascending: false })),
     coupons: () => run(db().from('coupons').select('*').order('created_at', { ascending: false })),
     homepage: async () => {
-      const [banners, contentRows, subscribers] = await Promise.all([
+      const [banners, contentRows, subscribers, products] = await Promise.all([
         run(db().from('promotional_banners').select('*').order('sort_order').order('created_at', { ascending: false })),
         run(db().from('homepage_content_settings').select('*').eq('id', 'default').limit(1)),
         run(db().from('newsletter_subscribers').select('id,email,status,created_at').order('created_at', { ascending: false })),
+        run(db().from('products').select('id,name,active,featured,price').order('name')),
       ]);
-      return { banners, content: contentRows[0] || null, subscribers };
+      return { banners, content: contentRows[0] || null, subscribers, products };
     },
     settings: () => run(db().from('store_settings').select('*').order('setting_key')),
     analytics: async () => {
