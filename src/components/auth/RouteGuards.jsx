@@ -18,3 +18,13 @@ export function RequireAdmin() {
     ? <Outlet />
     : <main className="access-state"><h1>Access restricted</h1><p>Administrator permission is required.</p></main>;
 }
+
+export function RequireSupportStaff() {
+  const { user, loading, isAdmin, isSupportStaff } = useAuth();
+  const location = useLocation();
+  if (loading) return <Loading label="Checking support access..." fullPage />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  return (isAdmin || isSupportStaff)
+    ? <Outlet />
+    : <main className="access-state"><h1>Access restricted</h1><p>Support staff permission is required.</p></main>;
+}
