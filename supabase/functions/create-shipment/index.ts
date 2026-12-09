@@ -6,7 +6,15 @@ Deno.serve(async(req)=>{
   const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),apiKey=Deno.env.get("SHIPBUBBLE_API_KEY");
   if(!url||!serviceKey)return reply({error:"Supabase service configuration is missing."},503);
   const authorization=req.headers.get("Authorization")||"";
-  if(authorization!=="Bearer "+serviceKey)return reply({error:"Service authorization required."},401);
+  if(authorization!=="Bearer "+serviceKey){
+    const anonKey=Deno.env.get("SUPABASE_ANON_KEY");
+    if(!anonKey)return reply({error:"Supabase authentication is not configured."},503);
+    const userClient=createClient(url,anonKey,{global:{headers:{Authorization:authorization}}});
+    const {data:{user}}=await userClient.auth.getUser();
+    if(!user)return reply({error:"Sign in is required."},401);
+    const {data:allowed,error:permissionError}=await userClient.rpc("admin_has_permission",{required_permission:"shipping.manage"});
+    if(permissionError||allowed!==true)return reply({error:"Shipping management permission required."},403);
+  }
   if(!apiKey)return reply({error:"Shipbubble is not configured."},503);
   try{
     const {order_id}=await req.json();
