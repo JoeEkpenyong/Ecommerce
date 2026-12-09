@@ -713,11 +713,54 @@ drop trigger if exists complete_shopco_return_after_refund on public.refunds;
 create trigger complete_shopco_return_after_refund after update of status on public.refunds
 for each row execute function public.complete_shopco_return_after_refund();
 
+
+create or replace function public.admin_update_shopco_return_policy(p_policy jsonb)
+returns jsonb language plpgsql security definer set search_path=public as $body$
+declare result jsonb;
+begin
+  if not (public.has_admin_permission('returns.manage') or public.has_admin_permission('settings.manage')) then
+    raise exception 'Return policy management permission required.' using errcode='42501';
+  end if;
+  if jsonb_typeof(p_policy)<>'object' then raise exception 'Return policy must be a JSON object.'; end if;
+  if coalesce((p_policy->>'return_window_days')::integer,0) not between 1 and 90 then raise exception 'Return window must be between 1 and 90 days.'; end if;
+  if coalesce((p_policy->>'refund_processing_days')::integer,0) not between 1 and 30 then raise exception 'Refund timeline must be between 1 and 30 days.'; end if;
+  if coalesce(p_policy->>'return_shipping_paid_by','') not in ('customer','store') then raise exception 'Return shipping payer must be customer or store.'; end if;
+  if jsonb_typeof(coalesce(p_policy->'eligible_product_ids','[]'::jsonb))<>'array'
+    or jsonb_typeof(coalesce(p_policy->'non_returnable_product_ids','[]'::jsonb))<>'array' then
+    raise exception 'Eligible and non-refundable product IDs must be JSON arrays.';
+  end if;
+  update public.store_settings set setting_value=p_policy where setting_key='return_policy';
+  if not found then insert into public.store_settings(setting_key,setting_value,description)
+    values('return_policy',p_policy,'Customer return eligibility and fulfilment policy'); end if;
+  return p_policy;
+end $body$;
+revoke all on function public.admin_update_shopco_return_policy(jsonb) from public,anon;
+grant execute on function public.admin_update_shopco_return_policy(jsonb) to authenticated;
+
+create or replace function public.admin_update_shopco_dispute_policy(p_policy jsonb)
+returns jsonb language plpgsql security definer set search_path=public as $body$
+declare result jsonb;
+begin
+  if not (public.has_admin_permission('disputes.manage') or public.has_admin_permission('settings.manage')) then
+    raise exception 'Dispute policy management permission required.' using errcode='42501';
+  end if;
+  if jsonb_typeof(p_policy)<>'object' then raise exception 'Dispute policy must be a JSON object.'; end if;
+  if coalesce((p_policy->>'submission_window_days')::integer,0) not between 1 and 180 then raise exception 'Delivered-order dispute window must be between 1 and 180 days.'; end if;
+  if coalesce((p_policy->>'non_delivery_deadline_days')::integer,0) not between 1 and 180 then raise exception 'Non-delivery dispute deadline must be between 1 and 180 days.'; end if;
+  if coalesce((p_policy->>'refund_processing_days')::integer,0) not between 1 and 30 then raise exception 'Refund processing target must be between 1 and 30 days.'; end if;
+  update public.store_settings set setting_value=p_policy where setting_key='dispute_policy';
+  if not found then insert into public.store_settings(setting_key,setting_value,description)
+    values('dispute_policy',p_policy,'Customer dispute submission policy'); end if;
+  return p_policy;
+end $body$;
+revoke all on function public.admin_update_shopco_dispute_policy(jsonb) from public,anon;
+grant execute on function public.admin_update_shopco_dispute_policy(jsonb) to authenticated;
+
 -- Extend the immutable audit trail to the new case-history and private-note tables.
 do $
 declare t text;
 begin
-  foreach t in array array['return_status_history','dispute_status_history','dispute_internal_notes','support_evidence_requests','dispute_messages','returns','disputes','refunds'] loop
+  foreach t in array array['return_status_history','dispute_status_history','dispute_internal_notes','support_evidence_requests','dispute_messages','returns','disputes','refunds','store_settings'] loop
     execute format('drop trigger if exists audit_%I on public.%I',t,t);
     execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function public.write_audit_log()',t,t);
   end loop;
