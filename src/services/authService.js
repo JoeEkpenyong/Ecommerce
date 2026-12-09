@@ -76,3 +76,49 @@ export async function changeCustomerPassword({ currentPassword, newPassword }) {
 }
 export async function refreshCustomerSession() { return requireSupabase().auth.refreshSession(); }
 export async function getCurrentSession() { return requireSupabase().auth.getSession(); }
+
+/** Request an email-address change. Supabase sends verification to the new address. */
+export async function requestCustomerEmailChange(email) {
+  const value = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error('Enter a valid email address.');
+  const { data, error } = await requireSupabase().auth.updateUser({ email: value });
+  if (error) throw error;
+  return data;
+}
+
+/** Return the signed-in customer's enrolled MFA factors. */
+export async function listCustomerMfaFactors() {
+  const { data, error } = await requireSupabase().auth.mfa.listFactors();
+  if (error) throw error;
+  return data;
+}
+
+export async function enrollCustomerTotp() {
+  const { data, error } = await requireSupabase().auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: 'SHOP.CO authenticator',
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function verifyCustomerTotp({ factorId, challengeId, code }) {
+  const client = requireSupabase();
+  const { error: verifyError } = await client.auth.mfa.verify({
+    factorId,
+    challengeId,
+    code: String(code || '').replace(/\s/g, ''),
+  });
+  if (verifyError) throw verifyError;
+  return client.auth.mfa.getAuthenticatorAssuranceLevel();
+}
+
+export async function removeCustomerMfaFactor(factorId) {
+  const { error } = await requireSupabase().auth.mfa.unenroll({ factorId });
+  if (error) throw error;
+}
+
+export async function signOutAllCustomerSessions() {
+  const { error } = await requireSupabase().auth.signOut({ scope: 'global' });
+  if (error) throw error;
+}
