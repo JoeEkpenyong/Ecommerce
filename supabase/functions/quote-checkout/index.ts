@@ -16,33 +16,20 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
-    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) {
-      return reply({ error: "Your cart is empty or too large." }, 400);
-    }
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) return reply({ error: "Your cart is empty or too large." }, 400);
     const items = body.items.map((item: any) => ({
       product_slug: item.product_slug || item.productSlug || null,
       product_id: item.product_id || item.productId || null,
-      size: item.size || null,
-      color: item.color || null,
-      quantity: Number(item.quantity)
+      size: item.size || null, color: item.color || null, quantity: Number(item.quantity),
     }));
-    if (items.some((item: any) => (!item.product_id && !item.product_slug) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) {
-      return reply({ error: "One or more cart items are invalid." }, 400);
-    }
-
+    if (items.some((item: any) => (!item.product_id && !item.product_slug) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) return reply({ error: "One or more cart items are invalid." }, 400);
+    const shippingFee = Number(body.shipping_fee ?? 0);
+    if (!Number.isFinite(shippingFee) || shippingFee < 0) return reply({ error: "Shipping fee is invalid." }, 400);
     const admin = createClient(url, serviceKey);
-    const { data: shippingSetting, error: settingError } = await admin.from("store_settings")
-      .select("setting_value").eq("setting_key", "shipping").maybeSingle();
-    if (settingError) throw settingError;
-    const configuredFee = shippingSetting?.setting_value?.default_fee ?? Deno.env.get("SHOPCO_SHIPPING_FEE") ?? "22500";
-    const shippingFee = Number(configuredFee);
-    if (!Number.isFinite(shippingFee) || shippingFee < 0) return reply({ error: "Shipping is not configured correctly." }, 503);
-
     const { data: quote, error } = await admin.rpc("quote_shopco_checkout", {
-      p_user_id: user.id,
-      p_items: items,
+      p_user_id: user.id, p_items: items,
       p_coupon_code: String(body.coupon_code || "").trim().toUpperCase() || null,
-      p_shipping_fee: shippingFee
+      p_shipping_fee: shippingFee,
     });
     if (error) throw error;
     return reply({ quote });
