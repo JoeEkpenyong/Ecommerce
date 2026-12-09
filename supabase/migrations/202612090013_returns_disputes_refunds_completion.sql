@@ -520,7 +520,7 @@ grant execute on function public.admin_prepare_shopco_refund(uuid) to authentica
 create or replace function public.admin_record_manual_shopco_refund(
   p_refund_id uuid,p_method text,p_reference text,p_notes text
 ) returns public.refunds language plpgsql security definer set search_path=public as $$
-declare refund_row public.refunds%rowtype; payment_row public.payments%rowtype; committed numeric;
+declare refund_row public.refunds%rowtype; payment_row public.payments%rowtype; committed numeric; completed_total numeric;
 begin
   if not public.admin_has_permission('refunds.manage') then raise exception 'Refund-management permission required.'; end if;
   if length(trim(coalesce(p_method,'')))<2 or length(trim(coalesce(p_reference,'')))<3 then raise exception 'Record the manual refund method and transaction reference.'; end if;
@@ -532,9 +532,11 @@ begin
   update public.refunds set status='succeeded',provider='manual',provider_reference=trim(p_reference),manual_method=trim(p_method),
     manual_reference=trim(p_reference),manual_notes=nullif(trim(p_notes),''),processed_by=auth.uid(),processed_at=now()
   where id=refund_row.id returning * into refund_row;
-  update public.payments set status=case when committed+refund_row.amount>=payment_row.amount then 'refunded'::public.payment_status else 'partially_refunded'::public.payment_status end
+  select coalesce(sum(amount),0) into completed_total from public.refunds
+  where payment_id=payment_row.id and status='succeeded';
+  update public.payments set status=case when completed_total>=payment_row.amount then 'refunded'::public.payment_status else 'partially_refunded'::public.payment_status end
   where id=payment_row.id;
-  if committed+refund_row.amount >= payment_row.amount then
+  if completed_total >= payment_row.amount then
     update public.orders set status='refunded',updated_at=now() where id=refund_row.order_id and status::text not in ('cancelled','refunded');
   elsif refund_row.order_id is not null then
     update public.orders set status='refund_processing',updated_at=now() where id=refund_row.order_id and status::text not in ('cancelled','refunded','refund_processing');
