@@ -28,6 +28,7 @@ using(setting_key in ('return_policy','dispute_policy'));
 -- PostgreSQL cannot change a column type while an UPDATE OF column trigger depends on it.
 -- Preserve customer notifications by recreating the trigger immediately after the type change.
 drop trigger if exists notify_customer_return_event on public.returns;
+drop trigger if exists sync_shopco_return_order_status on public.returns;
 
 alter table public.returns alter column status drop default;
 alter table public.returns alter column status type text using status::text;
@@ -43,6 +44,38 @@ update public.returns set status='item_received' where status='received';
 create trigger notify_customer_return_event
 after insert or update of status on public.returns
 for each row execute function public.notify_customer_account_event();
+
+-- Recreate the order-status synchronisation trigger after the status type change.
+-- The extended return lifecycle uses item_received instead of the legacy received value.
+create or replace function public.sync_shopco_return_order_status()
+returns trigger language plpgsql security definer set search_path=public as $
+declare target_status text;
+begin
+  if tg_op='INSERT' then
+    target_status := 'return_requested';
+  elsif new.status in ('item_received','completed','refund_processing')
+      and old.status not in ('item_received','completed','refund_processing') then
+    target_status := 'returned';
+  elsif new.status in ('rejected','cancelled') and old.status not in ('rejected','cancelled') then
+    target_status := 'delivered';
+  else
+    return new;
+  end if;
+
+  perform set_config('shopco.order_status_source','system',true);
+  perform set_config('shopco.order_status_note','Return request status: '||new.status,true);
+  update public.orders set status=target_status::public.order_status,updated_at=now()
+  where id=new.order_id and status::text is distinct from target_status
+    and ((target_status='return_requested' and status::text='delivered')
+      or (target_status='returned' and status::text in ('return_requested','delivered'))
+      or (target_status='delivered' and status::text='return_requested'));
+  return new;
+end;
+$;
+create trigger sync_shopco_return_order_status
+after insert or update of status on public.returns
+for each row execute function public.sync_shopco_return_order_status();
+
 alter table public.returns
   add column if not exists quantity integer not null default 1 check(quantity > 0),
   add column if not exists item_condition text,
