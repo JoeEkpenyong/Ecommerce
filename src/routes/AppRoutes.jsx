@@ -5,7 +5,6 @@ import Shop from '../pages/storefront/Shop.jsx';
 import ProductDetails from '../pages/storefront/ProductDetails.jsx';
 import Cart from '../pages/storefront/Cart.jsx';
 import Checkout from '../pages/storefront/Checkout.jsx';
-import Wishlist from '../pages/storefront/Wishlist.jsx';
 import About from '../pages/storefront/About.jsx';
 import Contact from '../pages/storefront/Contact.jsx';
 import PaymentCallback from '../pages/storefront/PaymentCallback.jsx';
@@ -19,6 +18,8 @@ import WishlistPage from '../pages/storefront/WishlistPage.jsx';
 import AdminPage from '../pages/admin/AdminPage.jsx';
 import MediaManager from '../pages/admin/MediaManager.jsx';
 import SupportRequests from '../pages/account/SupportRequests.jsx';
+import OrderDetails from '../pages/account/OrderDetails.jsx';
+import AccountSecurity from '../pages/account/AccountSecurity.jsx';
 import SupportPage from '../pages/support/SupportPage.jsx';
 import { RequireAdmin, RequireAuth, RequireSupportStaff } from '../components/auth/RouteGuards.jsx';
 
@@ -30,7 +31,6 @@ export default function AppRoutes() {
         <Route path="/shop" element={<Shop />} />
         <Route path="/product/:productId" element={<ProductDetails />} />
         <Route path="/cart" element={<Cart />} />
-        <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/wishlist" element={<WishlistPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/checkout" element={<Checkout />} />
@@ -38,6 +38,8 @@ export default function AppRoutes() {
           <Route path="/account/profile" element={<AccountPage section="profile" />} />
           <Route path="/account/addresses" element={<AccountPage section="addresses" />} />
           <Route path="/account/orders" element={<AccountPage section="orders" />} />
+          <Route path="/account/orders/:orderId" element={<OrderDetails />} />
+          <Route path="/account/security" element={<AccountSecurity />} />
           <Route path="/account/tracking" element={<AccountPage section="tracking" />} />
           <Route path="/account/wishlist" element={<Navigate to="/wishlist" replace />} />
           <Route path="/account/reviews" element={<AccountPage section="reviews" />} />
