@@ -41,7 +41,7 @@ export const getProduct = (id) => getProducts().find((product) => {
 
 export const readCart = () => readStorage('shopco-cart', []);
 
-export const readWishlist = () => readStorage('shopco-wishlist', []);
+export const readWishlist = () => readStorage('shopco-wishlist-guest', readStorage('shopco-wishlist', []));
 
 export const isProductWishlisted = (productId) =>
   readWishlist().some((id) => String(id) === String(productId));
@@ -52,7 +52,7 @@ export const toggleWishlist = (productId) => {
   const updated = exists
     ? wishlist.filter((id) => String(id) !== String(productId))
     : [...wishlist, productId];
-  writeStorage('shopco-wishlist', updated);
+  writeStorage('shopco-wishlist-guest', updated);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('shopco-wishlist-updated'));
   }
