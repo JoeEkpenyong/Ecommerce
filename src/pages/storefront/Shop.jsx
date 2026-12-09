@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
 import { addToCart, getProducts, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/Shop.css';
@@ -22,6 +24,7 @@ const dressStyles = ['Casual', 'Formal', 'Party', 'Gym'];
 const pageSize = 9;
 
 function ProductCard({ product }) {
+  const { user } = useAuth();
   const [added, setAdded] = useState(false);
   const [wishlisted, setWishlisted] = useState(() => isProductWishlisted(product.id));
   const [cartQuantity, setCartQuantity] = useState(() => readCart().filter((item) => String(item.id) === String(product.id)).reduce((total, item) => total + (Number(item.quantity) || 0), 0));
@@ -42,15 +45,31 @@ function ProductCard({ product }) {
     };
   }, [product.id]);
 
+  const productSlug = product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   useEffect(() => {
-    const updateWishlist = () => setWishlisted(isProductWishlisted(product.id));
+    let active = true;
+    const updateWishlist = () => {
+      if (user) isCustomerWishlistProductSaved(productSlug).then((saved) => { if (active) setWishlisted(saved); }).catch(() => {});
+      else setWishlisted(isProductWishlisted(product.id));
+    };
+    updateWishlist();
     window.addEventListener('shopco-wishlist-updated', updateWishlist);
     window.addEventListener('storage', updateWishlist);
     return () => {
+      active = false;
       window.removeEventListener('shopco-wishlist-updated', updateWishlist);
       window.removeEventListener('storage', updateWishlist);
     };
-  }, [product.id]);
+  }, [product.id, productSlug, user]);
+
+  const handleWishlistToggle = async () => {
+    try {
+      if (user) setWishlisted(await toggleCustomerWishlistBySlug(productSlug));
+      else setWishlisted(toggleWishlist(product.id));
+    } catch (error) {
+      console.error('Could not update wishlist:', error);
+    }
+  };
 
   useEffect(() => {
     if (!added) return undefined;
@@ -79,7 +98,7 @@ function ProductCard({ product }) {
           className={wishlisted ? 'catalog-wishlist-button is-wishlisted' : 'catalog-wishlist-button'}
           aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
           aria-pressed={wishlisted}
-          onClick={() => setWishlisted(toggleWishlist(product.id))}
+          onClick={handleWishlistToggle}
         >
           {wishlisted ? '♥' : '♡'}
         </button>
