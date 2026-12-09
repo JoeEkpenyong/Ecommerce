@@ -216,9 +216,12 @@ export default function SupportPage() {
           <div className="support-actions">
             {can('dispute.status.update') && <label>Status<select value={item.status} onChange={(event) => {
               const status = event.target.value;
-              const explanation = ['resolved','rejected'].includes(status) ? window.prompt('Provide the decision explanation:') : (item.resolution_explanation || item.resolution || '');
-              if (['resolved','rejected'].includes(status) && !explanation?.trim()) return;
-              act(() => updateSupportDispute(item.id, status, explanation, item.financial_impact || 0), 'Dispute status updated.');
+              const terminal = ['resolved','rejected'].includes(status);
+              const explanation = terminal ? window.prompt('Provide the decision explanation:') : (item.resolution_explanation || item.resolution || '');
+              if (terminal && !explanation?.trim()) return;
+              const resolutionType = terminal ? window.prompt('Resolution type: full_refund, partial_refund, replacement, return_and_refund, reject, or other', status === 'rejected' ? 'reject' : (item.resolution_type || 'other')) : item.resolution_type;
+              if (terminal && !['full_refund','partial_refund','replacement','return_and_refund','reject','other'].includes(resolutionType)) return;
+              act(() => updateSupportDispute(item.id, status, explanation, item.financial_impact || 0, resolutionType), 'Dispute status updated.');
             }}>
               {['under_review', 'awaiting_customer_response', 'awaiting_internal_investigation', 'resolution_proposed', 'resolved', 'rejected', 'escalated', 'closed'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
             </select></label>}
