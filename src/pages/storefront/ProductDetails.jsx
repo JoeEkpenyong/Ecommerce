@@ -50,7 +50,8 @@ export default function ProductDetails() {
     : Array.isArray(product.images) && product.images.length
       ? product.images
       : [product.image];
-  const [size, setSize] = useState(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
+  const [size, setSize] = useState(null);
+  const [selectedColor, setSelectedColor] = useState(null);
   const defaultColor = product.colors.find((itemColor) => ['#111111', '#000000', 'black'].includes(String(itemColor).toLowerCase())) || product.colors[0];
   const [imageColors, setImageColors] = useState({});
   const [quantity, setQuantity] = useState(1);
@@ -60,8 +61,9 @@ export default function ProductDetails() {
   const [variantInventory, setVariantInventory] = useState({ variants: [], inventory: [] });
   const [inventoryLoading, setInventoryLoading] = useState(Boolean(supabase));
   const [productMetadata, setProductMetadata] = useState({});
-  const color = imageColors[activeImage] ?? defaultColor;
+  const color = imageColors[activeImage] ?? selectedColor ?? defaultColor;
   const setColor = (nextColor) => {
+    setSelectedColor(nextColor);
     setImageColors((currentColors) => ({
       ...currentColors,
       [activeImage]: nextColor,
@@ -139,7 +141,8 @@ export default function ProductDetails() {
   }, [message]);
 
   useEffect(() => {
-    setSize(product.sizes.includes('Large') ? 'Large' : product.sizes[0]);
+    setSize(null);
+    setSelectedColor(null);
     setImageColors({});
     setQuantity(1);
     setActiveImage(0);
@@ -265,7 +268,7 @@ export default function ProductDetails() {
                   type="button"
                   onClick={() => setColor(itemColor)}
                   aria-label={`Select colour ${itemColor}`}
-                  aria-pressed={color === itemColor}
+                  aria-pressed={selectedColor === itemColor}
                   style={{ backgroundColor: itemColor }}
                 >
                   {color === itemColor && (
