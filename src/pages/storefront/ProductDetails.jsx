@@ -140,6 +140,8 @@ export default function ProductDetails() {
       return undefined;
     }
     setInventoryLoading(true);
+    setVariantInventory({ variants: [], inventory: [] });
+    setProductMetadata({});
     const loadProductInventory = async () => {
       try {
         const { data: dbProduct, error: productError } = await supabase
