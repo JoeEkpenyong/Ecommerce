@@ -405,7 +405,7 @@ export async function submitCustomerDispute({
 
 export async function getCustomerSupportCases() {
   const user = await currentUser();
-  const [returns, disputes, evidenceRequests, policy, disputePolicy] = await Promise.all([
+  const [returns, disputes, evidenceRequests, policy, disputePolicy, orders] = await Promise.all([
     client().from('returns')
       .select('*,orders(order_number,status),order_items(product_name,quantity),return_status_history(*)')
       .eq('user_id', user.id).order('created_at', { ascending: false }),
@@ -416,8 +416,9 @@ export async function getCustomerSupportCases() {
       .eq('customer_id', user.id).order('created_at', { ascending: false }),
     client().from('store_settings').select('setting_value').eq('setting_key', 'return_policy').maybeSingle(),
     client().from('store_settings').select('setting_value').eq('setting_key', 'dispute_policy').maybeSingle(),
+    client().from('orders').select('id,order_number,status,created_at,updated_at,total,order_items(id,product_id,product_name,quantity,unit_price),shipments(delivered_at,status,estimated_delivery_at)').eq('user_id', user.id).order('created_at', { ascending: false }),
   ]);
-  for (const result of [returns, disputes, evidenceRequests, policy, disputePolicy]) {
+  for (const result of [returns, disputes, evidenceRequests, policy, disputePolicy, orders]) {
     if (result.error) throw result.error;
   }
   return {
@@ -426,6 +427,7 @@ export async function getCustomerSupportCases() {
     evidenceRequests: evidenceRequests.data || [],
     returnPolicy: policy.data?.setting_value || {},
     disputePolicy: disputePolicy.data?.setting_value || {},
+    orders: orders.data || [],
   };
 }
 
