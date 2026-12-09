@@ -6,6 +6,20 @@ const reply = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
+
+async function sendOrderConfirmation(supabaseUrl: string, serviceRoleKey: string, orderId: string) {
+  try {
+    const response = await fetch(supabaseUrl + "/functions/v1/send-order-confirmation", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + serviceRoleKey, apikey: serviceRoleKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: orderId }),
+    });
+    if (!response.ok) console.error("Order confirmation email was not sent:", await response.text());
+  } catch (error) {
+    console.error("Order confirmation email request failed:", error);
+  }
+}
+
 function constantTimeEqual(left: string, right: string) {
   const a = new TextEncoder().encode(left);
   const b = new TextEncoder().encode(right);
@@ -52,7 +66,7 @@ Deno.serve(async (req) => {
     }
 
     // Ignore unrelated events. Paystack will receive an acknowledgement.
-    if (event?.event !== "charge.success") return reply({ received: true });
+    if (event?.event !== "charge.success" && event?.event !== "charge.failed") return reply({ received: true });
 
     const reference = event?.data?.reference;
     if (typeof reference !== "string" || event?.data?.status !== "success") {
@@ -79,6 +93,17 @@ Deno.serve(async (req) => {
       console.error("Rejected non-NGN payment/order for reference:", reference);
       return reply({ error: "SHOP.CO only accepts NGN payments." }, 400);
     }
+    if (event.event === "charge.failed") {
+      const { error: failedUpdateError } = await admin.from("payments").update({
+        status: "failed",
+        failure_message: String(event.data.gateway_response || "Paystack reported a failed payment."),
+        failure_code: event.data.gateway_response_code || null,
+        provider_response: event.data,
+      }).eq("id", payment.id).in("status", ["pending", "processing"]);
+      if (failedUpdateError) throw failedUpdateError;
+      return reply({ received: true });
+    }
+
     if (payment.orders.status !== "pending_payment" && payment.orders.status !== "paid") {
       console.error("Rejected payment for non-payable order:", reference);
       return reply({ error: "Order is no longer awaiting payment." }, 409);
@@ -107,7 +132,7 @@ Deno.serve(async (req) => {
         provider_response: event.data,
       })
       .eq("id", payment.id)
-      .in("status", ["pending", "failed"])
+      .in("status", ["pending", "processing", "failed", "cancelled"])
       .select("id");
 
     if (updateError) throw updateError;
@@ -119,15 +144,7 @@ Deno.serve(async (req) => {
     });
     if (finalizeError) throw finalizeError;
 
-    if (changedPayments?.length) {
-      const { error: notificationError } = await admin.from("notifications").insert({
-        user_id: payment.orders.user_id,
-        title: "Payment received",
-        message: "Payment for " + payment.orders.order_number + " was confirmed.",
-      });
-      if (notificationError) throw notificationError;
-    }
-
+    await sendOrderConfirmation(supabaseUrl, serviceRoleKey, payment.order_id);
     return reply({ received: true });
   } catch (error) {
     console.error("payment-webhook", error);
