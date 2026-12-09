@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getCustomerOrderById } from '../../services/customerAccountService.js';
+import { getCustomerOrderById, requestCustomerOrderCancellation } from '../../services/customerAccountService.js';
 import { beginPaystackPayment, verifyPaystackPayment } from '../../services/commerceService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/account.css';
@@ -15,6 +15,8 @@ export default function OrderDetails() {
   const [loading, setLoading] = useState(true);
   const [paymentActionLoading, setPaymentActionLoading] = useState(false);
   const [paymentNotice, setPaymentNotice] = useState('');
+  const [cancellationBusy, setCancellationBusy] = useState(false);
+  const [cancellationNotice, setCancellationNotice] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -31,6 +33,19 @@ export default function OrderDetails() {
 
   const address = order.shipping_address || {};
   const latestPayment = [...(order.payments || [])].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0] || null;
+  const requestCancellation = async () => {
+    const reason = window.prompt('Why would you like to cancel this order?', 'Changed my mind');
+    if (!reason?.trim()) return;
+    setCancellationBusy(true);
+    setCancellationNotice('');
+    try {
+      await requestCustomerOrderCancellation(order.id, reason.trim());
+      setCancellationNotice('Your cancellation request has been submitted.');
+      setOrder(await getCustomerOrderById(orderId));
+    } catch (reasonError) {
+      setCancellationNotice(reasonError.message || 'Cancellation could not be requested.');
+    } finally { setCancellationBusy(false); }
+  };
   const handlePaymentAction = async () => {
     setPaymentActionLoading(true);
     setPaymentNotice('');
@@ -58,14 +73,14 @@ export default function OrderDetails() {
   return <main className="account-page">
     <nav className="breadcrumbs"><Link to="/account">My account</Link><span> / </span><Link to="/account/orders">Orders</Link><span> / </span><span>{order.order_number}</span></nav>
     <header className="account-heading">
-      <div><span>ORDER DETAILS</span><h1>{order.order_number}</h1><p>Placed {dateTime(order.created_at)} · {String(order.status).replaceAll('_', ' ')}</p></div>
-      <Link className="account-primary" to="/account/orders">Back to order history</Link>
+      <div><span>ORDER DETAILS / RECEIPT</span><h1>{order.order_number}</h1><p>Receipt: {order.receipt_number || order.order_number}</p><p>Placed {dateTime(order.created_at)} · {String(order.status).replaceAll('_', ' ')}</p></div>
+      <div className="no-print"><button type="button" className="account-primary" onClick={() => window.print()}>Print / Download PDF</button> <Link className="account-primary" to="/account/orders">Back to order history</Link></div>
     </header>
     <section className="account-content">
       <h2>Items in this order</h2>
       <div className="account-table-wrap"><table><thead><tr><th>Product</th><th>Variation</th><th>Unit price</th><th>Quantity</th><th>Total</th></tr></thead>
         <tbody>{(order.order_items || []).map((item) => <tr key={item.id}>
-          <td>{item.product_name}</td><td>{[item.size, item.color].filter(Boolean).join(' / ') || 'Standard'}</td>
+          <td><strong>{item.product_snapshot?.name || item.product_name}</strong>{item.product_snapshot?.description && <small>{item.product_snapshot.description}</small>}</td><td>{[item.size, item.color].filter(Boolean).join(' / ') || 'Standard'}</td>
           <td>{money(item.unit_price)}</td><td>{item.quantity}</td><td>{money(item.line_total ?? item.unit_price * item.quantity)}</td>
         </tr>)}</tbody>
       </table></div>
@@ -104,6 +119,8 @@ export default function OrderDetails() {
         {paymentNotice && <p className="account-notice" role="status">{paymentNotice}</p>}
       </section>
     </div>
+    {['pending_payment','paid','confirmed','processing'].includes(order.status) && <section className="account-content no-print"><h2>Order actions</h2><button type="button" disabled={cancellationBusy} onClick={requestCancellation}>{cancellationBusy ? 'Submitting…' : 'Request cancellation'}</button>{cancellationNotice && <p className="account-notice" role="status">{cancellationNotice}</p>}</section>}
+    <section className="account-content"><h2>Order status history</h2>{(order.order_status_history || []).length ? <ol className="order-history-timeline">{[...(order.order_status_history || [])].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map((event) => <li key={event.id}><strong>{String(event.to_status).replaceAll('_',' ')}</strong><p>{event.note || 'Order status updated.'}</p><small>{dateTime(event.created_at)}</small></li>)}</ol> : <p>Order status history will appear here as the order progresses.</p>}</section>
     <section className="account-content order-shipment-section">
       <h2>Shipment tracking</h2>
       {(order.shipments || []).length ? order.shipments.map((shipment) => <article className="account-record" key={shipment.id}>
@@ -111,7 +128,10 @@ export default function OrderDetails() {
         <p>Carrier: {shipment.carrier || 'Not assigned'}</p>
         <p>Tracking number: {shipment.tracking_number || 'Not available'}</p>
         {shipment.estimated_delivery_at && <p>Estimated delivery: {dateTime(shipment.estimated_delivery_at)}</p>}
+        {shipment.tracking_number && <p>Tracking code: {shipment.tracking_number}</p>}
+        {shipment.waybill_url && <p><a href={shipment.waybill_url} target="_blank" rel="noreferrer">Download waybill</a></p>}
         {shipment.tracking_url && <a href={shipment.tracking_url} target="_blank" rel="noreferrer">Track with carrier</a>}
+        {(shipment.shipment_tracking_events || []).length > 0 && <ol className="order-history-timeline">{[...shipment.shipment_tracking_events].sort((a,b)=>new Date(a.event_at)-new Date(b.event_at)).map((event)=><li key={event.id}><strong>{event.status}</strong><p>{event.message}</p>{event.location && <p>{event.location}</p>}<small>{dateTime(event.event_at)}</small></li>)}</ol>}
       </article>) : <p>Tracking information will appear here after dispatch.</p>}
     </section>
   </main>;
