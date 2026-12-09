@@ -205,17 +205,21 @@ on storage.objects for select to authenticated
 using (
   bucket_id = 'customer-evidence'
   and public.has_support_permission('disputes.manage')
-  and exists (
-    select 1 from public.disputes d
-    where d.user_id::text = (storage.foldername(name))[1]
-      and name = any(d.evidence_paths)
-  )
-  or exists (
-    select 1 from public.support_evidence_requests request
-    where request.case_type = 'dispute'
-      and request.case_id = (select d.id from public.disputes d where d.id = request.case_id and d.user_id::text = (storage.foldername(name))[1])
-      and request.customer_id::text = (storage.foldername(name))[1]
-      and name = any(request.attachment_paths)
+  and (
+    exists (
+      select 1 from public.disputes d
+      where d.user_id::text = (storage.foldername(name))[1]
+        and name = any(d.evidence_paths)
+    )
+    or exists (
+      select 1
+      from public.support_evidence_requests request
+      join public.disputes d on d.id = request.case_id
+      where request.case_type = 'dispute'
+        and request.customer_id::text = (storage.foldername(name))[1]
+        and d.user_id = request.customer_id
+        and name = any(request.attachment_paths)
+    )
   )
 );
 create policy "support reads return evidence"
@@ -223,16 +227,21 @@ on storage.objects for select to authenticated
 using (
   bucket_id = 'return-attachments'
   and public.has_support_permission('returns.manage')
-  and exists (
-    select 1 from public.returns r
-    where r.user_id::text = (storage.foldername(name))[1]
-      and name = any(r.attachment_paths)
-  )
-  or exists (
-    select 1 from public.support_evidence_requests request
-    where request.case_type = 'return'
-      and request.customer_id::text = (storage.foldername(name))[1]
-      and name = any(request.attachment_paths)
+  and (
+    exists (
+      select 1 from public.returns r
+      where r.user_id::text = (storage.foldername(name))[1]
+        and name = any(r.attachment_paths)
+    )
+    or exists (
+      select 1
+      from public.support_evidence_requests request
+      join public.returns r on r.id = request.case_id
+      where request.case_type = 'return'
+        and request.customer_id::text = (storage.foldername(name))[1]
+        and r.user_id = request.customer_id
+        and name = any(request.attachment_paths)
+    )
   )
 );
 
