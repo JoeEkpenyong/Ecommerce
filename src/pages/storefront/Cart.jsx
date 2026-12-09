@@ -8,6 +8,7 @@ import { previewCheckoutQuote } from '../../services/commerceService.js';
 import { fetchStoreShippingFee } from '../../services/databaseService.js';
 import { readSession, writeSession } from '../../utils/storage.js';
 import '../../styles/cart.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 function checkoutItems(items) {
   return items.map((item) => {
@@ -29,15 +30,23 @@ export default function Cart() {
   const [notice, setNotice] = useState('');
   const [shippingFee, setShippingFee] = useState(22500);
   const [couponLoading, setCouponLoading] = useState(false);
-  const { user, loading } = useAuth();
+  const [cartLoading, setCartLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
     fetchStoreShippingFee().then(setShippingFee).catch(() => {});
   }, []);
 
   useEffect(() => {
-    if (!user) return;
-    loadCustomerCart().then(setItems).catch((error) => setNotice(error.message || 'Your saved cart could not be loaded.'));
+    let active = true;
+    if (!user) { setCartLoading(false); return () => { active = false; }; }
+    setCartLoading(true);
+    loadCustomerCart().then((rows) => { if (active) setItems(rows); })
+      .catch((error) => { if (active) setNotice(error.message || 'Your saved cart could not be loaded.'); })
+      .finally(() => { if (active) setCartLoading(false); });
+    if (authLoading || cartLoading) return <main className="section-container cart-page"><SkeletonLoader variant="cart" label="Loading your shopping cart" /></main>;
+
+  return () => { active = false; };
   }, [user?.id]);
 
   const subtotal = useMemo(
@@ -152,7 +161,7 @@ export default function Cart() {
               <button type="submit" disabled={couponLoading}>{couponLoading ? 'Checking…' : 'Apply'}</button>
             </form>
             {notice && <p className="promo-notice" role="status">{notice}</p>}
-            {!loading && !user && <p className="checkout-security-note checkout-signin-note">Sign in to validate coupons and continue to checkout.</p>}
+            {!authLoading && !user && <p className="checkout-security-note checkout-signin-note">Sign in to validate coupons and continue to checkout.</p>}
             {!loading && !user ? (
               <Link className="checkout-signin-link checkout-signin-button" to="/login" state={{ from: { pathname: '/checkout' }, notice: 'Please log in to continue to checkout.' }}>Sign in here <span aria-hidden="true">→</span></Link>
             ) : (
