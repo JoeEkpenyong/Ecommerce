@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { adminUpsertCategory, adminUpsertProduct, fetchCategories } from '../../services/databaseService.js';
 import { uploadStoreImage } from '../../services/storageService.js';
 import '../../styles/admin.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -12,10 +13,11 @@ export default function MediaManager() {
   const [categoryFile, setCategoryFile] = useState(null);
   const [productFile, setProductFile] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
 
   const refresh = async () => setCategories(await fetchCategories());
-  useEffect(() => { refresh().catch((error) => setNotice(error.message)); }, []);
+  useEffect(() => { refresh().catch((error) => setNotice(error.message)).finally(() => setLoading(false)); }, []);
 
   const saveCategory = async (event) => {
     event.preventDefault();
@@ -59,6 +61,8 @@ export default function MediaManager() {
     } catch (error) { setNotice(error.message || 'Could not save product.'); }
     finally { setBusy(false); }
   };
+
+  if (loading) return <main className="admin-page"><SkeletonLoader variant="admin" label="Loading media library" count={4} /></main>;
 
   return <main className="admin-page"><header><span>SHOP.CO MEDIA LIBRARY</span><h1>Product and category images</h1><p>Images are uploaded to their dedicated Supabase Storage buckets.</p></header>
     {notice && <p role="status">{notice}</p>}
