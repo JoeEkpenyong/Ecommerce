@@ -9,7 +9,7 @@ import '../../styles/account.css';
 import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 export default function WishlistPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [guestIds, setGuestIds] = useState(readWishlist);
   const [rows, setRows] = useState([]);
   const [wishlistLoading, setWishlistLoading] = useState(Boolean(user));
@@ -70,7 +70,7 @@ export default function WishlistPage() {
     finally { setBusyId(''); }
   };
 
-  if (wishlistLoading) return <main className="account-page"><SkeletonLoader variant="products" label="Loading your wishlist" count={4} /></main>;
+  if (authLoading || wishlistLoading) return <main className="account-page"><SkeletonLoader variant="products" label="Loading your wishlist" count={4} /></main>;
 
   return <main className="account-page">
     <nav className="breadcrumbs"><Link to="/">Home</Link><span> / </span><span>Wishlist</span></nav>
