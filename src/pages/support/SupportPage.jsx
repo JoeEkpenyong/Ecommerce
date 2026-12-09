@@ -198,8 +198,13 @@ export default function SupportPage() {
             <button disabled={busy}>Save internal note</button>
           </form>}
           <div className="support-actions">
-            {can('dispute.status.update') && <label>Status<select value={item.status} onChange={(event) => act(() => updateSupportDispute(item.id, event.target.value, item.resolution || ''), 'Dispute status updated.')}>
-              {['open', 'under_review', 'awaiting_customer_response', 'awaiting_internal_investigation', 'resolution_proposed', 'resolved', 'rejected', 'escalated', 'closed'].map((status) => <option key={status}>{status}</option>)}
+            {can('dispute.status.update') && <label>Status<select value={item.status} onChange={(event) => {
+              const status = event.target.value;
+              const explanation = ['resolved','rejected'].includes(status) ? window.prompt('Provide the decision explanation:') : (item.resolution_explanation || item.resolution || '');
+              if (['resolved','rejected'].includes(status) && !explanation?.trim()) return;
+              act(() => updateSupportDispute(item.id, status, explanation, item.financial_impact || 0), 'Dispute status updated.');
+            }}>
+              {['open', 'under_review', 'awaiting_customer_response', 'awaiting_internal_investigation', 'resolution_proposed', 'resolved', 'rejected', 'escalated', 'closed'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
             </select></label>}
             {can('evidence.request') && can('disputes.manage') && <button type="button" disabled={busy} onClick={() => {
               const note = window.prompt('What additional evidence should the customer provide?');
