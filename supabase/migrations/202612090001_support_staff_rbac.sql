@@ -25,9 +25,13 @@ begin
   return new;
 end;
 $shopco$;
-drop trigger if exists sync_shopco_profile_email on auth.users;
-create trigger sync_shopco_profile_email
-after insert or update of email on auth.users
+drop trigger if exists sync_shopco_profile_email_insert on auth.users;
+drop trigger if exists sync_shopco_profile_email_update on auth.users;
+create trigger sync_shopco_profile_email_insert
+after insert on auth.users
+for each row execute function public.sync_shopco_profile_email();
+create trigger sync_shopco_profile_email_update
+after update of email on auth.users
 for each row execute function public.sync_shopco_profile_email();
 
 create table if not exists public.admin_permission_grants (
