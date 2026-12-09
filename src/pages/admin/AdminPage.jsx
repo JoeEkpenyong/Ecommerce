@@ -66,6 +66,7 @@ const SECTIONS = [
 const titleFor = (section) => SECTIONS.find(([key]) => key === section)?.[1] || 'Dashboard';
 const date = (value) => value ? new Date(value).toLocaleString() : '—';
 const valueOrDash = (value) => value === null || value === undefined || value === '' ? '—' : String(value);
+const orderStatusLabel = (status) => status === 'paid' ? 'Confirmed' : String(status || '').replaceAll('_', ' ');
 const ORDER_NEXT_STATUSES = {
   paid: ['confirmed', 'processing', 'ready_for_dispatch'],
   confirmed: ['processing'],
@@ -378,7 +379,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
         return next.length ? <select value="" onChange={(e) => {
           const status = e.target.value;
           if (status) act(() => adminUpdateOrder(o.id, { status, note: 'Updated from order management.' }), 'Order status updated.');
-        }}><option value="">Move from {o.status.replaceAll('_',' ')}</option>{next.map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}</select> : o.status.replaceAll('_',' ');
+        }}><option value="">Move from {orderStatusLabel(o.status)}</option>{next.map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}</select> : orderStatusLabel(o.status);
       } },
       { label: 'Shipment', render: (o) => {
         const shipment = o.shipments?.find((item) => item.provider === 'shipbubble');
