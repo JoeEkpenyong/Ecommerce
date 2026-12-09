@@ -48,6 +48,6 @@ Deno.serve(async (req) => {
     return reply({ quote });
   } catch (error) {
     console.error("quote-checkout", error);
-    return reply({ error: error instanceof Error ? error.message : "Unable to review your cart." }, 400);
+    return reply({ error: error instanceof Error ? error.message : "Unable to review your cart." }, 200);
   }
 });
