@@ -466,6 +466,10 @@ begin
   if p_dispute_id is not null then
     update public.disputes set refund_id=result_row.id where id=p_dispute_id;
   end if;
+  if p_return_id is not null then
+    update public.returns set status='refund_processing'
+    where id=p_return_id and status in ('approved','item_received');
+  end if;
   return result_row;
 end $$;
 revoke all on function public.admin_create_shopco_refund(uuid,numeric,text,text,uuid,text,uuid,uuid) from public,anon;
@@ -658,6 +662,20 @@ for each row execute function public.resume_shopco_case_after_evidence();
 drop trigger if exists audit_support_evidence_requests on public.support_evidence_requests;
 create trigger audit_support_evidence_requests after insert or update or delete on public.support_evidence_requests
 for each row execute function public.write_audit_log();
+
+
+create or replace function public.complete_shopco_return_after_refund()
+returns trigger language plpgsql security definer set search_path=public as $body$
+begin
+  if new.status='succeeded' and old.status is distinct from new.status and new.return_id is not null then
+    update public.returns set status='completed',completed_at=now()
+    where id=new.return_id and status='refund_processing';
+  end if;
+  return new;
+end $body$;
+drop trigger if exists complete_shopco_return_after_refund on public.refunds;
+create trigger complete_shopco_return_after_refund after update of status on public.refunds
+for each row execute function public.complete_shopco_return_after_refund();
 
 -- Extend the immutable audit trail to the new case-history and private-note tables.
 do $
