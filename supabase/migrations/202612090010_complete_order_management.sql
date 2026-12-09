@@ -174,13 +174,13 @@ before insert or update of status on public.orders
 for each row execute function public.validate_shopco_order_status_transition();
 
 create or replace function public.record_shopco_order_created()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 begin
   insert into public.order_status_history(order_id,from_status,to_status,note,source,changed_by)
   values(new.id,null,new.status::text,'Order created','system',auth.uid());
   return new;
 end;
-$;
+$$;
 drop trigger if exists record_shopco_order_created_after_insert on public.orders;
 create trigger record_shopco_order_created_after_insert
 after insert on public.orders for each row execute function public.record_shopco_order_created();
@@ -331,7 +331,7 @@ grant execute on function public.admin_process_shopco_cancellation(uuid,text,tex
 
 -- Snapshot the commercial terms and selected delivery method on each new order.
 create or replace function public.snapshot_shopco_order_terms()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 begin
   new.discount_snapshot := jsonb_build_object(
     'discount_amount',coalesce(new.discount,0),
@@ -344,21 +344,21 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists snapshot_shopco_order_terms_before_insert on public.orders;
 create trigger snapshot_shopco_order_terms_before_insert
 before insert on public.orders for each row
 execute function public.snapshot_shopco_order_terms();
 
 create or replace function public.snapshot_shopco_shipping_method()
-returns trigger language plpgsql set search_path=public as $
+returns trigger language plpgsql set search_path=public as $$
 begin
   if new.shipping_courier_name is not null then
     new.shipping_method := concat_ws(' · ',new.shipping_courier_name,new.shipping_service_code);
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists snapshot_shopco_shipping_method_before_update on public.orders;
 create trigger snapshot_shopco_shipping_method_before_update
 before update of shipping_courier_name,shipping_service_code on public.orders
@@ -371,7 +371,7 @@ create or replace function public.request_shopco_order_cancellation(
   p_reason text,
   p_details text default null
 ) returns public.cancellation_requests
-language plpgsql security definer set search_path=public as $
+language plpgsql security definer set search_path=public as $$
 declare
   order_row public.orders%rowtype;
   result_row public.cancellation_requests%rowtype;
@@ -408,13 +408,13 @@ begin
   end if;
   return result_row;
 end;
-$;
+$$;
 revoke all on function public.request_shopco_order_cancellation(uuid,text,text) from public,anon;
 grant execute on function public.request_shopco_order_cancellation(uuid,text,text) to authenticated;
 
 -- Returns can only be opened for delivered orders and advance the order lifecycle.
 create or replace function public.validate_shopco_return_eligibility()
-returns trigger language plpgsql set search_path=public as $
+returns trigger language plpgsql set search_path=public as $$
 declare order_row public.orders%rowtype;
 begin
   if tg_op='INSERT' then
@@ -429,14 +429,14 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists validate_shopco_return_eligibility on public.returns;
 create trigger validate_shopco_return_eligibility
 before insert on public.returns for each row
 execute function public.validate_shopco_return_eligibility();
 
 create or replace function public.sync_shopco_return_order_status()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 declare target_status text;
 begin
   if tg_op='INSERT' then
@@ -457,7 +457,7 @@ begin
       or (target_status='delivered' and status::text='return_requested'));
   return new;
 end;
-$;
+$$;
 drop trigger if exists sync_shopco_return_order_status on public.returns;
 create trigger sync_shopco_return_order_status
 after insert or update of status on public.returns
