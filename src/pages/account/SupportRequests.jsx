@@ -10,6 +10,7 @@ import {
   fulfilSupportEvidenceRequest,
 } from '../../services/customerAccountService.js';
 import '../../styles/account.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 export default function SupportRequests() {
   const [orders, setOrders] = useState([]);
@@ -26,6 +27,7 @@ export default function SupportRequests() {
   const [messageFiles, setMessageFiles] = useState({});
   const [evidenceFiles, setEvidenceFiles] = useState({});
   const [busy, setBusy] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [notice, setNotice] = useState('');
 
   const refresh = useCallback(async () => {
@@ -36,7 +38,12 @@ export default function SupportRequests() {
   }, [orderId]);
 
   useEffect(() => {
-    refresh().catch((error) => setNotice(error.message || 'Support information could not be loaded.'));
+    let active = true;
+    refresh().catch((error) => setNotice(error.message || 'Support information could not be loaded.'))
+      .finally(() => { if (active) setInitialLoading(false); });
+    if (initialLoading) return <main className="account-page"><SkeletonLoader variant="support" label="Loading your support requests" count={5} /></main>;
+
+  return () => { active = false; };
   }, [refresh]);
 
   const submit = async (event) => {
