@@ -215,6 +215,7 @@ export default function CustomerSupportCases() {
         <strong>{item.orders?.order_number} · {item.order_items?.product_name || 'Product'}</strong>
         <p>Status: {label(item.status)} · Quantity: {item.quantity}</p>
         <p>Reason: {label(item.reason)} · Preferred resolution: {label(item.preferred_resolution)}</p>
+        {item.return_tracking_number && <p>Return shipment: {item.return_carrier || 'Carrier'} · Tracking {item.return_tracking_number}</p>}
         {item.resolution_explanation && <p>Decision: {item.resolution_explanation}</p>}
         <CaseEvidenceLinks bucket="return-attachments" paths={item.attachment_paths || []} />
         <ol className="order-history-timeline">{(item.return_status_history || []).map((event) => <li key={event.id}><strong>{label(event.to_status)}</strong><small>{date(event.created_at)}</small>{event.note && <p>{event.note}</p>}</li>)}</ol>
