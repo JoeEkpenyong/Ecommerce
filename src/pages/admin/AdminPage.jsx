@@ -485,6 +485,9 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
           reason: String(form.get('reason')),
           refundType: String(form.get('refund_type')),
           resolutionType: String(form.get('resolution_type') || ''),
+          returnId: String(form.get('return_id') || ''),
+          disputeId: String(form.get('dispute_id') || ''),
+          orderItemId: String(form.get('order_item_id') || ''),
         });
         setEdit(null);
       }, 'Refund request created. It is ready for controlled processing.');
@@ -493,6 +496,9 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Paid order"><select name="order_id" required defaultValue=""><option value="">Select an order</option>{(data?.orders || []).filter((o) => (o.payments || []).some((p) => ['success','partially_refunded'].includes(p.status))).map((o) => <option key={o.id} value={o.id}>{o.order_number} · {o.customer_name} · {money(o.total)}</option>)}</select></Field>
       <Field label="Refund amount (NGN)"><input name="amount" type="number" min="0.01" step="0.01" required /></Field>
       <Field label="Refund scenario"><select name="refund_type"><option value="order">Full order / order refund</option><option value="partial">Partial order refund</option><option value="product">Specific product</option><option value="return">Approved return</option><option value="dispute">Approved dispute</option><option value="cancellation">Approved cancellation</option><option value="manual">Manual alternative</option></select></Field>
+      <Field label="Specific purchased item (for product or return refunds)"><select name="order_item_id" defaultValue=""><option value="">Not applicable</option>{(data?.orders || []).flatMap((order) => (order.order_items || []).map((item) => <option key={item.id} value={item.id}>{order.order_number} · {item.product_name} × {item.quantity}</option>))}</select></Field>
+      <Field label="Related approved return"><select name="return_id" defaultValue=""><option value="">Not linked</option>{(data?.returns || []).map((item) => <option key={item.id} value={item.id}>{item.orders?.order_number} · {item.reason} · {item.status}</option>)}</select></Field>
+      <Field label="Related dispute"><select name="dispute_id" defaultValue=""><option value="">Not linked</option>{(data?.disputes || []).map((item) => <option key={item.id} value={item.id}>{item.orders?.order_number} · {item.subject}</option>)}</select></Field>
       <Field label="Resolution type"><select name="resolution_type"><option value="">Not specified</option><option value="full_refund">Full refund</option><option value="partial_refund">Partial refund</option><option value="replacement">Replacement</option><option value="return_and_refund">Return and refund</option><option value="other">Other</option></select></Field>
       <Field label="Reason"><textarea name="reason" rows="3" required /></Field>
       <button className="admin-primary" disabled={busy}>Create refund request</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
