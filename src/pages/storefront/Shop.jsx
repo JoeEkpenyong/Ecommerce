@@ -4,7 +4,7 @@ import { addToCart, getProducts, readCart, isProductWishlisted, toggleWishlist, 
 import { money } from '../../services/storeService.js';
 import '../../styles/Shop.css';
 
-const categories = ['T-shirts', 'Shorts', 'Shirts', 'Hoodies', 'Jeans'];
+const categories = ['T-shirts', 'Shorts', 'Shirts', 'Hoodies', 'Jeans', 'Jackets'];
 const sizes = ['XX-Small', 'X-Small', 'Small', 'Medium', 'Large', 'X-Large', 'XX-Large', '3X-Large', '4X-Large'];
 const colors = [
   { name: 'Green', value: '#00c12b' },
@@ -125,33 +125,53 @@ export default function Shop() {
   const [color, setColor] = useState('');
   const [minPrice, setMinPrice] = useState(75000);
   const [maxPrice, setMaxPrice] = useState(450000);
+  const [availability, setAvailability] = useState('');
+  const [minimumRating, setMinimumRating] = useState('');
   const [sort, setSort] = useState(params.get('sort') === 'discount' ? 'discount' : 'popular');
   const [page, setPage] = useState(1);
 
   const filteredProducts = useMemo(() => {
     const search = (params.get('search') || '').toLowerCase();
-    const result = getProducts().filter((product) => (
+    const allProducts = getProducts();
+    const result = allProducts.filter((product) => (
       (!category || product.category === category)
       && (!style || product.style.toLowerCase() === style.toLowerCase())
       && (!size || product.sizes.includes(size))
       && (!color || product.colors.includes(color))
       && product.price >= minPrice
       && product.price <= maxPrice
+      && (!availability || getProductAvailability(product) === availability)
+      && (!minimumRating || Number(product.rating || 0) >= Number(minimumRating))
       && product.name.toLowerCase().includes(search)
     ));
 
+    if (sort === 'newest') {
+      const createdTime = (product) => {
+        const value = product.created_at || product.createdAt || product.dateAdded || product.addedAt;
+        const timestamp = value ? new Date(value).getTime() : NaN;
+        return Number.isFinite(timestamp) ? timestamp : null;
+      };
+      result.sort((a, b) => {
+        const aTime = createdTime(a);
+        const bTime = createdTime(b);
+        if (aTime !== null && bTime !== null) return bTime - aTime;
+        if (aTime !== null) return -1;
+        if (bTime !== null) return 1;
+        return allProducts.indexOf(b) - allProducts.indexOf(a);
+      });
+    }
     if (sort === 'low') result.sort((a, b) => a.price - b.price);
     if (sort === 'high') result.sort((a, b) => b.price - a.price);
     if (sort === 'rating') result.sort((a, b) => b.rating - a.rating);
     if (sort === 'popular') result.sort((a, b) => b.reviews - a.reviews);
     if (sort === 'discount') result.sort((a, b) => ((b.oldPrice ? (b.oldPrice - b.price) / b.oldPrice : 0) - (a.oldPrice ? (a.oldPrice - a.price) / a.oldPrice : 0)));
     return result;
-  }, [category, style, size, color, minPrice, maxPrice, sort, params]);
+  }, [category, style, size, color, minPrice, maxPrice, availability, minimumRating, sort, params]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const visibleProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const hasFilters = category || style || size || color || minPrice > 75000 || maxPrice < 450000;
+  const hasFilters = category || style || size || color || availability || minimumRating || minPrice > 75000 || maxPrice < 450000;
 
   const resetFilters = () => {
     setCategory('');
@@ -160,6 +180,8 @@ export default function Shop() {
     setColor('');
     setMinPrice(75000);
     setMaxPrice(450000);
+    setAvailability('');
+    setMinimumRating('');
     setPage(1);
   };
 
@@ -206,10 +228,44 @@ export default function Shop() {
               </label>
               <label>
                 <span>Maximum</span>
-                <input aria-label="Maximum price" type="range" min="50" max="300" step="5" value={maxPrice} onChange={(event) => { setMaxPrice(Math.max(Number(event.target.value), minPrice)); setPage(1); }} />
+                <input aria-label="Maximum price" type="range" min="75000" max="450000" step="7500" value={maxPrice} onChange={(event) => { setMaxPrice(Math.max(Number(event.target.value), minPrice)); setPage(1); }} />
                 <strong>{money(maxPrice)}</strong>
               </label>
             </div>
+          </section>
+
+          <section className="shop-filter-group">
+            <h3>Availability</h3>
+            {['In stock', 'Out of stock'].map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={availability === item ? 'shop-filter-choice selected' : 'shop-filter-choice'}
+                aria-pressed={availability === item}
+                onClick={() => choose(setAvailability, item, availability)}
+              >
+                {item}<span>›</span>
+              </button>
+            ))}
+          </section>
+
+          <section className="shop-filter-group">
+            <h3>Customer Rating</h3>
+            {[
+              { label: '4 stars & up', value: '4' },
+              { label: '3 stars & up', value: '3' },
+              { label: '2 stars & up', value: '2' },
+            ].map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                className={minimumRating === item.value ? 'shop-filter-choice selected' : 'shop-filter-choice'}
+                aria-pressed={minimumRating === item.value}
+                onClick={() => choose(setMinimumRating, item.value, minimumRating)}
+              >
+                {item.label}<span>›</span>
+              </button>
+            ))}
           </section>
 
           <section className="shop-filter-group">
@@ -284,6 +340,7 @@ export default function Shop() {
               <span>Showing {filteredProducts.length ? (currentPage - 1) * pageSize + 1 : 0}-{Math.min(currentPage * pageSize, filteredProducts.length)} of {filteredProducts.length} Products</span>
               <label>Sort by:
                 <select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+                  <option value="newest">Newest</option>
                   <option value="popular">Most Popular</option>
                   <option value="low">Price: Low to High</option>
                   <option value="high">Price: High to Low</option>
