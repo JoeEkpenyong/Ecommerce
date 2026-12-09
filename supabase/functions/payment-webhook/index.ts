@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
       return reply({ error: "Payment amount or currency mismatch." }, 400);
     }
 
-    const { data: changedPayments, error: updateError } = await admin
+    const { error: updateError } = await admin
       .from("payments")
       .update({
         status: "success",
@@ -135,8 +135,7 @@ Deno.serve(async (req) => {
         provider_response: event.data,
       })
       .eq("id", payment.id)
-      .in("status", ["pending", "processing", "failed", "cancelled"])
-      .select("id");
+      .in("status", ["pending", "processing", "failed", "cancelled"]);
 
     if (updateError) throw updateError;
 
