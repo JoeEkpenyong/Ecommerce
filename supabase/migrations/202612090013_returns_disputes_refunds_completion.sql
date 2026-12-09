@@ -48,7 +48,7 @@ for each row execute function public.notify_customer_account_event();
 -- Recreate the order-status synchronisation trigger after the status type change.
 -- The extended return lifecycle uses item_received instead of the legacy received value.
 create or replace function public.sync_shopco_return_order_status()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 declare target_status text;
 begin
   if tg_op='INSERT' then
@@ -71,7 +71,7 @@ begin
       or (target_status='delivered' and status::text='return_requested'));
   return new;
 end;
-$;
+$$;
 create trigger sync_shopco_return_order_status
 after insert or update of status on public.returns
 for each row execute function public.sync_shopco_return_order_status();
