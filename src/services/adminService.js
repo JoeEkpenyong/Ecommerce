@@ -59,7 +59,7 @@ export async function getAdminSectionData(section) {
         run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status,amount,currency)').order('created_at', { ascending: false })),
         run(db().from('orders').select('id,order_number,customer_name,email,status,total,currency,payments(id,status,amount,currency,reference),order_items(id,product_name,quantity,unit_price)').order('created_at', { ascending: false })),
         run(db().from('returns').select('id,order_id,reason,status,orders(order_number)').in('status', ['approved','item_received','refund_processing','completed'])),
-        run(db().from('disputes').select('id,order_id,subject,status,orders(order_number)').in('status', ['resolution_proposed','resolved'])),
+        run(db().from('disputes').select('id,order_id,subject,status,orders(order_number)').eq('status', 'resolved')),
       ]);
       return { refunds, orders, returns, disputes };
     },
