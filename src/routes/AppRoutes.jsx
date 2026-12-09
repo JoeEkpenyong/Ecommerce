@@ -17,7 +17,8 @@ import AccountPage from '../pages/account/AccountPage.jsx';
 import AdminPage from '../pages/admin/AdminPage.jsx';
 import MediaManager from '../pages/admin/MediaManager.jsx';
 import SupportRequests from '../pages/account/SupportRequests.jsx';
-import { RequireAdmin, RequireAuth } from '../components/auth/RouteGuards.jsx';
+import SupportPage from '../pages/support/SupportPage.jsx';
+import { RequireAdmin, RequireAuth, RequireSupportStaff } from '../components/auth/RouteGuards.jsx';
 
 export default function AppRoutes() {
   return (
@@ -39,6 +40,9 @@ export default function AppRoutes() {
           <Route path="/account/notifications" element={<AccountPage section="notifications" />} />
           <Route path="/account/support-requests" element={<SupportRequests />} />
           <Route path="/wishlist" element={<Navigate to="/account/wishlist" replace />} />
+        </Route>
+        <Route element={<RequireSupportStaff />}>
+          <Route path="/support" element={<SupportPage />} />
         </Route>
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
