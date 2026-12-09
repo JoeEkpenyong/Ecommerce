@@ -82,6 +82,7 @@ export async function replyToDispute(disputeId, message, attachmentPaths = []) {
     dispute_id: disputeId,
     sender_id: user.id,
     message: message.trim(),
+    attachment_urls: attachmentPaths,
   });
   if (error) throw error;
 }
