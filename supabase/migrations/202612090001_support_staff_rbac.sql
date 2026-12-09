@@ -15,6 +15,10 @@ set email = u.email
 from auth.users u
 where u.id = p.id and p.email is distinct from u.email;
 
+-- Role and email columns are changed only by trusted database functions/triggers.
+revoke update on public.profiles from authenticated;
+grant update(full_name, phone) on public.profiles to authenticated;
+
 create or replace function public.sync_shopco_profile_email()
 returns trigger
 language plpgsql security definer
@@ -123,10 +127,11 @@ grant execute on function public.admin_resolve_shopco_dispute(uuid,text,text) to
 
 create policy "admins and owners read admin grants"
 on public.admin_permission_grants for select to authenticated
-using (user_id = auth.uid() or public.is_admin());
+using (user_id = auth.uid() or public.has_admin_permission('admins.manage'));
 create policy "admins manage admin grants"
 on public.admin_permission_grants for all to authenticated
-using (public.is_admin()) with check (public.is_admin());
+using (public.has_admin_permission('admins.manage'))
+with check (public.has_admin_permission('admins.manage'));
 
 create or replace function public.admin_promote_customer(
   target_user_id uuid, permission_keys text[] default '{}'
@@ -250,10 +255,11 @@ grant execute on function public.has_support_permission(text) to authenticated;
 
 create policy "support staff read own grants"
 on public.support_permission_grants for select to authenticated
-using (user_id = auth.uid() or public.is_admin());
+using (user_id = auth.uid() or public.has_admin_permission('admins.manage'));
 create policy "admins manage support grants"
 on public.support_permission_grants for all to authenticated
-using (public.is_admin()) with check (public.is_admin());
+using (public.has_admin_permission('admins.manage'))
+with check (public.has_admin_permission('admins.manage'));
 
 -- A separate reply stream preserves the original customer enquiry.
 create table if not exists public.contact_message_replies (
