@@ -330,7 +330,7 @@ function OrderTable({ orders, onCancel, busy }) {
   return <div className="account-table-wrap"><table><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th>Details</th><th>Actions</th></tr></thead>
     <tbody>{orders.map((order) => <tr key={order.id}>
       <td><Link to={'/account/orders/' + order.id}>{order.order_number}</Link></td><td>{date(order.created_at)}</td><td>{money(order.total)}</td><td>{order.status.replaceAll('_', ' ')}</td><td><Link to={'/account/orders/' + order.id}>View details</Link></td>
-      <td>{['pending_payment', 'paid', 'processing'].includes(order.status)
+      <td>{['pending_payment', 'paid', 'confirmed', 'processing'].includes(order.status)
         ? <button type="button" disabled={busy} onClick={() => onCancel(order)}>Request cancellation</button>
         : '—'}</td>
     </tr>)}</tbody></table></div>;
