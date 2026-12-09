@@ -70,6 +70,14 @@
   line-height: 1;
 }
 
+.brand-logo img {
+  display: block;
+  width: auto;
+  max-width: 150px;
+  max-height: 42px;
+  object-fit: contain;
+}
+
 .main-navigation {
   display: flex;
   align-items: center;
