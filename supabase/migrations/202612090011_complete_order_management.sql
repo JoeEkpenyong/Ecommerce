@@ -246,6 +246,11 @@ $$;
 revoke all on function public.admin_transition_shopco_order(uuid,text,text) from public,anon;
 grant execute on function public.admin_transition_shopco_order(uuid,text,text) to authenticated;
 
+-- The earlier admin console migration returned cancellation_requests from this RPC.
+-- This version returns jsonb (including the refund id), so drop the old signature first.
+-- The grants are recreated immediately below after the replacement function is defined.
+drop function if exists public.admin_process_shopco_cancellation(uuid,text,text);
+
 -- Cancellation approval now creates a full refund request for paid orders.
 create or replace function public.admin_process_shopco_cancellation(
   p_request_id uuid,
