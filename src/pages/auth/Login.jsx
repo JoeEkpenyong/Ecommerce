@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/auth/AuthLayout.jsx';
-import { loginCustomer } from '../../services/authService.js';
+import { loginCustomer, friendlyAuthError } from '../../services/authService.js';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -24,7 +24,7 @@ export default function Login() {
       if (error) throw error;
       navigate(location.state?.from?.pathname || '/', { replace: true });
     } catch (error) {
-      setMessage(error.message || 'We could not log you in. Please try again.');
+      setMessage(friendlyAuthError(error));
     } finally {
       setLoading(false);
     }
