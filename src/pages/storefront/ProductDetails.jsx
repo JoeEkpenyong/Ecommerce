@@ -407,7 +407,7 @@ export default function ProductDetails() {
                   : availableStock > 0 ? <span className="is-available">In stock · {availableStock} available</span>
                     : <span className="is-unavailable">Out of stock</span>}
           </div>
-          <button className={saved ? "pd-wishlist-button is-saved" : "pd-wishlist-button"} type="button" aria-pressed={saved} disabled={wishlistBusy} onClick={handleToggleWishlist}>{wishlistBusy ? "Saving..." : saved ? "♥ Saved to Wishlist" : <>{<svg
+          <button className={saved ? "pd-wishlist-button is-saved" : "pd-wishlist-button"} type="button" aria-pressed={saved} disabled={wishlistBusy} onClick={handleToggleWishlist}>{wishlistBusy ? "Saving..." : saved ? "♥ Saved to Wishlist" : <><svg
             width="21"
             height="21"
             viewBox="0 0 21 21"
@@ -423,7 +423,7 @@ export default function ProductDetails() {
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-          </svg>} Add to Wishlist</>}</button>
+          </svg> Add to Wishlist</>}</button>
           <div className="pd-purchase-row">
             <div className="pd-quantity" aria-label="Quantity">
               <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Decrease quantity">−</button>
