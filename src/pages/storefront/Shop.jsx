@@ -236,7 +236,7 @@ export default function Shop() {
 
           <section className="shop-filter-group">
             <h3>Availability</h3>
-            {['In stock', 'Out of stock'].map((item) => (
+            {['In stock', 'Out of stock', 'Availability not listed'].map((item) => (
               <button
                 key={item}
                 type="button"
