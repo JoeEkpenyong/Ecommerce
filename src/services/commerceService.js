@@ -5,9 +5,44 @@ export async function submitContactMessage(form) {
   const { error } = await client.from('contact_messages').insert({ user_id: user?.id || null, name: form.name.trim(), email: form.email.trim(), subject: form.subject, message: form.message.trim() });
   if (error) throw error;
 }
-export async function createCheckoutOrder({ items, address, customerNote = '' }) {
-  const { data, error } = await clientOrThrow().functions.invoke('create-order', { body: { items: items.map((item) => ({ product_slug: item.productSlug, size: item.size, color: item.color, quantity: item.quantity })), address, customer_note: customerNote } });
-  if (error) throw error; if (data?.error) throw new Error(data.error); return data.order;
+export async function previewCheckoutQuote({ items, couponCode = '' }) {
+  const { data, error } = await clientOrThrow().functions.invoke('quote-checkout', {
+    body: {
+      items: items.map((item) => ({
+        product_slug: item.productSlug,
+        product_id: item.productId || null,
+        size: item.size || null,
+        color: item.color || null,
+        quantity: item.quantity,
+      })),
+      coupon_code: couponCode.trim().toUpperCase() || null,
+    },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  if (!data?.quote) throw new Error('The server did not return an order quote.');
+  return data.quote;
+}
+
+export async function createCheckoutOrder({ items, address, customerNote = '', couponCode = '', expectedQuote }) {
+  const { data, error } = await clientOrThrow().functions.invoke('create-order', {
+    body: {
+      items: items.map((item) => ({
+        product_slug: item.productSlug,
+        product_id: item.productId || null,
+        size: item.size || null,
+        color: item.color || null,
+        quantity: item.quantity,
+      })),
+      address,
+      customer_note: customerNote,
+      coupon_code: couponCode.trim().toUpperCase() || null,
+      expected_quote: expectedQuote,
+    },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data.order;
 }
 export async function beginPaystackPayment(orderId) {
   const { data, error } = await clientOrThrow().functions.invoke('initialize-payment', { body: { order_id: orderId } });
