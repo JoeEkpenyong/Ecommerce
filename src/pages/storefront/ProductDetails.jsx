@@ -256,10 +256,13 @@ export default function ProductDetails() {
     .filter(([, value]) => value !== null && value !== undefined && value !== '');
   const deliveryInformation = productMetadata.delivery_information
     || 'Delivery options, fees and estimated delivery dates are confirmed at checkout after you enter your delivery address.';
-  const returnPolicy = productMetadata.return_policy
-    || (returnPolicyConfig
-      ? `Eligible items may be returned within ${returnPolicyConfig.return_window_days ?? 14} days of delivery. ${returnPolicyConfig.conditions || 'Items must be returned in their original condition.'} Opened or used items: ${returnPolicyConfig.opened_or_used_eligible ? 'subject to review' : 'not eligible'}. Return delivery is paid by the ${returnPolicyConfig.return_shipping_paid_by === 'store' ? 'store' : 'customer'}. Refunds are normally processed within ${returnPolicyConfig.refund_processing_days ?? 7} days after approval and receipt.`
-      : 'Return requests can be submitted from your account. Eligibility is reviewed under the store return policy. Contact support if you need help before ordering.');
+  const returnPolicy = [
+    returnPolicyConfig
+      ? `Eligible items may be returned within ${returnPolicyConfig.return_window_days ?? 14} days of delivery. ${returnPolicyConfig.conditions || 'Items must be returned in their original condition.'} Opened or used items: ${returnPolicyConfig.opened_or_used_eligible ? 'may be eligible after review' : 'not eligible'}. Return delivery is paid by the ${returnPolicyConfig.return_shipping_paid_by === 'store' ? 'store' : 'customer'}. Refunds are normally processed within ${returnPolicyConfig.refund_processing_days ?? 7} days after approval and receipt.`
+      : 'Return requests can be submitted from your account. Eligibility is reviewed under the store return policy.',
+    returnPolicyConfig?.non_refundable_note || '',
+    productMetadata.return_policy ? 'Product-specific policy: ' + productMetadata.return_policy : '',
+  ].filter(Boolean).join(' ');
   const handleToggleWishlist = async () => {
     if (wishlistBusy) return;
     setWishlistBusy(true);
