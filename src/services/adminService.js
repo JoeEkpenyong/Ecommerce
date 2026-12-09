@@ -73,7 +73,7 @@ export async function getAdminSectionData(section) {
     },
     disputes: async () => {
       const [items, policyRow] = await Promise.all([
-        run(db().from('disputes').select('*,orders(order_number,customer_name,email,status,total,payments(*),shipments(*),order_items(*)),order_items(product_name,quantity),dispute_messages(*),dispute_status_history(*),dispute_internal_notes(*)').order('created_at', { ascending: false })),
+        run(db().from('disputes').select('*,orders(order_number,customer_name,email,status,total,shipping_address,payments(*),shipments(*),order_items(*)),order_items(product_name,quantity),dispute_messages(*),dispute_status_history(*),dispute_internal_notes(*)').order('created_at', { ascending: false })),
         run(db().from('store_settings').select('setting_value').eq('setting_key', 'dispute_policy').maybeSingle()),
       ]);
       return { items, policy: policyRow?.setting_value || {} };
