@@ -426,7 +426,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     { label: 'Customer', render: (r) => r.orders?.email },
     { label: 'Amount', render: (r) => money(r.amount) },
     { label: 'Reason', key: 'reason' }, { label: 'Status', key: 'status' },
-    { label: 'Action', render: (r) => r.status === 'requested' ? <button disabled={busy} onClick={() => act(() => adminProcessRefund(r.id), 'Refund processing was submitted to Paystack.')}>Process refund</button> : '—' },
+    { label: 'Action', render: (r) => ['requested','failed'].includes(r.status) ? <button disabled={busy} onClick={() => act(() => adminProcessRefund(r.id), r.status === 'failed' ? 'Refund retry was submitted to Paystack.' : 'Refund processing was submitted to Paystack.')}>{r.status === 'failed' ? 'Retry refund' : 'Process refund'}</button> : '—' },
   ]} />;
 
   const renderShipping = () => <>
