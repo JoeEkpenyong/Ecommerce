@@ -134,6 +134,52 @@ export default function ProductDetails() {
   }, [productSlug]);
 
   useEffect(() => {
+    let cancelled = false;
+    if (!supabase || !productSlug) {
+      setInventoryLoading(false);
+      return undefined;
+    }
+    setInventoryLoading(true);
+    const loadProductInventory = async () => {
+      try {
+        const { data: dbProduct, error: productError } = await supabase
+          .from('products')
+          .select('id,specifications,delivery_information,return_policy')
+          .eq('slug', productSlug)
+          .eq('active', true)
+          .maybeSingle();
+        if (productError) throw productError;
+        if (!dbProduct) throw new Error('Product is not available in the online catalogue.');
+        const [variantsResult, inventoryResult] = await Promise.all([
+          supabase.from('product_variants').select('id,size,color,price,sku')
+            .eq('product_id', dbProduct.id).eq('active', true),
+          supabase.from('inventory').select('id,product_id,variant_id,quantity_on_hand,quantity_reserved')
+            .eq('product_id', dbProduct.id),
+        ]);
+        if (variantsResult.error) throw variantsResult.error;
+        if (inventoryResult.error) throw inventoryResult.error;
+        if (!cancelled) {
+          setProductMetadata({
+            specifications: dbProduct.specifications || {},
+            delivery_information: dbProduct.delivery_information || '',
+            return_policy: dbProduct.return_policy || '',
+          });
+          setVariantInventory({ variants: variantsResult.data || [], inventory: inventoryResult.data || [] });
+        }
+      } catch (error) {
+        console.error('Could not load product stock and details:', error);
+        if (!cancelled) {
+          setVariantInventory({ variants: [], inventory: [] });
+          setMessage(error.message || 'Product stock information could not be loaded.');
+        }
+      } finally {
+        if (!cancelled) setInventoryLoading(false);
+      }
+    };
+    loadProductInventory();
+    return () => { cancelled = true; };
+  }, [productSlug]);
+  useEffect(() => {
     if (!message) return undefined;
 
     const timeoutId = window.setTimeout(() => setMessage(''), 3000);
