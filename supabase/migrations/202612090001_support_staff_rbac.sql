@@ -19,12 +19,12 @@ create or replace function public.sync_shopco_profile_email()
 returns trigger
 language plpgsql security definer
 set search_path = public
-as $
+as $shopco$
 begin
   update public.profiles set email = new.email where id = new.id;
   return new;
 end;
-$;
+$shopco$;
 drop trigger if exists sync_shopco_profile_email on auth.users;
 create trigger sync_shopco_profile_email
 after insert or update of email on auth.users
@@ -54,7 +54,7 @@ create or replace function public.admin_promote_customer(
 ) returns void
 language plpgsql security definer
 set search_path = public
-as $
+as $shopco$
 declare requested_key text;
 begin
   if not public.is_admin() then raise exception 'Administrator access required.'; end if;
@@ -75,13 +75,13 @@ begin
   insert into public.admin_permission_grants(user_id,permission_key)
   select target_user_id, unnest(permission_keys);
 end;
-$;
+$shopco$;
 
 create or replace function public.admin_demote_account(target_user_id uuid)
 returns void
 language plpgsql security definer
 set search_path = public
-as $
+as $shopco$
 begin
   if not public.is_admin() then raise exception 'Administrator access required.'; end if;
   if target_user_id = auth.uid() then raise exception 'You cannot remove your own administrator access.'; end if;
@@ -91,14 +91,14 @@ begin
   if not found then raise exception 'Administrator account not found.'; end if;
   delete from public.admin_permission_grants where user_id = target_user_id;
 end;
-$;
+$shopco$;
 
 create or replace function public.admin_replace_permissions(
   target_user_id uuid, permission_keys text[]
 ) returns void
 language plpgsql security definer
 set search_path = public
-as $
+as $shopco$
 declare requested_key text;
 begin
   if not public.is_admin() then raise exception 'Administrator access required.'; end if;
@@ -118,7 +118,7 @@ begin
   insert into public.admin_permission_grants(user_id,permission_key)
   select target_user_id, unnest(coalesce(permission_keys,'{}'));
 end;
-$;
+$shopco$;
 
 revoke all on function public.admin_promote_customer(uuid,text[]) from public;
 revoke all on function public.admin_demote_account(uuid) from public;
