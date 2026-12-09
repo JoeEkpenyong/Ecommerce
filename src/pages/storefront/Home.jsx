@@ -146,9 +146,21 @@ export default function Home() {
   const sectionContent = homepageContent?.sections || {};
   const productsForHome = homepageProducts;
   const styleItems = Array.isArray(sectionContent.categories?.items) && sectionContent.categories.items.length ? sectionContent.categories.items : styles;
-  const selectProducts = (ids, fallback) => Array.isArray(ids) && ids.length
-    ? productsForHome.filter((product) => ids.some((id) => String(id) === String(product.id))).slice(0, 4)
-    : fallback;
+  const selectProducts = (ids, fallback) => {
+    const selected = Array.isArray(ids) && ids.length
+      ? productsForHome.filter((product) =>
+          ids.some((id) => String(id) === String(product.id))
+        )
+      : fallback;
+
+    const remaining = productsForHome.filter(
+      (product) => !selected.some(
+        (item) => String(item.id) === String(product.id)
+      )
+    );
+
+    return [...selected, ...remaining].slice(0, 4);
+  };
 
   const moveTestimonials = (direction) => {
     if (!testimonialTrack.current) return;
