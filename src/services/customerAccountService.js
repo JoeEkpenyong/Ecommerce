@@ -439,14 +439,3 @@ export async function fulfilCustomerEvidenceRequest(requestId, attachmentPaths) 
   }).eq('id', requestId).eq('customer_id', user.id).eq('status', 'pending');
   if (error) throw error;
 }
-
-export async function sendCustomerDisputeMessage(disputeId, message, attachmentPaths = []) {
-  const user = await currentUser();
-  const { error } = await client().from('dispute_messages').insert({
-    dispute_id: disputeId,
-    sender_id: user.id,
-    message: String(message || '').trim(),
-    attachment_urls: attachmentPaths,
-  });
-  if (error) throw error;
-}
