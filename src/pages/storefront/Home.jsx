@@ -231,7 +231,7 @@ export default function Home() {
       {sectionContent.best_sellers?.enabled !== false && <ProductSection id="top-selling" title={sectionContent.best_sellers?.title || "TOP SELLING"} items={selectProducts(sectionContent.best_sellers?.product_ids, productsForHome.slice(-4))} />}
       {sectionContent.recommended?.enabled !== false && <ProductSection id="recommended-products" title={sectionContent.recommended?.title || 'Recommended For You'} items={selectProducts(sectionContent.recommended?.product_ids, productsForHome.slice(4, 8))} />}
 
-      <section className="browse-section section-container">
+      {sectionContent.categories?.enabled !== false && <section className="browse-section section-container">
         <div className="browse-panel">
           {sectionContent.categories?.title ? <h2 className="section-title browse-style-heading">{sectionContent.categories.title}</h2> : <h2 className="section-title browse-style-heading">
             <svg className="browse-style-heading-art" width="684" height="36" viewBox="0 0 684 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BROWSE BY DRESS STYLE">
@@ -247,9 +247,9 @@ export default function Home() {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
-      <section className="testimonials-section section-container">
+      {sectionContent.testimonials?.enabled !== false && <section className="testimonials-section section-container">
         <div className="testimonial-heading">
           <h2 className="testimonial-title">{sectionContent.testimonials?.title || 'OUR HAPPY CUSTOMERS'}</h2>
           <div className="testimonial-arrows">
@@ -289,7 +289,7 @@ export default function Home() {
             <p>“I love the styles and the quality of every piece.”</p>
           </article>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
