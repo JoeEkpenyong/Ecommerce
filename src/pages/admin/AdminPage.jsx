@@ -41,6 +41,7 @@ import {
 import { money } from '../../services/storeService.js';
 import { createAttachmentSignedUrl, uploadStoreImage } from '../../services/storageService.js';
 import '../../styles/admin.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const SUPPORT_MODULES = [
   { key: 'customers.view', label: 'View relevant customer information' },
@@ -898,7 +899,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <nav aria-label="Administrator sections">{SECTIONS.filter(([, , permission]) => adminPermissions.includes('*') || adminPermissions.includes(permission)).map(([key, label]) => <Link className={section === key ? 'active' : ''} key={key} to={key === 'dashboard' ? '/admin' : '/admin/' + key}>{label}</Link>)}{(adminPermissions.includes('*') || adminPermissions.includes('catalogue.manage')) && <Link to="/admin/media">Media library</Link>}</nav>
       <section>
         {notice && <p className="admin-notice" role="status">{notice}</p>}
-        {loading ? <p>Loading administrator data...</p> : data === null ? <p>Data is unavailable. Check that your administrator account has permission to access this section and that the migration has been applied.</p> : render ? render() : <p>This administrator section is not available.</p>}
+        {loading ? <SkeletonLoader variant="admin" label="Loading administrator data" count={6} /> : data === null ? <p>Data is unavailable. Check that your administrator account has permission to access this section and that the migration has been applied.</p> : render ? render() : <p>This administrator section is not available.</p>}
         {section === 'customers' && edit && <form className="admin-form" onSubmit={(event) => {
           event.preventDefault(); const form = new FormData(event.currentTarget);
           act(() => adminUpdateCustomer(edit.id, { full_name: String(form.get('full_name')), phone: String(form.get('phone')) }), 'Customer details updated.');
