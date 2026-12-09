@@ -1,6 +1,7 @@
 import { supabase } from '../config/supabase.js';
 import { getProducts, readWishlist } from '../data/products.js';
 import { writeStorage } from '../utils/storage.js';
+import { normalizePhoneNumber } from './authService.js';
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured. Check your environment settings.');
@@ -48,7 +49,7 @@ export async function updateCustomerProfile({ full_name, phone }) {
   const user = await currentUser();
   const { error } = await client().from('profiles').update({
     full_name: String(full_name || '').trim(),
-    phone: String(phone || '').trim() || null,
+    phone: phone ? normalizePhoneNumber(phone) : null,
   }).eq('id', user.id);
   if (error) throw error;
 }
