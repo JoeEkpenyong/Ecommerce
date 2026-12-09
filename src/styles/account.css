@@ -17,3 +17,5 @@
 .wishlist-stock-in{color:#16803c;font-weight:700}.wishlist-stock-out{color:#b42318;font-weight:700}
 .account-products small{font-size:12px;color:#666}
 .account-products button:disabled{opacity:.55;cursor:not-allowed}
+
+.order-total-list{max-width:360px;margin:22px 0 0 auto}.order-total-list p{display:flex;justify-content:space-between;gap:18px;color:#666}.order-total-list .order-grand-total{border-top:1px solid #ddd;padding-top:14px;color:#111;font-size:17px}.order-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}.order-shipment-section{margin-top:20px}.account-qr{display:block;width:min(220px,100%);height:auto;margin:16px 0;background:#fff}.security-enabled{color:#16803c;font-weight:700}@media(max-width:700px){.order-detail-grid{grid-template-columns:1fr}}
