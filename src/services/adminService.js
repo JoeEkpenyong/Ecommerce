@@ -394,3 +394,13 @@ export async function adminSaveDisputePolicy(policy) {
   if (error) throw error;
   return data;
 }
+
+
+export async function adminCancelRefund(refundId, reason) {
+  const { data, error } = await db().rpc('admin_cancel_shopco_refund', {
+    p_refund_id: refundId,
+    p_reason: reason,
+  });
+  if (error) throw error;
+  return data;
+}
