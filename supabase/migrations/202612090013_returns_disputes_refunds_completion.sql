@@ -553,6 +553,18 @@ using (
   )
 );
 
+
+drop policy if exists "customers read dispute message attachments" on storage.objects;
+create policy "customers read dispute message attachments" on storage.objects for select to authenticated
+using (
+  bucket_id='customer-evidence'
+  and exists (
+    select 1 from public.dispute_messages m
+    join public.disputes d on d.id=m.dispute_id
+    where d.user_id=auth.uid() and name=any(m.attachment_urls)
+  )
+);
+
 -- Controlled return status changes, explanations and staff attribution.
 create or replace function public.update_shopco_return_status(
   p_return_id uuid,p_status text,p_note text default null,p_tracking_number text default null,p_carrier text default null
