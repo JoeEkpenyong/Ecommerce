@@ -28,6 +28,10 @@ begin
     raise exception 'SHOP.CO only accepts NGN payments.';
   end if;
 
+  if exists(select 1 from public.payments where order_id=p_order_id and status='success') then
+    raise exception 'PAYMENT_ALREADY_CONFIRMED: A successful payment already exists for this order. Check your order status.';
+  end if;
+
   select * into active_payment
   from public.payments
   where order_id=p_order_id and status in ('pending','processing')
