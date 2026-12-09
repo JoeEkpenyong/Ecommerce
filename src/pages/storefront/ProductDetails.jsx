@@ -225,7 +225,7 @@ export default function ProductDetails() {
     && (variant.color || null) === (selectedColor || null)
   );
   const displayedPrice = Number(selectedVariant?.price ?? product.price);
-  const discount = product.oldPrice
+  const discount = product.oldPrice && Number(product.oldPrice) > displayedPrice
     ? Math.round((1 - displayedPrice / product.oldPrice) * 100)
     : null;
   const inventoryRow = variantInventory.variants.length
@@ -239,7 +239,12 @@ export default function ProductDetails() {
   const variationsSelected = (!requiresSize || Boolean(size)) && (!requiresColor || Boolean(selectedColor));
   const specifications = productMetadata.specifications && typeof productMetadata.specifications === 'object'
     ? productMetadata.specifications
-    : { Category: product.category, Style: product.style || 'Not specified' };
+    : {
+        Category: product.category,
+        Style: product.style || 'Not specified',
+        'Available sizes': product.sizes.join(', ') || 'Not applicable',
+        'Available colours': product.colors.join(', ') || 'Not applicable',
+      };
   const specificationEntries = Object.entries(specifications)
     .filter(([, value]) => value !== null && value !== undefined && value !== '');
   const deliveryInformation = productMetadata.delivery_information
