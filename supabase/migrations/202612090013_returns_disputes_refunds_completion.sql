@@ -123,7 +123,7 @@ create policy "customer and staff read dispute history" on public.dispute_status
 using(exists(select 1 from public.disputes d where d.id=dispute_id and (d.user_id=auth.uid() or public.has_support_permission('disputes.manage'))));
 
 create or replace function public.record_shopco_return_status()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $body$
 begin
   if tg_op='INSERT' then
     insert into public.return_status_history(return_id,from_status,to_status,note,changed_by)
@@ -134,13 +134,13 @@ begin
       coalesce(nullif(new.admin_note,''),nullif(new.resolution_explanation,'')),auth.uid());
   end if;
   return new;
-end $;
+end $body$;
 drop trigger if exists record_shopco_return_status on public.returns;
 create trigger record_shopco_return_status after insert or update of status on public.returns
 for each row execute function public.record_shopco_return_status();
 
 create or replace function public.record_shopco_dispute_status()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $body$
 begin
   if tg_op='INSERT' then
     insert into public.dispute_status_history(dispute_id,from_status,to_status,note,changed_by)
@@ -150,7 +150,7 @@ begin
     values(new.id,old.status,new.status,coalesce(nullif(new.resolution_explanation,''),nullif(new.resolution,''),nullif(new.reopened_reason,'')),auth.uid());
   end if;
   return new;
-end $;
+end $body$;
 drop trigger if exists record_shopco_dispute_status on public.disputes;
 create trigger record_shopco_dispute_status after insert or update of status on public.disputes
 for each row execute function public.record_shopco_dispute_status();
@@ -480,7 +480,7 @@ using (
 -- Controlled return status changes, explanations and staff attribution.
 create or replace function public.update_shopco_return_status(
   p_return_id uuid,p_status text,p_note text default null,p_tracking_number text default null,p_carrier text default null
-) returns public.returns language plpgsql security definer set search_path=public as $
+) returns public.returns language plpgsql security definer set search_path=public as $body$
 declare result_row public.returns%rowtype; current_status text; allowed boolean := false;
 begin
   if not (public.has_admin_permission('returns.manage') or public.has_support_permission('returns.manage')) then
@@ -518,23 +518,23 @@ begin
   insert into public.notifications(user_id,title,message)
   values(result_row.user_id,'Return request updated','Your return request is now '||replace(p_status,'_',' ')||'.');
   return result_row;
-end $;
+end $body$;
 revoke all on function public.update_shopco_return_status(uuid,text,text,text,text) from public,anon;
 grant execute on function public.update_shopco_return_status(uuid,text,text,text,text) to authenticated;
 
 -- Preserve the legacy support RPC name while applying the full lifecycle.
 create or replace function public.support_update_return_status(p_return_id uuid,p_status text,p_note text default null)
-returns public.returns language plpgsql security definer set search_path=public as $
+returns public.returns language plpgsql security definer set search_path=public as $body$
 begin
   if not public.has_support_permission('returns.manage') then raise exception 'Return-management permission required.'; end if;
   return public.update_shopco_return_status(p_return_id,p_status,p_note,null,null);
-end $;
+end $body$;
 revoke all on function public.support_update_return_status(uuid,text,text) from public,anon;
 grant execute on function public.support_update_return_status(uuid,text,text) to authenticated;
 
 -- A message is a customer-visible update; staff-only investigation notes use a separate table.
 create or replace function public.notify_shopco_dispute_message()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $body$
 declare customer_id uuid;
 begin
   select user_id into customer_id from public.disputes where id=new.dispute_id;
@@ -543,7 +543,7 @@ begin
     values(customer_id,'New dispute response','Support has replied to your dispute. Sign in to review the message.');
   end if;
   return new;
-end $;
+end $body$;
 drop trigger if exists notify_shopco_dispute_message on public.dispute_messages;
 create trigger notify_shopco_dispute_message after insert on public.dispute_messages
 for each row execute function public.notify_shopco_dispute_message();
@@ -553,7 +553,7 @@ create or replace function public.request_shopco_dispute(
   p_order_id uuid,p_order_item_id uuid,p_category text,p_description text,
   p_requested_resolution text,p_evidence_paths text[] default '{}'
 ) returns public.disputes
-language plpgsql security definer set search_path=public as $
+language plpgsql security definer set search_path=public as $body$
 declare result_row public.disputes%rowtype; path text; order_owner uuid;
 begin
   if auth.uid() is null then raise exception 'Sign in to open a dispute.' using errcode='42501'; end if;
@@ -571,7 +571,7 @@ begin
   values(p_order_id,auth.uid(),p_order_item_id,p_category,initcap(replace(p_category,'_',' ')),trim(p_description),p_requested_resolution,coalesce(p_evidence_paths,'{}'))
   returning * into result_row;
   return result_row;
-end $;
+end $body$;
 revoke all on function public.request_shopco_dispute(uuid,uuid,text,text,text,text[]) from public,anon;
 grant execute on function public.request_shopco_dispute(uuid,uuid,text,text,text,text[]) to authenticated;
 
