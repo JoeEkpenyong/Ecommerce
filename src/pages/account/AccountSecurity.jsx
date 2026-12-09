@@ -59,11 +59,13 @@ export default function AccountSecurity() {
     await refreshFactors();
   }, 'Two-factor authentication is now enabled.');
 
-  const removeFactor = (factorId) => run(async () => {
+  const removeFactor = (factorId) => {
     if (!window.confirm('Disable this authenticator factor?')) return;
-    await removeCustomerMfaFactor(factorId);
-    await refreshFactors();
-  }, 'Authenticator factor removed.');
+    return run(async () => {
+      await removeCustomerMfaFactor(factorId);
+      await refreshFactors();
+    }, 'Authenticator factor removed.');
+  };
 
   const changeEmail = (event) => {
     event.preventDefault();
