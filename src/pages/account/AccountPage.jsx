@@ -259,14 +259,20 @@ export default function AccountPage({ section = 'overview' }) {
           </>}
 
           {section === 'tracking' && <>
-            <h2>Shipment tracking</h2>
-            {account.orders.filter((order) => order.shipments?.length).map((order) => order.shipments.map((shipment) => <article className="account-record" key={shipment.id}>
-              <strong>{order.order_number}</strong><p>Status: {shipment.status.replaceAll('_', ' ')}</p>
-              <p>Carrier: {shipment.carrier || 'Not assigned'} · Tracking: {shipment.tracking_number || 'Not available'}</p>
-              {shipment.estimated_delivery_at && <p>Estimated delivery: {date(shipment.estimated_delivery_at)}</p>}
-              {shipment.tracking_url && <a href={shipment.tracking_url} target="_blank" rel="noreferrer">Open carrier tracking</a>}
-            </article>))}
-            {!account.orders.some((order) => order.shipments?.length) && <p>Tracking details will appear here when your order is dispatched.</p>}
+            <h2>Order and shipment tracking</h2>
+            {account.orders.map((order) => <article className="account-record" key={order.id}>
+              <strong><Link to={'/account/orders/' + order.id}>{order.order_number}</Link></strong>
+              <p>Current order status: {order.status.replaceAll('_', ' ')}</p>
+              {(order.order_status_history || []).length > 0 && <ol className="order-history-timeline">{[...order.order_status_history].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map((event)=><li key={event.id}><strong>{event.to_status.replaceAll('_',' ')}</strong><small>{new Date(event.created_at).toLocaleString()}</small>{event.note && <p>{event.note}</p>}</li>)}</ol>}
+              {(order.shipments || []).map((shipment) => <div key={shipment.id}>
+                <p>Shipment: {shipment.status.replaceAll('_', ' ')} · {shipment.carrier || 'Carrier pending'}</p>
+                <p>Tracking code: {shipment.tracking_number || 'Not available'}</p>
+                {shipment.estimated_delivery_at && <p>Estimated delivery: {date(shipment.estimated_delivery_at)}</p>}
+                {shipment.tracking_url && <a href={shipment.tracking_url} target="_blank" rel="noreferrer">Open carrier tracking</a>}
+                {(shipment.shipment_tracking_events || []).length > 0 && <ol className="order-history-timeline">{[...shipment.shipment_tracking_events].sort((a,b)=>new Date(a.event_at)-new Date(b.event_at)).map((event)=><li key={event.id}><strong>{event.status}</strong><p>{event.message}</p><small>{new Date(event.event_at).toLocaleString()}</small></li>)}</ol>}
+              </div>)}
+            </article>)}
+            {!account.orders.length && <p>You do not have any orders to track yet.</p>}
           </>}
 
           {section === 'wishlist' && <>
