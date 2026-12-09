@@ -228,7 +228,7 @@ using (
 create policy "customers fulfil own evidence requests"
 on public.support_evidence_requests for update to authenticated
 using (customer_id = auth.uid() and status = 'pending')
-with check (customer_id = auth.uid() and status = 'fulfilled');
+with check (customer_id = auth.uid() and status = 'fulfilled' and cardinality(attachment_paths) > 0);
 revoke update on public.support_evidence_requests from authenticated;
 grant update(status,fulfilled_at,attachment_paths) on public.support_evidence_requests to authenticated;
 
