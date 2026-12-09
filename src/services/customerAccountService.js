@@ -190,15 +190,34 @@ export async function toggleCustomerWishlistBySlug(productSlug) {
 
 export async function getCustomerSupportRecords() {
   const user = await currentUser();
-  const [returns, disputes, refunds] = await Promise.all([
+  const [returns, disputes, refunds, evidenceRequests] = await Promise.all([
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
+    client().from('support_evidence_requests').select('*').eq('customer_id', user.id).order('created_at', { ascending: false }),
   ]);
   if (returns.error) throw returns.error;
   if (disputes.error) throw disputes.error;
   if (refunds.error) throw refunds.error;
-  return { returns: returns.data || [], disputes: disputes.data || [], refunds: refunds.data || [] };
+  if (evidenceRequests.error) throw evidenceRequests.error;
+  return {
+    returns: returns.data || [],
+    disputes: disputes.data || [],
+    refunds: refunds.data || [],
+    evidenceRequests: evidenceRequests.data || [],
+  };
+}
+
+export async function fulfilSupportEvidenceRequest(requestId, attachmentPaths) {
+  const { error } = await client().from('support_evidence_requests')
+    .update({
+      status: 'fulfilled',
+      fulfilled_at: new Date().toISOString(),
+      attachment_paths: attachmentPaths,
+    })
+    .eq('id', requestId)
+    .eq('status', 'pending');
+  if (error) throw error;
 }
 
 export async function getPublishedProductReviews(productSlug) {
