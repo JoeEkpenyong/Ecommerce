@@ -5,7 +5,7 @@ export async function submitContactMessage(form) {
   const { error } = await client.from('contact_messages').insert({ user_id: user?.id || null, name: form.name.trim(), email: form.email.trim(), subject: form.subject, message: form.message.trim() });
   if (error) throw error;
 }
-export async function previewCheckoutQuote({ items, couponCode = '' }) {
+export async function previewCheckoutQuote({ items, couponCode = '', shippingFee = 0 }) {
   const { data, error } = await clientOrThrow().functions.invoke('quote-checkout', {
     body: {
       items: items.map((item) => ({
@@ -16,6 +16,7 @@ export async function previewCheckoutQuote({ items, couponCode = '' }) {
         quantity: item.quantity,
       })),
       coupon_code: couponCode.trim().toUpperCase() || null,
+      shipping_fee: Number(shippingFee) || 0,
     },
   });
   if (error) throw error;
@@ -24,7 +25,26 @@ export async function previewCheckoutQuote({ items, couponCode = '' }) {
   return data.quote;
 }
 
-export async function createCheckoutOrder({ items, address, customerNote = '', couponCode = '', expectedQuote }) {
+export async function getShippingRates({ items, recipient }) {
+  const { data, error } = await clientOrThrow().functions.invoke('quote-shipping', {
+    body: {
+      items: items.map((item) => ({
+        product_slug: item.productSlug,
+        product_id: item.productId || null,
+        size: item.size || null,
+        color: item.color || null,
+        quantity: item.quantity,
+      })),
+      recipient,
+    },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  if (!data?.shipping_quote_id || !Array.isArray(data.rates)) throw new Error('The delivery provider did not return valid options.');
+  return data;
+}
+
+export async function createCheckoutOrder({ items, address, customerNote = '', couponCode = '', expectedQuote, shippingQuoteId, shippingServiceCode, shippingCourierId }) {
   const { data, error } = await clientOrThrow().functions.invoke('create-order', {
     body: {
       items: items.map((item) => ({
@@ -38,6 +58,9 @@ export async function createCheckoutOrder({ items, address, customerNote = '', c
       customer_note: customerNote,
       coupon_code: couponCode.trim().toUpperCase() || null,
       expected_quote: expectedQuote,
+      shipping_quote_id: shippingQuoteId,
+      shipping_service_code: shippingServiceCode,
+      shipping_courier_id: shippingCourierId,
     },
   });
   if (error) throw error;
