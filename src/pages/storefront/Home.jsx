@@ -2,23 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
-import { addToCart, getProducts, products, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
+import { addToCart, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
-import { fetchActivePromotionalBanners, fetchPublishedHomepageContent, fetchProducts } from '../../services/databaseService.js';
-
-const newArrivals = [
-  { ...products[0], displayName: 'T-shirt with Tape Details', rating: '4.5/5' },
-  { ...products[3], displayName: 'Skinny Fit Jeans', rating: '3.5/5' },
-  { ...products[4], displayName: 'Checkered Shirt', rating: '4.5/5' },
-  { ...products[2], displayName: 'Sleeve Striped T-shirt', rating: '4.5/5' },
-];
-
-const topProducts = [
-  { ...products[6], displayName: 'Vertical Striped Shirt', rating: '5.0/5' },
-  { ...products[7], displayName: 'Courage Graphic T-shirt', rating: '4.0/5' },
-  { ...products[8], displayName: 'Loose Fit Bermuda Shorts', rating: '3.0/5' },
-  { ...products[9], displayName: 'Faded Skinny Jeans', rating: '4.5/5' },
-];
+import { fetchActivePromotionalBanners, fetchPublishedHomepageContent, fetchProducts, normalizeStoreProduct } from '../../services/databaseService.js';
 
 const styles = [
   { name: 'Casual', image: '/images/image%2011.png', className: 'style-casual' },
@@ -181,23 +167,26 @@ export default function Home() {
   const testimonialTrack = useRef(null);
   const [promotionalBanners, setPromotionalBanners] = useState([]);
   const [homepageContent, setHomepageContent] = useState(null);
-  const [homepageProducts, setHomepageProducts] = useState(() => getProducts());
+  const [homepageProducts, setHomepageProducts] = useState([]);
 
   useEffect(() => {
     fetchActivePromotionalBanners().then(setPromotionalBanners).catch(() => setPromotionalBanners([]));
     fetchPublishedHomepageContent().then(setHomepageContent).catch(() => setHomepageContent(null));
-    fetchProducts().then((rows) => {
-      if (rows.length) {
-        setHomepageProducts(rows.map((product) => ({
+    fetchProducts()
+      .then((rows) => setHomepageProducts(rows.map((row) => {
+        const product = normalizeStoreProduct(row);
+        return {
           ...product,
-          image: product.image_url || product.image,
           displayName: product.name,
-          displayPrice: Number(product.price),
-          oldPrice: product.compare_at_price,
-          rating: product.rating ? `${product.rating}/5` : '4.5/5',
-        })));
-      }
-    }).catch(() => setHomepageProducts(getProducts()));
+          displayPrice: product.price,
+          oldPrice: product.oldPrice,
+          rating: product.rating ? `${product.rating}/5` : 'No reviews yet',
+        };
+      })))
+      .catch((error) => {
+        console.error('Could not load published homepage products:', error);
+        setHomepageProducts([]);
+      });
   }, []);
 
   const heroContent = homepageContent?.hero || {};
