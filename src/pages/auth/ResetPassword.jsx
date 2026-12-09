@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/auth/AuthLayout.jsx';
-import { updateCustomerPassword } from '../../services/authService.js';
+import { updateCustomerPassword, validatePassword, friendlyAuthError, PASSWORD_MIN_LENGTH } from '../../services/authService.js';
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -13,10 +13,8 @@ export default function ResetPassword() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setMessage('');
-    if (password.length < 8) {
-      setMessage('Your new password must contain at least 8 characters.');
-      return;
-    }
+    const passwordError = validatePassword(password);
+    if (passwordError) { setMessage(passwordError); return; }
     if (password !== confirmation) {
       setMessage('The passwords do not match.');
       return;
@@ -28,7 +26,7 @@ export default function ResetPassword() {
       if (error) throw error;
       navigate('/login', { replace: true, state: { notice: 'Your password has been updated. Please log in.' } });
     } catch (error) {
-      setMessage(error.message || 'The reset link may have expired. Request another password reset.');
+      setMessage(friendlyAuthError(error) || 'The reset link may have expired. Request another password reset.');
     } finally {
       setLoading(false);
     }
@@ -39,7 +37,7 @@ export default function ResetPassword() {
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="auth-field">
           <label htmlFor="new-password">New password</label>
-          <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required />
+          <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={PASSWORD_MIN_LENGTH} required />
         </div>
         <div className="auth-field">
           <label htmlFor="confirm-new-password">Confirm new password</label>
