@@ -832,3 +832,82 @@
 .checkout-order-item small.checkout-stock-ok { color: #247a42; }
 .checkout-order-item small.checkout-stock-warning { color: #b42318; }
 .checkout-submit:disabled { opacity: .55; cursor: not-allowed; }
+
+
+/* Delivery options and payment method selection. */
+.checkout-delivery-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.checkout-delivery-option,
+.checkout-payment-method {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 11px;
+  background: #fff;
+  cursor: pointer;
+}
+.checkout-delivery-option:has(input:checked),
+.checkout-payment-method:has(input:checked) {
+  border-color: #111;
+  box-shadow: 0 0 0 1px #111;
+}
+.checkout-delivery-option input,
+.checkout-payment-method input {
+  width: 17px;
+  height: 17px;
+  min-height: 17px;
+  flex: 0 0 auto;
+  accent-color: #111;
+}
+.checkout-delivery-option > span,
+.checkout-payment-method > span {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+}
+.checkout-delivery-option strong,
+.checkout-payment-method strong {
+  color: #111;
+  font-size: 13px;
+}
+.checkout-delivery-option small,
+.checkout-payment-method small {
+  color: #777;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.checkout-delivery-option > b {
+  color: #111;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.checkout-fields textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 78px;
+  padding: 11px 13px;
+  border: 1px solid #e5e5e5;
+  border-radius: 9px;
+  background: #f8f8f8;
+  color: #111;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.checkout-save-address {
+  display: flex !important;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  gap: 9px !important;
+}
+.checkout-save-address input {
+  width: 16px;
+  min-height: 16px;
+  accent-color: #111;
+}
