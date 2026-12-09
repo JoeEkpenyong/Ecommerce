@@ -14,26 +14,36 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) return reply({ error: "Your cart is empty or too large." }, 400);
+    if (!body.expected_quote || typeof body.expected_quote !== "object") return reply({ error: "Please review your current order total before payment." }, 409);
     const items = body.items.map((item: any) => ({
       product_id: item.product_id || item.productId || null,
       product_slug: item.product_slug || item.productSlug || null,
       size: item.size || null, color: item.color || null, quantity: Number(item.quantity)
     }));
     if (items.some((item: any) => (!item.product_id && !item.product_slug) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50)) return reply({ error: "One or more cart items are invalid." }, 400);
+
     const admin = createClient(url, serviceKey);
     const { data: shippingSetting, error: shippingSettingError } = await admin.from("store_settings").select("setting_value").eq("setting_key", "shipping").maybeSingle();
     if (shippingSettingError) throw shippingSettingError;
     const configuredShippingFee = shippingSetting?.setting_value?.default_fee ?? Deno.env.get("SHOPCO_SHIPPING_FEE") ?? "22500";
     const shippingFee = Number(configuredShippingFee);
     if (!Number.isFinite(shippingFee) || shippingFee < 0) return reply({ error: "Shipping is not configured correctly." }, 503);
-    const { data: order, error } = await admin.rpc("create_shopco_order", {
-      p_user_id: user.id, p_items: items, p_address: body.address,
-      p_shipping_fee: shippingFee, p_customer_note: String(body.customer_note || "").slice(0, 1000) || null
+
+    const { data: order, error } = await admin.rpc("create_shopco_order_with_coupon", {
+      p_user_id: user.id,
+      p_items: items,
+      p_address: body.address,
+      p_shipping_fee: shippingFee,
+      p_customer_note: String(body.customer_note || "").slice(0, 1000) || null,
+      p_coupon_code: String(body.coupon_code || "").trim().toUpperCase() || null,
+      p_expected_quote: body.expected_quote
     });
     if (error) throw error;
     return reply({ order });
   } catch (error) {
     console.error("create-order", error);
-    return reply({ error: error instanceof Error ? error.message : "Unable to create your order." }, 400);
+    const message = error instanceof Error ? error.message : "Unable to create your order.";
+    const status = message.includes("PRICE_OR_AVAILABILITY_CHANGED") || message.includes("STOCK_UNAVAILABLE") ? 409 : 400;
+    return reply({ error: message }, status);
   }
 });
