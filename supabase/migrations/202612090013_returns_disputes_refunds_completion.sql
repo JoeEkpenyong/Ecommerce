@@ -468,6 +468,12 @@ begin
   select coalesce(sum(amount),0) into committed from public.refunds
   where payment_id=payment_row.id and status in ('processing','succeeded');
   if committed+p_amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
+  if p_refund_type='order' and p_amount<>payment_row.amount-committed then
+    raise exception 'A full order refund must equal the remaining refundable payment amount.';
+  end if;
+  if p_refund_type='partial' and p_amount>=payment_row.amount-committed then
+    raise exception 'Choose a full order refund for the entire remaining paid amount.';
+  end if;
 
   insert into public.refunds(order_id,payment_id,return_id,dispute_id,order_item_id,amount,reason,refund_type,resolution_type)
   values(p_order_id,payment_row.id,p_return_id,p_dispute_id,p_order_item_id,p_amount,trim(p_reason),p_refund_type,p_resolution_type)
