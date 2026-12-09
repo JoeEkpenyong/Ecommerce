@@ -18,6 +18,7 @@ import {
   adminRecordManualRefund,
   adminVerifyRefund,
   adminCancelRefund,
+  adminRetryRefund,
   adminSaveReturnPolicy,
   adminSaveDisputePolicy,
   adminSaveBanner,
@@ -522,6 +523,18 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Reason"><textarea name="reason" rows="3" required /></Field>
       <button className="admin-primary" disabled={busy}>Create refund request</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
     </form>}
+    {edit?.retryRefund && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault(); const form = new FormData(event.currentTarget);
+      act(() => adminRetryRefund(edit.refund.id, String(form.get('account_number')), String(form.get('bank_id'))), 'Bank details were sent securely to Paystack. Check the provider status before completing the refund.');
+      setEdit(null);
+    }}>
+      <h2>Retry Paystack refund · {edit.refund.orders?.order_number}</h2>
+      <p>Paystack marked this refund as needing attention. Enter the customer's bank details to retry it. These details are sent to Paystack and are not stored by SHOP.CO.</p>
+      <Field label="Customer bank account number"><input name="account_number" inputMode="numeric" pattern="[0-9]{10}" maxLength="10" required /></Field>
+      <Field label="Paystack bank ID"><input name="bank_id" inputMode="numeric" pattern="[0-9]+" required /></Field>
+      <Field label="Currency"><input value="NGN" readOnly /></Field>
+      <button className="admin-primary" disabled={busy}>Retry with Paystack</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
     {edit?.manualRefund && <form className="admin-form" onSubmit={(event) => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       act(() => adminRecordManualRefund({
@@ -545,15 +558,16 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       { label: 'Amount', render: (r) => money(r.amount) },
       { label: 'Type / reason', render: (r) => <>{r.refund_type || 'order'}<small>{r.reason}</small></> },
       { label: 'Provider / reference', render: (r) => <>{r.provider}<small>{r.provider_reference || r.manual_reference || r.payments?.reference || '—'}</small></> },
-      { label: 'Status', render: (r) => r.status === 'succeeded' ? 'Successful' : r.status },
+      { label: 'Status', render: (r) => r.status === 'succeeded' ? 'Successful' : r.status === 'needs_attention' ? 'Needs attention' : r.status },
       { label: 'Actions', render: (r) => <>
         {['requested','failed'].includes(r.status) && <button disabled={busy} onClick={() => act(() => adminProcessRefund(r.id), r.status === 'failed' ? 'Refund retry was submitted to Paystack.' : 'Refund processing was submitted to Paystack.')}>{r.status === 'failed' ? 'Retry Paystack' : 'Process with Paystack'}</button>}
-        {['requested','failed'].includes(r.status) && <button disabled={busy} onClick={() => setEdit({ manualRefund: true, refund: r })}>Record manual alternative</button>}
+        {['requested','failed','needs_attention'].includes(r.status) && <button disabled={busy} onClick={() => setEdit({ manualRefund: true, refund: r })}>Record manual alternative</button>}
+        {r.status === 'needs_attention' && <button disabled={busy} onClick={() => setEdit({ retryRefund: true, refund: r })}>Retry with bank details</button>}
         {['requested','failed'].includes(r.status) && <button disabled={busy} onClick={() => {
           const reason = window.prompt('Why should this unprocessed refund request be cancelled?');
           if (reason?.trim()) act(() => adminCancelRefund(r.id, reason), 'Refund request cancelled.');
         }}>Cancel request</button>}
-        {['pending','processing','failed'].includes(r.status) && r.provider !== 'manual' && r.provider_reference && <button disabled={busy} onClick={() => act(() => adminVerifyRefund(r.id), 'Paystack refund status checked.')}>Verify Paystack status</button>}
+        {['pending','processing','failed','needs_attention'].includes(r.status) && r.provider !== 'manual' && r.provider_reference && <button disabled={busy} onClick={() => act(() => adminVerifyRefund(r.id), 'Paystack refund status checked.')}>Verify Paystack status</button>}
       </> },
     ]} />
   </>;
