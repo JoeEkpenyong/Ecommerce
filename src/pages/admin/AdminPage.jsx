@@ -131,8 +131,8 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     setBusy(true);
     setNotice('');
     try {
-      await callback();
-      setNotice(successMessage);
+      const result = await callback();
+      setNotice(result?.shipping_warning ? successMessage + ' ' + result.shipping_warning : successMessage);
       await refresh();
     } catch (error) {
       setNotice(error.message || 'The operation could not be completed.');
