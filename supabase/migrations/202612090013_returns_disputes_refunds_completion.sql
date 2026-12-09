@@ -117,7 +117,7 @@ create policy "customer and staff read dispute history" on public.dispute_status
 using(exists(select 1 from public.disputes d where d.id=dispute_id and (d.user_id=auth.uid() or public.has_support_permission('disputes.manage'))));
 
 create or replace function public.record_shopco_return_status()
-returns trigger language plpgsql security definer set search_path=public as $$
+returns trigger language plpgsql security definer set search_path=public as $
 begin
   if tg_op='INSERT' then
     insert into public.return_status_history(return_id,from_status,to_status,note,changed_by)
@@ -126,20 +126,15 @@ begin
     insert into public.return_status_history(return_id,from_status,to_status,note,changed_by)
     values(new.id,old.status,new.status,
       coalesce(nullif(new.admin_note,''),nullif(new.resolution_explanation,'')),auth.uid());
-    if new.status in ('under_review','approved','rejected','awaiting_return_shipment','return_in_transit','item_received','refund_processing','completed') then
-      new.reviewed_by := case when new.status in ('under_review','approved','rejected') then auth.uid() else new.reviewed_by end;
-      new.reviewed_at := case when new.status in ('under_review','approved','rejected') then now() else new.reviewed_at end;
-    end if;
-    if new.status='completed' then new.completed_at:=coalesce(new.completed_at,now()); end if;
   end if;
   return new;
-end $$;
+end $;
 drop trigger if exists record_shopco_return_status on public.returns;
-create trigger record_shopco_return_status before insert or update of status on public.returns
+create trigger record_shopco_return_status after insert or update of status on public.returns
 for each row execute function public.record_shopco_return_status();
 
 create or replace function public.record_shopco_dispute_status()
-returns trigger language plpgsql security definer set search_path=public as $$
+returns trigger language plpgsql security definer set search_path=public as $
 begin
   if tg_op='INSERT' then
     insert into public.dispute_status_history(dispute_id,from_status,to_status,note,changed_by)
@@ -147,18 +142,11 @@ begin
   elsif new.status is distinct from old.status then
     insert into public.dispute_status_history(dispute_id,from_status,to_status,note,changed_by)
     values(new.id,old.status,new.status,coalesce(nullif(new.resolution_explanation,''),nullif(new.resolution,'')),auth.uid());
-    if new.status in ('under_review','awaiting_internal_investigation','resolution_proposed','escalated') then
-      new.reviewed_by:=auth.uid();
-    end if;
-    if new.status in ('resolved','rejected','closed') then
-      new.resolved_by:=auth.uid();
-      new.resolved_at:=now();
-    end if;
   end if;
   return new;
-end $$;
+end $;
 drop trigger if exists record_shopco_dispute_status on public.disputes;
-create trigger record_shopco_dispute_status before insert or update of status on public.disputes
+create trigger record_shopco_dispute_status after insert or update of status on public.disputes
 for each row execute function public.record_shopco_dispute_status();
 
 -- Replace the old owner triggers with validation for the complete request payload.
@@ -167,7 +155,7 @@ returns trigger language plpgsql set search_path=public as $$
 declare order_owner uuid; item_qty integer; delivered_at_value timestamptz; policy jsonb; product_value uuid;
 begin
   if auth.uid() is null or new.user_id<>auth.uid() then raise exception 'You can only submit a return for your own account.' using errcode='42501'; end if;
-  select o.user_id, greatest((select max(s.delivered_at) from public.shipments s where s.order_id=o.id),o.updated_at),
+  select o.user_id, coalesce((select max(s.delivered_at) from public.shipments s where s.order_id=o.id),o.updated_at),
          oi.quantity,oi.product_id
     into order_owner,delivered_at_value,item_qty,product_value
   from public.orders o join public.order_items oi on oi.id=new.order_item_id
@@ -226,8 +214,9 @@ declare owner_id uuid; placed_at timestamptz; delivered_at_value timestamptz; po
 begin
   if auth.uid() is null or new.user_id<>auth.uid() then raise exception 'You can only open a dispute for your own order.' using errcode='42501'; end if;
   select o.user_id,o.created_at,
-    (select max(s.delivered_at) from public.shipments s where s.order_id=o.id)
-  into owner_id,placed_at,delivered_at_value from public.orders o where o.id=new.order_id and o.user_id=auth.uid();
+    coalesce((select max(s.delivered_at) from public.shipments s where s.order_id=o.id),o.updated_at)
+  into owner_id,placed_at,delivered_at_value from public.orders o where o.id=new.order_id and o.user_id=auth.uid()
+  for update;
   if owner_id is null then raise exception 'The selected order does not belong to your account.'; end if;
   if new.order_item_id is not null and not exists(select 1 from public.order_items oi where oi.id=new.order_item_id and oi.order_id=new.order_id) then raise exception 'The selected product does not belong to this order.'; end if;
   select setting_value into policy from public.store_settings where setting_key='dispute_policy';
@@ -317,6 +306,7 @@ begin
   if p_status not in ('open','under_review','awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','resolved','rejected','escalated','closed') then raise exception 'Invalid dispute status.'; end if;
   if p_resolution_type is not null and p_resolution_type not in ('full_refund','partial_refund','replacement','return_and_refund','reject','other') then raise exception 'Invalid resolution type.'; end if;
   if p_financial_impact<0 then raise exception 'Financial impact cannot be negative.'; end if;
+  if p_status='open' and not public.has_admin_permission('disputes.manage') then raise exception 'Only administrators can reopen a dispute.'; end if;
   update public.disputes set status=p_status,resolution_type=p_resolution_type,
     resolution_explanation=nullif(trim(p_explanation),''),resolution=nullif(trim(p_explanation),''),
     financial_impact=p_financial_impact,
@@ -419,7 +409,7 @@ begin
   select * into refund_row from public.refunds where id=p_refund_id for update;
   if refund_row.id is null or refund_row.status not in ('requested','failed') then raise exception 'This refund cannot be manually completed.'; end if;
   select * into payment_row from public.payments where id=refund_row.payment_id for update;
-  select coalesce(sum(amount),0) into committed from public.refunds where payment_id=refund_row.payment_id and status='succeeded' and id<>refund_row.id;
+  select coalesce(sum(amount),0) into committed from public.refunds where payment_id=refund_row.payment_id and status in ('processing','succeeded') and id<>refund_row.id;
   if committed+refund_row.amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
   update public.refunds set status='succeeded',provider='manual',manual_method=trim(p_method),
     manual_reference=trim(p_reference),manual_notes=nullif(trim(p_notes),''),processed_by=auth.uid(),processed_at=now()
@@ -441,5 +431,92 @@ begin
 end $$;
 revoke all on function public.admin_resolve_shopco_dispute(uuid,text,text) from public,anon;
 grant execute on function public.admin_resolve_shopco_dispute(uuid,text,text) to authenticated;
+
+
+-- Controlled return status changes, explanations and staff attribution.
+create or replace function public.update_shopco_return_status(
+  p_return_id uuid,p_status text,p_note text default null,p_tracking_number text default null,p_carrier text default null
+) returns public.returns language plpgsql security definer set search_path=public as $
+declare result_row public.returns%rowtype;
+begin
+  if not (public.has_admin_permission('returns.manage') or public.has_support_permission('returns.manage')) then
+    raise exception 'Return-management permission required.' using errcode='42501';
+  end if;
+  if p_status not in ('requested','under_review','approved','rejected','awaiting_return_shipment','return_in_transit','item_received','refund_processing','completed','cancelled') then
+    raise exception 'Invalid return status.';
+  end if;
+  if p_status in ('rejected','approved') and length(trim(coalesce(p_note,'')))<3 then
+    raise exception 'Provide an explanation for the return decision.';
+  end if;
+  update public.returns set status=p_status,
+    admin_note=coalesce(nullif(trim(p_note),''),admin_note),
+    resolution_explanation=case when p_status in ('approved','rejected') then nullif(trim(p_note),'') else resolution_explanation end,
+    reviewed_by=case when p_status in ('under_review','approved','rejected') then auth.uid() else reviewed_by end,
+    reviewed_at=case when p_status in ('under_review','approved','rejected') then now() else reviewed_at end,
+    return_tracking_number=coalesce(nullif(trim(p_tracking_number),''),return_tracking_number),
+    return_carrier=coalesce(nullif(trim(p_carrier),''),return_carrier),
+    return_received_at=case when p_status='item_received' then now() else return_received_at end,
+    completed_at=case when p_status='completed' then now() else completed_at end
+  where id=p_return_id returning * into result_row;
+  if result_row.id is null then raise exception 'Return request not found.'; end if;
+  insert into public.notifications(user_id,title,message)
+  values(result_row.user_id,'Return request updated','Your return request is now '||replace(p_status,'_',' ')||'.');
+  return result_row;
+end $;
+revoke all on function public.update_shopco_return_status(uuid,text,text,text,text) from public,anon;
+grant execute on function public.update_shopco_return_status(uuid,text,text,text,text) to authenticated;
+
+-- Preserve the legacy support RPC name while applying the full lifecycle.
+create or replace function public.support_update_return_status(p_return_id uuid,p_status text,p_note text default null)
+returns public.returns language plpgsql security definer set search_path=public as $
+begin
+  if not public.has_support_permission('returns.manage') then raise exception 'Return-management permission required.'; end if;
+  return public.update_shopco_return_status(p_return_id,p_status,p_note,null,null);
+end $;
+revoke all on function public.support_update_return_status(uuid,text,text) from public,anon;
+grant execute on function public.support_update_return_status(uuid,text,text) to authenticated;
+
+-- A message is a customer-visible update; staff-only investigation notes use a separate table.
+create or replace function public.notify_shopco_dispute_message()
+returns trigger language plpgsql security definer set search_path=public as $
+declare customer_id uuid;
+begin
+  select user_id into customer_id from public.disputes where id=new.dispute_id;
+  if new.sender_id<>customer_id then
+    insert into public.notifications(user_id,title,message)
+    values(customer_id,'New dispute response','Support has replied to your dispute. Sign in to review the message.');
+  end if;
+  return new;
+end $;
+drop trigger if exists notify_shopco_dispute_message on public.dispute_messages;
+create trigger notify_shopco_dispute_message after insert on public.dispute_messages
+for each row execute function public.notify_shopco_dispute_message();
+
+-- Lock the order row before duplicate-dispute checks so concurrent submissions serialize.
+create or replace function public.request_shopco_dispute(
+  p_order_id uuid,p_order_item_id uuid,p_category text,p_description text,
+  p_requested_resolution text,p_evidence_paths text[] default '{}'
+) returns public.disputes
+language plpgsql security definer set search_path=public as $
+declare result_row public.disputes%rowtype; path text; order_owner uuid;
+begin
+  if auth.uid() is null then raise exception 'Sign in to open a dispute.' using errcode='42501'; end if;
+  select user_id into order_owner from public.orders where id=p_order_id and user_id=auth.uid() for update;
+  if order_owner is null then raise exception 'The selected order does not belong to your account.'; end if;
+  if p_category not in ('wrong_product','damaged','defective','missing_item','not_as_described','not_delivered','refund_delayed','other') then raise exception 'Choose a valid dispute category.'; end if;
+  if p_requested_resolution not in ('full_refund','partial_refund','replacement','return_and_refund','other') then raise exception 'Choose a valid requested resolution.'; end if;
+  if length(trim(coalesce(p_description,'')))<10 then raise exception 'Describe the issue in at least 10 characters.'; end if;
+  if cardinality(coalesce(p_evidence_paths,'{}'))>5 then raise exception 'You can attach up to five files.'; end if;
+  foreach path in array coalesce(p_evidence_paths,'{}') loop
+    if split_part(path,'/',1)<>auth.uid()::text then raise exception 'Evidence must belong to your account.'; end if;
+    if path !~* '\\.(jpg|jpeg|png|webp|pdf) then raise exception 'Unsupported evidence file.'; end if;
+  end loop;
+  insert into public.disputes(order_id,user_id,order_item_id,category,subject,description,requested_resolution,evidence_paths)
+  values(p_order_id,auth.uid(),p_order_item_id,p_category,initcap(replace(p_category,'_',' ')),trim(p_description),p_requested_resolution,coalesce(p_evidence_paths,'{}'))
+  returning * into result_row;
+  return result_row;
+end $;
+revoke all on function public.request_shopco_dispute(uuid,uuid,text,text,text,text[]) from public,anon;
+grant execute on function public.request_shopco_dispute(uuid,uuid,text,text,text,text[]) to authenticated;
 
 commit;
