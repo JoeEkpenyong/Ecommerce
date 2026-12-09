@@ -220,7 +220,7 @@ export default function SupportPage() {
               if (['resolved','rejected'].includes(status) && !explanation?.trim()) return;
               act(() => updateSupportDispute(item.id, status, explanation, item.financial_impact || 0), 'Dispute status updated.');
             }}>
-              {['open', 'under_review', 'awaiting_customer_response', 'awaiting_internal_investigation', 'resolution_proposed', 'resolved', 'rejected', 'escalated', 'closed'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+              {['under_review', 'awaiting_customer_response', 'awaiting_internal_investigation', 'resolution_proposed', 'resolved', 'rejected', 'escalated', 'closed'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
             </select></label>}
             {can('evidence.request') && can('disputes.manage') && <button type="button" disabled={busy} onClick={() => {
               const note = window.prompt('What additional evidence should the customer provide?');
