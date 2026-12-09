@@ -67,12 +67,14 @@ export async function getAdminSectionData(section) {
       return { orders, payments, products, inventory, logs };
     },
     admins: async () => {
-      const [admins, grants, customers] = await Promise.all([
+      const [admins, grants, customers, supportStaff, supportGrants] = await Promise.all([
         run(db().from('profiles').select('id,full_name,email,phone,role,admin_permissions_configured,created_at').eq('role', 'admin').order('created_at')),
         run(db().from('admin_permission_grants').select('*').order('permission_key')),
         run(db().from('profiles').select('id,full_name,email,phone,role').eq('role', 'customer').order('created_at', { ascending: false })),
+        run(db().from('profiles').select('id,full_name,email,phone,role,created_at').eq('role', 'support_staff').order('created_at')),
+        run(db().from('support_permission_grants').select('*').order('permission_key')),
       ]);
-      return { admins, grants, customers };
+      return { admins, grants, customers, supportStaff, supportGrants };
     },
   };
   if (!queries[section]) throw new Error('Unknown administrator section.');
@@ -196,6 +198,15 @@ export async function adminSetAccountRole(userId, role, permissionKeys = []) {
     return;
   }
   throw new Error('Invalid account role.');
+}
+
+export async function adminSetSupportStaff(userId, enabled, permissionKeys = []) {
+  const { error } = await db().rpc('admin_set_support_staff', {
+    p_user_id: userId,
+    p_enabled: enabled,
+    p_permission_keys: permissionKeys,
+  });
+  if (error) throw error;
 }
 
 export async function adminSetPermissions(userId, permissionKeys) {
