@@ -922,7 +922,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
             setEdit(null);
           }}>
             <Field label="Dispute status"><select name="status" defaultValue={edit.status}>
-              {['open','under_review','awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','resolved','rejected','escalated','closed'].map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}
+              {['under_review','awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','resolved','rejected','escalated','closed'].map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}
             </select></Field>
             <Field label="Resolution type"><select name="resolution_type" defaultValue={edit.resolution_type || ''}>
               <option value="">Not yet selected</option><option value="full_refund">Full refund</option><option value="partial_refund">Partial refund</option><option value="replacement">Replacement</option><option value="return_and_refund">Return and refund</option><option value="reject">Reject dispute</option><option value="other">Other resolution</option>
