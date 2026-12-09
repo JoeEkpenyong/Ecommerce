@@ -258,6 +258,15 @@ export async function adminProcessCancellation({ requestId, decision, note }) {
     p_admin_note: note || null,
   });
   if (error) throw error;
+  let shipping_warning = null;
+  if (decision === 'approve' && data?.cancellation?.order_id) {
+    const { data: shipmentResult, error: shipmentError } = await db().functions.invoke('cancel-shipment', {
+      body: { order_id: data.cancellation.order_id },
+    });
+    if (shipmentError || shipmentResult?.error) {
+      shipping_warning = 'The cancellation was approved, but Shipbubble could not cancel the courier label automatically. Check Delivery and shipping and contact the courier if it has already been processed.';
+    }
+  }
   if (decision === 'approve' && data?.refund_id) {
     try {
       await adminProcessRefund(data.refund_id);
@@ -265,7 +274,7 @@ export async function adminProcessCancellation({ requestId, decision, note }) {
       throw new Error('Cancellation was approved and the refund request was saved, but Paystack could not complete the refund automatically. Open Refunds in the admin dashboard to retry. ' + (refundError.message || ''));
     }
   }
-  return data;
+  return { ...data, shipping_warning };
 }
 
 export async function adminCreateShipment(orderId) {
