@@ -88,6 +88,7 @@ create table if not exists public.support_evidence_requests (
   customer_id uuid not null references public.profiles(id) on delete cascade,
   requested_by uuid not null references auth.users(id) on delete restrict,
   request_note text not null check (length(trim(request_note)) > 0),
+  attachment_paths text[] not null default '{}',
   status text not null default 'pending' check (status in ('pending','fulfilled','cancelled')),
   created_at timestamptz not null default now(),
   fulfilled_at timestamptz
@@ -106,6 +107,8 @@ create policy "customers fulfil own evidence requests"
 on public.support_evidence_requests for update to authenticated
 using (customer_id = auth.uid() and status = 'pending')
 with check (customer_id = auth.uid() and status = 'fulfilled');
+revoke update on public.support_evidence_requests from authenticated;
+grant update(status,fulfilled_at,attachment_paths) on public.support_evidence_requests to authenticated;
 
 -- Support staff only see customers and orders that have an active support case.
 create policy "support staff view customers with open cases"
