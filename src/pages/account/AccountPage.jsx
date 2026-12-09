@@ -17,6 +17,7 @@ import {
   updateCustomerProfile,
 } from '../../services/customerAccountService.js';
 import { changeCustomerPassword, normalizePhoneNumber, validatePassword } from '../../services/authService.js';
+import CustomerSupportCases from './CustomerSupportCases.jsx';
 import '../../styles/account.css';
 
 const navigation = [
@@ -158,6 +159,7 @@ export default function AccountPage({ section = 'overview' }) {
     wishlist: 'My wishlist',
     reviews: 'Product reviews',
     notifications: 'Notifications',
+    'support-requests': 'Returns & support',
   }[section] || 'My account';
 
   return (
@@ -311,6 +313,8 @@ export default function AccountPage({ section = 'overview' }) {
             {account.reviews.map((item) => <article className="account-record" key={item.id}><strong>{item.products?.name || 'Product'} · {item.rating}/5</strong><p>{item.body}</p><small>Status: {item.status}</small></article>)}
             {!eligibleReviewItems.length && <p>You can review products after an order has been paid.</p>}
           </>}
+
+          {section === 'support-requests' && <CustomerSupportCases />}
 
           {section === 'notifications' && <>
             <h2>Your notifications</h2>
