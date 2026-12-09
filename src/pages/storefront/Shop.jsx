@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addToCart, getProducts, readCart } from '../../data/products.js';
+import { addToCart, getProducts, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/Shop.css';
 
@@ -23,6 +23,7 @@ const pageSize = 9;
 
 function ProductCard({ product }) {
   const [added, setAdded] = useState(false);
+  const [wishlisted, setWishlisted] = useState(() => isProductWishlisted(product.id));
   const [cartQuantity, setCartQuantity] = useState(() => readCart().filter((item) => String(item.id) === String(product.id)).reduce((total, item) => total + (Number(item.quantity) || 0), 0));
 
   useEffect(() => {
@@ -38,6 +39,16 @@ function ProductCard({ product }) {
     return () => {
       window.removeEventListener('shopco-cart-updated', updateCartQuantity);
       window.removeEventListener('storage', updateCartQuantity);
+    };
+  }, [product.id]);
+
+  useEffect(() => {
+    const updateWishlist = () => setWishlisted(isProductWishlisted(product.id));
+    window.addEventListener('shopco-wishlist-updated', updateWishlist);
+    window.addEventListener('storage', updateWishlist);
+    return () => {
+      window.removeEventListener('shopco-wishlist-updated', updateWishlist);
+      window.removeEventListener('storage', updateWishlist);
     };
   }, [product.id]);
 
@@ -64,6 +75,15 @@ function ProductCard({ product }) {
           <img src={product.image} alt={product.name} loading="lazy" />
         </Link>
         <button
+          type="button"
+          className={wishlisted ? 'catalog-wishlist-button is-wishlisted' : 'catalog-wishlist-button'}
+          aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          aria-pressed={wishlisted}
+          onClick={() => setWishlisted(toggleWishlist(product.id))}
+        >
+          {wishlisted ? '♥' : '♡'}
+        </button>
+        <button
           className="catalog-quick-add"
           type="button"
           onClick={handleQuickAdd}
@@ -72,6 +92,9 @@ function ProductCard({ product }) {
         </button>
       </div>
       <div className="catalog-product-info">
+        <span className={getProductAvailability(product) === 'In stock' ? 'product-availability in-stock' : getProductAvailability(product) === 'Out of stock' ? 'product-availability out-of-stock' : 'product-availability'}>
+          {getProductAvailability(product)}
+        </span>
         <Link to={`/product/${product.id}`} className="catalog-product-name">{product.name}</Link>
         <div className="catalog-product-rating">
           <span aria-label={`${product.rating} out of 5 stars`}>
