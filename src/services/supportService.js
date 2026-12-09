@@ -13,13 +13,14 @@ async function rows(query) {
 
 export async function getSupportWorkspace() {
   const client = db();
-  const [enquiries, returns, disputes, orders] = await Promise.all([
+  const [enquiries, returns, disputes, orders, customers] = await Promise.all([
     rows(client.from('contact_messages').select('*,contact_message_replies(*)').order('created_at', { ascending: false })),
     rows(client.from('returns').select('*,orders(id,order_number,customer_name,email,status),support_evidence_requests(*)').order('created_at', { ascending: false })),
     rows(client.from('disputes').select('*,orders(id,order_number,customer_name,email,status),dispute_messages(*),support_evidence_requests(*)').order('created_at', { ascending: false })),
     rows(client.from('orders').select('id,order_number,customer_name,email,status,total,currency,created_at,profiles(full_name,phone),order_items(product_name,quantity)').order('created_at', { ascending: false })),
+    rows(client.from('profiles').select('id,full_name,email,phone,created_at').eq('role', 'customer').order('created_at', { ascending: false })),
   ]);
-  return { enquiries, returns, disputes, orders };
+  return { enquiries, returns, disputes, orders, customers };
 }
 
 export async function replyToEnquiry(contactMessageId, message) {
