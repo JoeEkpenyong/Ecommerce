@@ -162,7 +162,7 @@ export default function Cart() {
             </form>
             {notice && <p className="promo-notice" role="status">{notice}</p>}
             {!authLoading && !user && <p className="checkout-security-note checkout-signin-note">Sign in to validate coupons and continue to checkout.</p>}
-            {!loading && !user ? (
+            {!authLoading && !user ? (
               <Link className="checkout-signin-link checkout-signin-button" to="/login" state={{ from: { pathname: '/checkout' }, notice: 'Please log in to continue to checkout.' }}>Sign in here <span aria-hidden="true">→</span></Link>
             ) : (
               <Link className="primary-button checkout-button" to="/checkout">Go to Checkout <span>→</span></Link>
