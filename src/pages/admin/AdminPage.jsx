@@ -500,6 +500,14 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
         <button className="admin-primary" disabled={busy}>Save homepage content</button>
       </form>
     </section>
+    <h2>Product IDs for homepage curation</h2>
+    <p>Copy a product ID into the product_ids array for Featured, New Arrivals, Best Sellers or Recommended. Leave the array empty to use the automatic selection.</p>
+    <Table rows={data?.products || []} columns={[
+      { label: 'Product', key: 'name' },
+      { label: 'Product ID', key: 'id' },
+      { label: 'Price', render: (product) => money(product.price) },
+      { label: 'Status', render: (product) => product.active ? 'Published' : 'Hidden' },
+    ]} />
     <h2>Promotional banners</h2>
     <button className="admin-primary" onClick={() => setEdit({})}>Add promotional banner</button>
     {edit && <form className="admin-form" onSubmit={saveBanner}>
