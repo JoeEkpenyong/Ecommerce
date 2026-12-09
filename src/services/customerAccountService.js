@@ -26,7 +26,7 @@ export async function getCustomerAccount() {
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('reviews').select('*,products(name,slug)').eq('user_id', user.id).order('created_at', { ascending: false }),
-    client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
+    client().from('refunds').select('*,orders!inner(order_number,status,user_id)').eq('orders.user_id', user.id).order('created_at', { ascending: false }),
   ]);
   for (const result of [profile, addresses, orders, wishlist, notifications, returns, disputes, reviews, refunds]) {
     if (result.error) throw result.error;
@@ -282,4 +282,18 @@ export async function syncGuestWishlist() {
   }
   writeStorage('shopco-wishlist', []);
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('shopco-wishlist-updated'));
+}
+
+
+/** Fetch one order only when it belongs to the currently authenticated customer. */
+export async function getCustomerOrderById(orderId) {
+  const user = await currentUser();
+  const { data, error } = await client().from('orders')
+    .select('*,order_items(*),payments(id,provider,reference,status,amount,currency,paid_at,created_at),shipments(*)')
+    .eq('id', orderId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('This order could not be found in your account.');
+  return data;
 }
