@@ -438,6 +438,22 @@ export default function ProductDetails() {
             <div>
               <p>{product.description}</p>
               <p>Choose your preferred colour and size above. The selected options and quantity will be added to your shopping cart.</p>
+              <h3>Product Specifications</h3>
+              {specificationEntries.length ? (
+                <dl className="pd-specification-list">
+                  {specificationEntries.map(([label, value]) => (
+                    <div key={label}><dt>{label}</dt><dd>{Array.isArray(value) ? value.join(', ') : String(value)}</dd></div>
+                  ))}
+                </dl>
+              ) : <p>Specifications have not been added for this product yet.</p>}
+              <section className="pd-policy-section">
+                <h3>Delivery Information</h3>
+                <p>{deliveryInformation}</p>
+              </section>
+              <section className="pd-policy-section">
+                <h3>Return Policy</h3>
+                <p>{returnPolicy}</p>
+              </section>
             </div>
           )}
 
