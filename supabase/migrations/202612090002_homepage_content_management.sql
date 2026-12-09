@@ -15,10 +15,17 @@ values (
   '{
     "store": {
       "logo_text": "SHOP.CO",
+      "logo_url": "",
       "announcement_text": "Sign up and get 20% off to your first order.",
       "announcement_link_label": "Sign Up Now",
       "announcement_link_url": "/register",
       "search_placeholder": "Search for products...",
+      "categories": [
+        {"label": "Casual", "url": "/shop?category=casual"},
+        {"label": "Formal", "url": "/shop?category=formal"},
+        {"label": "Party", "url": "/shop?category=party"},
+        {"label": "Gym", "url": "/shop?category=gym"}
+      ],
       "navigation": [
         {"label": "Shop", "url": "/shop"},
         {"label": "On Sale", "url": "/shop?sort=discount"},
@@ -39,7 +46,12 @@ values (
       "best_sellers": {"enabled": true, "title": "TOP SELLING", "product_ids": []},
       "special_offers": {"enabled": true, "title": "Special Offers"},
       "recommended": {"enabled": true, "title": "Recommended For You", "product_ids": []},
-      "categories": {"enabled": true, "title": "Browse by Dress Style"},
+      "categories": {"enabled": true, "title": "Browse by Dress Style", "items": [
+        {"name": "Casual", "image": "/images/image%2011.png", "className": "style-casual"},
+        {"name": "Formal", "image": "/images/image%2013.png", "className": "style-formal"},
+        {"name": "Party", "image": "/images/image%2012.png", "className": "style-party"},
+        {"name": "Gym", "image": "/images/image%2014.png", "className": "style-gym"}
+      ]},
       "testimonials": {"enabled": true, "title": "OUR HAPPY CUSTOMERS", "items": [
         {"name": "Sarah M.", "quote": "I'm blown away by the quality and style of the clothes I received from Shop.co."},
         {"name": "Alex K.", "quote": "The range of options they offer is truly remarkable, catering to a variety of tastes and occasions."},
