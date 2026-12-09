@@ -32,7 +32,8 @@ alter table public.returns add constraint returns_status_check check(status in (
   'requested','under_review','approved','rejected','awaiting_return_shipment',
   'return_in_transit','item_received','refund_processing','completed','cancelled',
   'received'
-));
+)); 
+update public.returns set status='item_received' where status='received';
 alter table public.returns
   add column if not exists quantity integer not null default 1 check(quantity > 0),
   add column if not exists item_condition text,
@@ -72,6 +73,7 @@ alter table public.disputes add constraint disputes_status_check check(status in
   'open','under_review','awaiting_customer_response','awaiting_internal_investigation',
   'resolution_proposed','resolved','rejected','escalated','closed','investigating'
 ));
+update public.disputes set status='under_review' where status='investigating';
 create index if not exists disputes_order_category_idx on public.disputes(order_id,category,created_at desc);
 create index if not exists returns_order_item_idx on public.returns(order_id,order_item_id,status);
 
@@ -164,6 +166,7 @@ begin
     into order_owner,delivered_at_value,item_qty,product_value
   from public.orders o join public.order_items oi on oi.id=new.order_item_id
   where o.id=new.order_id and oi.order_id=o.id and o.user_id=auth.uid()
+  for update of oi
     and o.status::text in ('delivered','return_requested','returned','refund_processing','refunded');
   if order_owner is null then raise exception 'Returns can only be requested for items in your delivered order.'; end if;
   if new.quantity<1 or new.quantity>item_qty then raise exception 'Return quantity exceeds the purchased quantity.'; end if;
