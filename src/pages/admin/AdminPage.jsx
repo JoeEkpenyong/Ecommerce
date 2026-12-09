@@ -546,7 +546,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       { label: 'Actions', render: (r) => <>
         {['requested','failed'].includes(r.status) && <button disabled={busy} onClick={() => act(() => adminProcessRefund(r.id), r.status === 'failed' ? 'Refund retry was submitted to Paystack.' : 'Refund processing was submitted to Paystack.')}>{r.status === 'failed' ? 'Retry Paystack' : 'Process with Paystack'}</button>}
         {['requested','failed'].includes(r.status) && <button disabled={busy} onClick={() => setEdit({ manualRefund: true, refund: r })}>Record manual alternative</button>}
-        {r.status === 'processing' && r.provider !== 'manual' && <button disabled={busy} onClick={() => act(() => adminVerifyRefund(r.id), 'Paystack refund status checked.')}>Verify Paystack status</button>}
+        {['pending','processing'].includes(r.status) && r.provider !== 'manual' && <button disabled={busy} onClick={() => act(() => adminVerifyRefund(r.id), 'Paystack refund status checked.')}>Verify Paystack status</button>}
       </> },
     ]} />
   </>;
