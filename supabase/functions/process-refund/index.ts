@@ -54,12 +54,17 @@ Deno.serve(async (req) => {
       if (orderError) throw orderError;
     }
 
+    const paystackReference = "shopco_refund_" + String(refund.idempotency_key).replaceAll("-", "");
+    await admin.from("refunds").update({ provider_reference: paystackReference }).eq("id", refund.id);
     const response = await fetch("https://api.paystack.co/refund", {
       method: "POST",
       headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
       body: JSON.stringify({
         transaction: refund.payments.reference,
         amount: Math.round(Number(refund.amount) * 100),
+        reference: paystackReference,
+        customer_note: refund.reason || "SHOP.CO customer refund",
+        merchant_note: "SHOP.CO refund request " + refund.id,
       }),
     });
     const result = await response.json();
@@ -93,7 +98,7 @@ Deno.serve(async (req) => {
 
     const { error: updateError } = await admin.from("refunds").update({
       status: nextStatus,
-      provider_reference: providerId || refund.payments.reference,
+      provider_reference: providerId || paystackReference,
       provider_response: providerResult,
       processed_by: user.id,
       processed_at: successful ? new Date().toISOString() : null,
