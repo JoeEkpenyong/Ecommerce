@@ -103,7 +103,9 @@ Deno.serve(async (req) => {
       package_dimension: dimension,
     });
     const rates = Array.isArray(ratesData?.couriers) ? ratesData.couriers : [];
-    const usableRates = rates.filter((rate: any) => String(rate.currency || rate.rate_card_currency || "").toUpperCase().includes("NGN") && Number(rate.rate_card_amount ?? rate.total) > 0);
+    const usableRates = rates
+      .filter((rate: any) => ["NGN", "₦"].includes(String(rate.rate_card_currency || rate.currency || "NGN").toUpperCase()) && Number(rate.rate_card_amount ?? rate.total) > 0)
+      .map((rate: any) => ({ ...rate, currency: "NGN", rate_card_amount: Number(rate.rate_card_amount ?? rate.total) }));
     if (!ratesData?.request_token || !usableRates.length) throw new Error("Shipbubble returned no available delivery services for this address.");
 
     const { data: savedQuote, error: saveError } = await admin.from("shipping_quotes").insert({
