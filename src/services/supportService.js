@@ -41,11 +41,13 @@ export async function updateEnquiryStatus(contactMessageId, status, note = '') {
   if (error) throw error;
 }
 
-export async function updateSupportReturn(returnId, status, note = '') {
-  const { data, error } = await db().rpc('support_update_return_status', {
+export async function updateSupportReturn(returnId, status, note = '', carrier = '', trackingNumber = '') {
+  const { data, error } = await db().rpc('update_shopco_return_status', {
     p_return_id: returnId,
     p_status: status,
     p_note: note || null,
+    p_carrier: carrier || null,
+    p_tracking_number: trackingNumber || null,
   });
   if (error) throw error;
   return data;
