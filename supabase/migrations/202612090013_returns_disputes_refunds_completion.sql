@@ -624,6 +624,25 @@ create policy "refund managers read linked disputes" on public.disputes for sele
 using(public.admin_has_permission('refunds.manage'));
 
 
+
+create or replace function public.validate_shopco_evidence_request_attachments()
+returns trigger language plpgsql security definer set search_path=public as $body$
+declare path text;
+begin
+  if old.status='pending' and new.status='fulfilled' then
+    if auth.uid() is null or new.customer_id<>auth.uid() then raise exception 'Evidence must be submitted by the case owner.' using errcode='42501'; end if;
+    if cardinality(coalesce(new.attachment_paths,'{}'))<1 or cardinality(new.attachment_paths)>5 then raise exception 'Attach between one and five evidence files.'; end if;
+    foreach path in array new.attachment_paths loop
+      if split_part(path,'/',1)<>new.customer_id::text then raise exception 'Evidence must belong to your account.'; end if;
+      if not (lower(path) like '%.jpg' or lower(path) like '%.jpeg' or lower(path) like '%.png' or lower(path) like '%.webp' or lower(path) like '%.pdf') then raise exception 'Unsupported evidence file.'; end if;
+    end loop;
+  end if;
+  return new;
+end $body$;
+drop trigger if exists validate_shopco_evidence_request_attachments on public.support_evidence_requests;
+create trigger validate_shopco_evidence_request_attachments before update of status on public.support_evidence_requests
+for each row execute function public.validate_shopco_evidence_request_attachments();
+
 -- Evidence requests notify the customer and move an active dispute into the response queue.
 create or replace function public.support_request_evidence(
   p_case_type text,p_case_id uuid,p_request_note text
@@ -696,7 +715,7 @@ for each row execute function public.complete_shopco_return_after_refund();
 do $
 declare t text;
 begin
-  foreach t in array array['return_status_history','dispute_status_history','dispute_internal_notes'] loop
+  foreach t in array array['return_status_history','dispute_status_history','dispute_internal_notes','support_evidence_requests','dispute_messages','returns','disputes','refunds'] loop
     execute format('drop trigger if exists audit_%I on public.%I',t,t);
     execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function public.write_audit_log()',t,t);
   end loop;
