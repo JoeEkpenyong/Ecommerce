@@ -30,6 +30,7 @@ export async function replyToEnquiry(contactMessageId, message) {
     contact_message_id: contactMessageId,
     sender_id: user.id,
     message: message.trim(),
+    attachment_urls: attachmentPaths,
   });
   if (error) throw error;
 }
@@ -74,7 +75,7 @@ export async function addSupportDisputeInternalNote(disputeId, note) {
   return data;
 }
 
-export async function replyToDispute(disputeId, message) {
+export async function replyToDispute(disputeId, message, attachmentPaths = []) {
   const { data: { user }, error: userError } = await db().auth.getUser();
   if (userError || !user) throw new Error('Please sign in again.');
   const { error } = await db().from('dispute_messages').insert({
