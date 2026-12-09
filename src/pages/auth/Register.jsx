@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/auth/AuthLayout.jsx';
-import { registerCustomer, resendSignupConfirmation } from '../../services/authService.js';
+import { registerCustomer, resendSignupConfirmation, normalizePhoneNumber, validatePassword, friendlyAuthError, PASSWORD_MIN_LENGTH } from '../../services/authService.js';
 
 export default function Register() {
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -21,10 +22,9 @@ export default function Register() {
     setMessage('');
     setMessageType('error');
 
-    if (password.length < 6) {
-      setMessage('Your password must contain at least 6 characters.');
-      return;
-    }
+    const passwordError = validatePassword(password);
+    if (passwordError) { setMessage(passwordError); return; }
+    try { normalizePhoneNumber(phone); } catch (error) { setMessage(error.message); return; }
     if (password !== confirmPassword) {
       setMessage('The passwords do not match. Please check and try again.');
       return;
@@ -32,7 +32,7 @@ export default function Register() {
 
     setLoading(true);
     try {
-      const { data, error } = await registerCustomer({ fullName, email, password });
+      const { data, error } = await registerCustomer({ fullName, email, phone, password });
       if (error) throw error;
 
       if (data.session) {
@@ -46,7 +46,7 @@ export default function Register() {
       setPassword('');
       setConfirmPassword('');
     } catch (error) {
-      setMessage(error.message || 'We could not create your account. Please try again.');
+      setMessage(friendlyAuthError(error));
     } finally {
       setLoading(false);
     }
@@ -62,7 +62,7 @@ export default function Register() {
       setMessage('A new confirmation email has been requested. Check your inbox.');
     } catch (error) {
       setMessageType('error');
-      setMessage(error.message || 'We could not resend the confirmation email.');
+      setMessage(friendlyAuthError(error));
     } finally {
       setResending(false);
     }
@@ -80,9 +80,14 @@ export default function Register() {
           <input id="register-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </div>
         <div className="auth-field">
+          <label htmlFor="register-phone">Phone number</label>
+          <input id="register-phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="08012345678 or +2348012345678" value={phone} onChange={(event) => setPhone(event.target.value)} required />
+          <small>Use a Nigerian mobile number or an international number with country code.</small>
+        </div>
+        <div className="auth-field">
           <label htmlFor="register-password">Password</label>
           <div className="auth-password-wrap">
-            <input id="register-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
+            <input id="register-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="8+ characters, uppercase, lowercase and number" value={password} onChange={(event) => setPassword(event.target.value)} minLength={PASSWORD_MIN_LENGTH} required />
             <button className="auth-show-password" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button>
           </div>
         </div>
