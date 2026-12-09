@@ -19,6 +19,7 @@ import {
   adminSaveVariant,
   adminSetAccountRole,
   adminSetPermissions,
+  adminSetSupportStaff,
   adminUpdateCustomer,
   adminUpdateOrder,
   adminUpdateReturn,
@@ -28,6 +29,17 @@ import {
 import { money } from '../../services/storeService.js';
 import { uploadStoreImage } from '../../services/storageService.js';
 import '../../styles/admin.css';
+
+const SUPPORT_MODULES = [
+  { key: 'customers.view', label: 'View relevant customer information' },
+  { key: 'orders.view', label: 'View orders linked to support cases' },
+  { key: 'enquiries.manage', label: 'Respond to customer enquiries' },
+  { key: 'returns.manage', label: 'Review return requests' },
+  { key: 'disputes.manage', label: 'Investigate disputes and reply' },
+  { key: 'evidence.request', label: 'Request additional evidence' },
+  { key: 'support.status.update', label: 'Update enquiry statuses' },
+  { key: 'dispute.status.update', label: 'Update dispute statuses' },
+];
 
 const SECTIONS = [
   ['dashboard', 'Dashboard', 'dashboard.view'],
@@ -74,6 +86,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
   const [notice, setNotice] = useState('');
   const [edit, setEdit] = useState(null);
   const [permissionDrafts, setPermissionDrafts] = useState({});
+  const [supportPermissionDrafts, setSupportPermissionDrafts] = useState({});
 
   const refresh = useCallback(async () => {
     const requiredPermission = SECTIONS.find(([key]) => key === section)?.[2];
@@ -525,6 +538,59 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <h3>Grant module permissions</h3>
       <div className="admin-permission-grid">{ADMIN_MODULES.map((module) => <label key={module.key}><input type="checkbox" name="permission" value={module.key} />{module.label}</label>)}</div>
       <button className="admin-primary" disabled={busy || !customers.length}>Create restricted administrator</button>
+    </form>
+
+    <h2>Support staff accounts</h2>
+    {(data?.supportStaff || []).map((staff) => {
+      const grants = (data?.supportGrants || []).filter((grant) => grant.user_id === staff.id).map((grant) => grant.permission_key);
+      const selected = supportPermissionDrafts[staff.id] ?? grants;
+      return <article className="admin-record" key={staff.id}>
+        <h3>{staff.full_name || staff.email || 'Support staff'}</h3>
+        <p>{staff.email} · {grants.length} support permissions</p>
+        <div className="admin-permission-grid">
+          {SUPPORT_MODULES.map((module) => <label key={module.key}>
+            <input type="checkbox" checked={selected.includes(module.key)}
+              onChange={(event) => setSupportPermissionDrafts((current) => ({
+                ...current,
+                [staff.id]: event.target.checked
+                  ? [...selected, module.key]
+                  : selected.filter((key) => key !== module.key),
+              }))} />
+            {module.label}
+          </label>)}
+        </div>
+        <button disabled={busy || !selected.length} onClick={() => act(() => adminSetSupportStaff(staff.id, true, selected), 'Support permissions saved.')}>Save support permissions</button>
+        <button disabled={busy} onClick={() => {
+          if (window.confirm('Remove support access from this account?')) {
+            act(() => adminSetSupportStaff(staff.id, false, []), 'Support access removed.');
+          }
+        }}>Revoke support access</button>
+      </article>;
+    })}
+
+    <h2>Grant support staff access</h2>
+    <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const id = String(form.get('support_user_id') || '');
+      const permissions = form.getAll('support_permission');
+      if (!id) { setNotice('Choose a customer account.'); return; }
+      if (!permissions.length) { setNotice('Select at least one support permission.'); return; }
+      act(() => adminSetSupportStaff(id, true, permissions), 'Support staff account created with the selected permissions.');
+      event.currentTarget.reset();
+    }}>
+      <Field label="Customer account">
+        <select name="support_user_id" required defaultValue="">
+          <option value="">Select customer</option>
+          {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.full_name || customer.email} — {customer.email}</option>)}
+        </select>
+      </Field>
+      <div className="admin-permission-grid">
+        {SUPPORT_MODULES.map((module) => <label key={module.key}>
+          <input type="checkbox" name="support_permission" value={module.key} />{module.label}
+        </label>)}
+      </div>
+      <button className="admin-primary" disabled={busy || !customers.length}>Grant support access</button>
     </form>
   </div>;
 
