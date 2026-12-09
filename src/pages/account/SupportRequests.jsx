@@ -13,7 +13,7 @@ import '../../styles/account.css';
 
 export default function SupportRequests() {
   const [orders, setOrders] = useState([]);
-  const [records, setRecords] = useState({ returns: [], disputes: [], refunds: [] });
+  const [records, setRecords] = useState({ returns: [], disputes: [], refunds: [], evidenceRequests: [], contactMessages: [] });
   const [kind, setKind] = useState('return');
   const [orderId, setOrderId] = useState('');
   const [reason, setReason] = useState('Damaged item');
@@ -176,6 +176,23 @@ export default function SupportRequests() {
             </form>
           </article>
         )) : <p>You have no outstanding evidence requests.</p>}
+      </section>
+
+      <section className="account-content" style={{ marginTop: 22 }}>
+        <h2>Your customer enquiries</h2>
+        {records.contactMessages?.length ? records.contactMessages.map((item) => (
+          <article className="account-record" key={item.id}>
+            <strong>{item.subject}</strong>
+            <p>{item.message}</p>
+            <p>Status: {item.status}</p>
+            {(item.contact_message_replies || []).map((reply) => (
+              <div className="account-record" key={reply.id}>
+                <small>SHOP.CO Support · {new Date(reply.created_at).toLocaleString()}</small>
+                <p>{reply.message}</p>
+              </div>
+            ))}
+          </article>
+        )) : <p>You have not sent any signed-in customer enquiries.</p>}
       </section>
 
       <section className="account-content" style={{ marginTop: 22 }}>
