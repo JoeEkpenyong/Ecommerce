@@ -89,4 +89,30 @@ drop trigger if exists touch_updated_at on public.homepage_content_settings;
 create trigger touch_updated_at before update on public.homepage_content_settings
 for each row execute function public.touch_updated_at();
 
+
+create table if not exists public.newsletter_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique check (
+    email = lower(trim(email))
+    and email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}
+
+  ),
+  status text not null default 'subscribed' check (status in ('subscribed','unsubscribed')),
+  source text not null default 'homepage',
+  created_at timestamptz not null default now()
+);
+
+alter table public.newsletter_subscribers enable row level security;
+
+create policy "visitors subscribe to newsletter"
+on public.newsletter_subscribers for insert to anon, authenticated
+with check (status = 'subscribed' and source = 'homepage');
+
+create policy "admins view newsletter subscribers"
+on public.newsletter_subscribers for select to authenticated
+using (public.has_admin_permission('homepage.manage'));
+
+grant insert on public.newsletter_subscribers to anon, authenticated;
+grant select on public.newsletter_subscribers to authenticated;
+
 commit;
