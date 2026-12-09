@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
         paid: false,
         order_id: payment.order_id,
         order_number: payment.orders.order_number,
-        can_retry: payment.orders.status === "pending_payment",
+        can_retry: payment.orders.status === "pending_payment" && (result?.data?.status === "failed" || result?.data?.status === "abandoned"),
         payment_status: result?.data?.status || "pending",
         message: result?.message || "Paystack has not confirmed this payment yet.",
       });
