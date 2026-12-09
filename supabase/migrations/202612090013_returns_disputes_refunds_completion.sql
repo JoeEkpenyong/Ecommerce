@@ -323,11 +323,11 @@ create or replace function public.admin_update_shopco_dispute(
   p_explanation text default null,p_financial_impact numeric default 0
 ) returns public.disputes
 language plpgsql security definer set search_path=public as $$
-declare result_row public.disputes%rowtype; current_status text; allowed boolean := false;
+declare result_row public.disputes%rowtype; current_status text; current_resolution_type text; allowed boolean := false;
 begin
   if not (public.admin_has_permission('disputes.manage') or public.has_support_permission('dispute.status.update')) then raise exception 'Dispute status permission required.' using errcode='42501'; end if;
   if p_status='open' then raise exception 'Use the authorized reopen action and provide a reason.'; end if;
-  select status into current_status from public.disputes where id=p_dispute_id for update;
+  select status,resolution_type into current_status,current_resolution_type from public.disputes where id=p_dispute_id for update;
   if current_status is null then raise exception 'Dispute not found.'; end if;
   allowed := case current_status
     when 'open' then p_status in ('under_review','awaiting_customer_response','awaiting_internal_investigation','escalated','rejected','closed')
@@ -339,7 +339,7 @@ begin
     else false end;
   if not allowed then raise exception 'Invalid dispute status transition: % to %.',current_status,p_status; end if;
   if p_resolution_type is not null and p_resolution_type not in ('full_refund','partial_refund','replacement','return_and_refund','reject','other') then raise exception 'Invalid resolution type.'; end if;
-  if p_status in ('resolved','rejected') and coalesce(nullif(trim(p_resolution_type),''),nullif(resolution_type,'')) is null then
+  if p_status in ('resolved','rejected') and coalesce(nullif(trim(p_resolution_type),''),nullif(current_resolution_type,'')) is null then
     raise exception 'Choose a resolution type before completing or rejecting the dispute.';
   end if;
   if p_financial_impact<0 then raise exception 'Financial impact cannot be negative.'; end if;
