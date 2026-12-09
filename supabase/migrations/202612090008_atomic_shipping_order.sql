@@ -23,7 +23,7 @@ declare
   tax_setting jsonb := '{}'::jsonb;
   tax_rate numeric(7,4) := 0;
   tax_amount_value numeric(12,2) := 0;
-  expected_base_quote jsonb;
+  fresh_base_quote jsonb;
   created_order jsonb;
   order_id_value uuid;
 begin
@@ -64,23 +64,30 @@ begin
     raise exception 'DELIVERY_PRICE_CHANGED: The delivery price changed. Request new delivery options and review your order total.';
   end if;
 
+  fresh_base_quote := public.quote_shopco_checkout(p_user_id,p_items,p_coupon_code,shipping_amount);
+  if p_expected_quote is null
+    or p_expected_quote->'lines' is distinct from fresh_base_quote->'lines'
+    or (p_expected_quote->>'subtotal')::numeric is distinct from (fresh_base_quote->>'subtotal')::numeric
+    or (p_expected_quote->>'discount')::numeric is distinct from (fresh_base_quote->>'discount')::numeric
+    or (p_expected_quote->>'shipping_fee')::numeric is distinct from (fresh_base_quote->>'shipping_fee')::numeric
+    or p_expected_quote->>'coupon_code' is distinct from fresh_base_quote->>'coupon_code' then
+    raise exception 'PRICE_OR_AVAILABILITY_CHANGED: Prices, discounts or stock changed. Review your order total.';
+  end if;
+
   select setting_value into tax_setting
   from public.store_settings where setting_key='tax';
   tax_rate := case when coalesce((tax_setting->>'enabled')::boolean,false)
     then greatest(0,coalesce((tax_setting->>'rate_percent')::numeric,0)) else 0 end;
   if tax_rate > 100 then raise exception 'Configured tax rate is invalid.'; end if;
-  tax_amount_value := round(greatest(0,(p_expected_quote->>'subtotal')::numeric-(p_expected_quote->>'discount')::numeric)*tax_rate/100,2);
+  tax_amount_value := round(greatest(0,(fresh_base_quote->>'subtotal')::numeric-(fresh_base_quote->>'discount')::numeric)*tax_rate/100,2);
 
-  if coalesce((p_expected_quote->>'tax_amount')::numeric,0) is distinct from tax_amount_value then
-    raise exception 'TAX_CHANGED: Tax settings changed. Review your order total.';
+  if coalesce((p_expected_quote->>'tax_amount')::numeric,0) is distinct from tax_amount_value
+    or (p_expected_quote->>'total')::numeric is distinct from ((fresh_base_quote->>'total')::numeric+tax_amount_value) then
+    raise exception 'TAX_CHANGED: Tax settings or final total changed. Review your order total.';
   end if;
-  expected_base_quote := jsonb_set(
-    p_expected_quote,'{total}',
-    to_jsonb((p_expected_quote->>'total')::numeric-tax_amount_value),true
-  );
 
   created_order := public.create_shopco_order_with_coupon(
-    p_user_id,p_items,p_address,shipping_amount,p_customer_note,p_coupon_code,expected_base_quote
+    p_user_id,p_items,p_address,shipping_amount,p_customer_note,p_coupon_code,fresh_base_quote
   );
   order_id_value := (created_order->>'id')::uuid;
 
