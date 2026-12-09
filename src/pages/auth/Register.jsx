@@ -22,6 +22,7 @@ export default function Register() {
     setMessage('');
     setMessageType('error');
 
+    if (!fullName.trim()) { setMessage('Enter your full name.'); return; }
     const passwordError = validatePassword(password);
     if (passwordError) { setMessage(passwordError); return; }
     try { normalizePhoneNumber(phone); } catch (error) { setMessage(error.message); return; }
