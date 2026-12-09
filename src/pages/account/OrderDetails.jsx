@@ -28,7 +28,7 @@ export default function OrderDetails() {
     return () => { active = false; };
   }, [orderId]);
 
-  if (loading) return <main className="account-page order-receipt-print"><p>Loading order details...</p></main>;
+  if (loading) return <main className="account-page"><p>Loading order details...</p></main>;
   if (error || !order) return <main className="account-page"><p className="account-notice" role="alert">{error || 'Order not found.'}</p><Link to="/account/orders">Back to orders</Link></main>;
 
   const address = order.shipping_address || {};
@@ -70,7 +70,7 @@ export default function OrderDetails() {
       setPaymentActionLoading(false);
     }
   };
-  return <main className="account-page">
+  return <main className="account-page order-receipt-print">
     <nav className="breadcrumbs no-print"><Link to="/account">My account</Link><span> / </span><Link to="/account/orders">Orders</Link><span> / </span><span>{order.order_number}</span></nav>
     <header className="account-heading">
       <div><span>ORDER DETAILS / RECEIPT</span><h1>{order.order_number}</h1><p>Receipt: {order.receipt_number || order.order_number}</p><p>Placed {dateTime(order.created_at)} · {String(order.status).replaceAll('_', ' ')}</p></div>
