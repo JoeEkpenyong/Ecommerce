@@ -497,7 +497,7 @@ grant execute on function public.support_update_dispute_status(uuid,text,text) t
 grant execute on function public.admin_set_support_staff(uuid,boolean,text[]) to authenticated;
 
 -- Record support conversations, evidence requests and role-grant changes in the existing audit trail.
-do $
+do $shopco$
 declare t text;
 begin
   foreach t in array array[
@@ -507,7 +507,7 @@ begin
     execute format('drop trigger if exists audit_%I on public.%I', t, t);
     execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function public.write_audit_log()', t, t);
   end loop;
-end $;
+end $shopco$;
 
 create index if not exists support_grants_user_idx on public.support_permission_grants(user_id);
 create index if not exists contact_message_replies_message_idx on public.contact_message_replies(contact_message_id,created_at);
