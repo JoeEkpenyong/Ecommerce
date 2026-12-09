@@ -96,8 +96,8 @@ export default function Checkout() {
     let active = true;
     setQuoteLoading(true);
     previewCheckoutQuote({ items: quoteItems(items), couponCode, shippingFee: selectedShippingRate.amount })
-      .then((nextQuote) => { if (active) setQuote(nextQuote); })
-      .catch((error) => { if (active) { setQuote(null); setNotice(error.message || 'Current prices and stock could not be checked.'); } })
+      .then((nextQuote) => { if (active) { setQuote(nextQuote); setNotice(''); } })
+      .catch((error) => { if (active) { setQuote(null); setNotice(error.message || 'Current prices and stock could not be checked. Please request delivery options again.'); } })
       .finally(() => { if (active) setQuoteLoading(false); });
     return () => { active = false; };
   }, [user?.id, items, couponCode, selectedShippingRate?.amount, shippingQuoteId]);
@@ -248,6 +248,10 @@ export default function Checkout() {
   };
 
   const lineByIndex = useMemo(() => quote?.lines || [], [quote]);
+  const provisionalSubtotal = useMemo(() => items.reduce((total, item) => {
+    const product = getProduct(item.id);
+    return total + (Number(product?.price) || 0) * (Number(item.quantity) || 0);
+  }, 0), [items]);
 
   if (!items.length) return <main className="checkout-page section-container"><section className="checkout-empty"><h1>Your cart is empty</h1><Link className="checkout-primary-button" to="/shop">Continue shopping</Link></section></main>;
 
@@ -341,23 +345,25 @@ export default function Checkout() {
           {quoteLoading && <p className="checkout-quote-status">Checking current prices and availability…</p>}
           {(lineByIndex.length ? lineByIndex : items.map((item) => ({ ...item, product_name: getProduct(item.id)?.name || 'Product', available: false }))).map((line, index) => {
             const localProduct = items[index] ? getProduct(items[index].id) : null;
+            const displayQuantity = Number(line.quantity || items[index]?.quantity || 0);
+            const provisionalLineTotal = (Number(localProduct?.price) || 0) * displayQuantity;
             return (
               <div className="checkout-order-item" key={line.product_id || line.key || index}>
                 <img src={localProduct?.image || line.image_url || ''} alt={line.product_name} />
                 <div>
                   <strong>{line.product_name}</strong>
-                  <small>{[line.size, line.color].filter(Boolean).join(' · ') || 'Standard'} · Qty {line.quantity}</small>
+                  <small>{[line.size, line.color].filter(Boolean).join(' · ') || 'Standard'} · Qty {displayQuantity}</small>
                   {quote && <small className={line.available ? 'checkout-stock-ok' : 'checkout-stock-warning'}>{line.available ? `In stock: ${line.available_quantity}` : `Only ${line.available_quantity || 0} available`}</small>}
                 </div>
-                <b>{quote ? money(line.line_subtotal) : '—'}</b>
+                <b>{quote ? money(line.line_subtotal) : money(provisionalLineTotal)}</b>
               </div>
             );
           })}
-          <div className="checkout-total-row"><span>Subtotal</span><strong>{quote ? money(quote.subtotal) : 'Checking…'}</strong></div>
-          <div className="checkout-total-row"><span>Discount</span><strong>{quote ? `−${money(quote.discount)}` : '—'}</strong></div>
-          <div className="checkout-total-row checkout-shipping-row"><span>Shipping</span><strong>{quote ? money(quote.shipping_fee) : 'Checking…'}</strong></div>
-          <div className="checkout-total-row"><span>Tax</span><strong>{quote ? money(quote.tax_amount || 0) : '—'}</strong></div>
-          <div className="checkout-total-row checkout-grand-total"><span>Total</span><strong>{quote ? money(quote.total) : 'Checking…'}</strong></div>
+          <div className="checkout-total-row"><span>Subtotal</span><strong>{quote ? money(quote.subtotal) : money(provisionalSubtotal)}</strong></div>
+          <div className="checkout-total-row"><span>Discount</span><strong>{quote ? `−${money(quote.discount)}` : 'Awaiting verification'}</strong></div>
+          <div className="checkout-total-row checkout-shipping-row"><span>Shipping</span><strong>{quote ? money(quote.shipping_fee) : selectedShippingRate ? (quoteLoading ? 'Calculating…' : 'Awaiting quote') : 'Select delivery option'}</strong></div>
+          <div className="checkout-total-row"><span>Tax</span><strong>{quote ? money(quote.tax_amount || 0) : 'Awaiting verification'}</strong></div>
+          <div className="checkout-total-row checkout-grand-total"><span>Total</span><strong>{quote ? money(quote.total) : 'Calculated after delivery selection'}</strong></div>
           {quote?.coupon_code && <p className="checkout-shipping-note">Coupon {quote.coupon_code} applied.</p>}
           {quote && !quote.available && <p className="checkout-notice" role="alert">Some items are unavailable in the requested quantity.</p>}
           <button className="checkout-primary-button checkout-submit" type="submit" form="checkout-form" disabled={loading || quoteLoading || !user || !quote || !quote.available || !selectedShippingRate}>
