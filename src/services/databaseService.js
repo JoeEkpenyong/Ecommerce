@@ -226,7 +226,7 @@ export async function fetchActivePromotionalBanners() {
 
 export async function subscribeToNewsletter(email) {
   const normalizedEmail = String(email || '').trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw new Error('Enter a valid email address.');
   }
   const { error } = await db().from('newsletter_subscribers').upsert(
