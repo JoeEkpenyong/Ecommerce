@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addToCart, getProducts, products, readCart } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
-import { fetchActivePromotionalBanners, fetchPublishedHomepageContent } from '../../services/databaseService.js';
+import { fetchActivePromotionalBanners, fetchPublishedHomepageContent, fetchProducts } from '../../services/databaseService.js';
 
 const newArrivals = [
   { ...products[0], displayName: 'T-shirt with Tape Details', rating: '4.5/5' },
@@ -123,15 +123,28 @@ export default function Home() {
   const testimonialTrack = useRef(null);
   const [promotionalBanners, setPromotionalBanners] = useState([]);
   const [homepageContent, setHomepageContent] = useState(null);
+  const [homepageProducts, setHomepageProducts] = useState(() => getProducts());
 
   useEffect(() => {
     fetchActivePromotionalBanners().then(setPromotionalBanners).catch(() => setPromotionalBanners([]));
     fetchPublishedHomepageContent().then(setHomepageContent).catch(() => setHomepageContent(null));
+    fetchProducts().then((rows) => {
+      if (rows.length) {
+        setHomepageProducts(rows.map((product) => ({
+          ...product,
+          image: product.image_url || product.image,
+          displayName: product.name,
+          displayPrice: Number(product.price),
+          oldPrice: product.compare_at_price,
+          rating: product.rating ? `${product.rating}/5` : '4.5/5',
+        })));
+      }
+    }).catch(() => setHomepageProducts(getProducts()));
   }, []);
 
   const heroContent = homepageContent?.hero || {};
   const sectionContent = homepageContent?.sections || {};
-  const productsForHome = getProducts();
+  const productsForHome = homepageProducts;
   const styleItems = Array.isArray(sectionContent.categories?.items) && sectionContent.categories.items.length ? sectionContent.categories.items : styles;
   const selectProducts = (ids, fallback) => Array.isArray(ids) && ids.length
     ? productsForHome.filter((product) => ids.some((id) => String(id) === String(product.id))).slice(0, 4)
