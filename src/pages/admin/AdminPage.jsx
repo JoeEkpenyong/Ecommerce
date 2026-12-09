@@ -448,7 +448,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Carrier"><input name="carrier" defaultValue={edit.carrier || ''} /></Field>
       <Field label="Tracking number"><input name="tracking_number" defaultValue={edit.tracking_number || ''} /></Field>
       <Field label="Tracking URL"><input name="tracking_url" type="url" defaultValue={edit.tracking_url || ''} /></Field>
-      <Field label="Shipment status"><select name="status" defaultValue={edit.status || 'pending'}>{['pending','processing','shipped','in_transit','out_for_delivery','delivered','failed','returned'].map((s) => <option key={s}>{s}</option>)}</select></Field>
+      <Field label="Shipment status"><select name="status" defaultValue={edit.status || 'pending'}>{['pending','processing','confirmed','picked_up','shipped','in_transit','out_for_delivery','delivered','completed','failed','returned','cancelled'].map((s) => <option key={s}>{s}</option>)}</select></Field>
       <Field label="Estimated delivery"><input name="estimated_delivery_at" type="datetime-local" /></Field>
       <Field label="Notes"><textarea name="notes" defaultValue={edit.notes || ''} /></Field>
       <button className="admin-primary" disabled={busy}>Save shipment</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
