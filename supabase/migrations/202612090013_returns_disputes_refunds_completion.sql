@@ -339,6 +339,9 @@ begin
     else false end;
   if not allowed then raise exception 'Invalid dispute status transition: % to %.',current_status,p_status; end if;
   if p_resolution_type is not null and p_resolution_type not in ('full_refund','partial_refund','replacement','return_and_refund','reject','other') then raise exception 'Invalid resolution type.'; end if;
+  if p_status in ('resolved','rejected') and coalesce(nullif(trim(p_resolution_type),''),nullif(resolution_type,'')) is null then
+    raise exception 'Choose a resolution type before completing or rejecting the dispute.';
+  end if;
   if p_financial_impact<0 then raise exception 'Financial impact cannot be negative.'; end if;
   if p_status in ('resolved','rejected') and length(trim(coalesce(p_explanation,'')))<3 then raise exception 'Provide an explanation for the dispute decision.'; end if;
   update public.disputes set status=p_status,
