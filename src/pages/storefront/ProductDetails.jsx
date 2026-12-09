@@ -61,6 +61,7 @@ export default function ProductDetails() {
   const [variantInventory, setVariantInventory] = useState({ variants: [], inventory: [] });
   const [inventoryLoading, setInventoryLoading] = useState(Boolean(supabase));
   const [productMetadata, setProductMetadata] = useState({});
+  const [returnPolicyConfig, setReturnPolicyConfig] = useState(null);
   const color = imageColors[activeImage] ?? selectedColor ?? defaultColor;
   const setColor = (nextColor) => {
     setSelectedColor(nextColor);
@@ -152,15 +153,19 @@ export default function ProductDetails() {
           .maybeSingle();
         if (productError) throw productError;
         if (!dbProduct) throw new Error('Product is not available in the online catalogue.');
-        const [variantsResult, inventoryResult] = await Promise.all([
+        const [variantsResult, inventoryResult, policyResult] = await Promise.all([
           supabase.from('product_variants').select('id,size,color,price,sku')
             .eq('product_id', dbProduct.id).eq('active', true),
           supabase.from('inventory').select('id,product_id,variant_id,quantity_on_hand,quantity_reserved')
             .eq('product_id', dbProduct.id),
+          supabase.from('store_settings').select('setting_value')
+            .eq('setting_key', 'return_policy').maybeSingle(),
         ]);
         if (variantsResult.error) throw variantsResult.error;
         if (inventoryResult.error) throw inventoryResult.error;
+        if (policyResult.error) throw policyResult.error;
         if (!cancelled) {
+          setReturnPolicyConfig(policyResult.data?.setting_value || {});
           setProductMetadata({
             specifications: dbProduct.specifications || {},
             delivery_information: dbProduct.delivery_information || '',
@@ -252,7 +257,9 @@ export default function ProductDetails() {
   const deliveryInformation = productMetadata.delivery_information
     || 'Delivery options, fees and estimated delivery dates are confirmed at checkout after you enter your delivery address.';
   const returnPolicy = productMetadata.return_policy
-    || 'Return requests can be submitted from your account. Eligibility is reviewed under the store return policy. Contact support if you need help before ordering.';
+    || (returnPolicyConfig
+      ? `Eligible items may be returned within ${returnPolicyConfig.return_window_days ?? 14} days of delivery. ${returnPolicyConfig.conditions || 'Items must be returned in their original condition.'} Opened or used items: ${returnPolicyConfig.opened_or_used_eligible ? 'subject to review' : 'not eligible'}. Return delivery is paid by the ${returnPolicyConfig.return_shipping_paid_by === 'store' ? 'store' : 'customer'}. Refunds are normally processed within ${returnPolicyConfig.refund_processing_days ?? 7} days after approval and receipt.`
+      : 'Return requests can be submitted from your account. Eligibility is reviewed under the store return policy. Contact support if you need help before ordering.');
   const handleToggleWishlist = async () => {
     if (wishlistBusy) return;
     setWishlistBusy(true);
