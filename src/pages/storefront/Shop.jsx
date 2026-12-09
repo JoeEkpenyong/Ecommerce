@@ -154,8 +154,8 @@ function ProductCard({ product }) {
 export default function Shop() {
   const [params] = useSearchParams();
   const requestedCategory = params.get('category') || '';
-  const categories = [...new Set(products.map((product) => product.category).filter(Boolean))].sort();
   const [products, setProducts] = useState([]);
+  const categories = [...new Set(products.map((product) => product.category).filter(Boolean))].sort();
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState('');
 
