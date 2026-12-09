@@ -374,6 +374,8 @@ grant execute on function public.add_shopco_dispute_internal_note(uuid,text) to 
 -- Refund safeguards: one payment row is locked while available refundable value is checked.
 alter table public.refunds
   add column if not exists refund_type text not null default 'order' check(refund_type in ('order','partial','product','return','dispute','cancellation','manual')),
+  add column if not exists order_item_id uuid references public.order_items(id) on delete set null,
+  add column if not exists dispute_id uuid references public.disputes(id) on delete set null,
   add column if not exists resolution_type text,
   add column if not exists manual_method text,
   add column if not exists manual_reference text,
@@ -384,23 +386,79 @@ create unique index if not exists refunds_idempotency_key_unique on public.refun
 
 create or replace function public.admin_create_shopco_refund(
   p_order_id uuid,p_amount numeric,p_reason text,p_refund_type text default 'order',
-  p_return_id uuid default null,p_resolution_type text default null
+  p_return_id uuid default null,p_resolution_type text default null,
+  p_dispute_id uuid default null,p_order_item_id uuid default null
 ) returns public.refunds language plpgsql security definer set search_path=public as $$
-declare payment_row public.payments%rowtype; order_total numeric; refunded numeric; result_row public.refunds%rowtype;
+declare
+  payment_row public.payments%rowtype;
+  result_row public.refunds%rowtype;
+  committed numeric;
+  item_amount numeric;
+  item_refunded numeric;
+  linked_item uuid;
+  return_qty integer;
 begin
   if not public.has_admin_permission('refunds.manage') then raise exception 'Refund-management permission required.' using errcode='42501'; end if;
-  if p_amount<=0 or p_refund_type not in ('order','partial','product','return','dispute','cancellation','manual') then raise exception 'Invalid refund amount or type.'; end if;
-  select * into payment_row from public.payments where order_id=p_order_id and status in ('success','partially_refunded') order by paid_at desc nulls last limit 1 for update;
+  if p_amount is null or p_amount<=0 or p_refund_type not in ('order','partial','product','return','dispute','cancellation','manual') then
+    raise exception 'Invalid refund amount or type.';
+  end if;
+  select * into payment_row from public.payments
+  where order_id=p_order_id and status in ('success','partially_refunded')
+  order by paid_at desc nulls last limit 1 for update;
   if payment_row.id is null then raise exception 'A successful payment is required before a refund can be created.'; end if;
-  select coalesce(sum(amount),0) into refunded from public.refunds where payment_id=payment_row.id and status in ('processing','succeeded');
-  if refunded+p_amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
-  insert into public.refunds(order_id,payment_id,return_id,amount,reason,refund_type,resolution_type)
-  values(p_order_id,payment_row.id,p_return_id,p_amount,trim(p_reason),p_refund_type,p_resolution_type)
+
+  if p_return_id is not null then
+    select r.order_item_id,r.quantity into linked_item,return_qty
+    from public.returns r where r.id=p_return_id and r.order_id=p_order_id
+      and r.status in ('approved','item_received','refund_processing','completed')
+    for update;
+    if linked_item is null then raise exception 'The linked return must belong to this order and be approved.'; end if;
+    p_order_item_id:=coalesce(p_order_item_id,linked_item);
+  elsif p_refund_type='return' then
+    raise exception 'Select the approved return this refund relates to.';
+  end if;
+
+  if p_dispute_id is not null then
+    if not exists(select 1 from public.disputes d where d.id=p_dispute_id and d.order_id=p_order_id
+      and d.status in ('resolution_proposed','resolved')) then
+      raise exception 'The linked dispute must belong to this order and have a proposed or approved resolution.';
+    end if;
+  elsif p_refund_type='dispute' then
+    raise exception 'Select the dispute this refund relates to.';
+  end if;
+
+  if p_order_item_id is not null then
+    select oi.unit_price*oi.quantity into item_amount
+    from public.order_items oi where oi.id=p_order_item_id and oi.order_id=p_order_id;
+    if item_amount is null then raise exception 'The selected product does not belong to this order.'; end if;
+  elsif p_refund_type='product' then
+    raise exception 'Select the purchased product this refund relates to.';
+  end if;
+
+  if p_refund_type='return' then
+    select oi.unit_price*return_qty into item_amount
+    from public.order_items oi where oi.id=p_order_item_id and oi.order_id=p_order_id;
+  end if;
+  if p_refund_type in ('product','return') then
+    select coalesce(sum(amount),0) into item_refunded
+    from public.refunds where order_item_id=p_order_item_id and status in ('processing','succeeded');
+    if item_refunded+p_amount>item_amount then raise exception 'Refund exceeds the refundable value of this product or return.'; end if;
+  end if;
+
+  select coalesce(sum(amount),0) into committed from public.refunds
+  where payment_id=payment_row.id and status in ('processing','succeeded');
+  if committed+p_amount>payment_row.amount then raise exception 'Refund exceeds the remaining paid amount.'; end if;
+
+  insert into public.refunds(order_id,payment_id,return_id,dispute_id,order_item_id,amount,reason,refund_type,resolution_type)
+  values(p_order_id,payment_row.id,p_return_id,p_dispute_id,p_order_item_id,p_amount,trim(p_reason),p_refund_type,p_resolution_type)
   returning * into result_row;
+  if p_dispute_id is not null then
+    update public.disputes set refund_id=result_row.id where id=p_dispute_id;
+  end if;
   return result_row;
 end $$;
-revoke all on function public.admin_create_shopco_refund(uuid,numeric,text,text,uuid,text) from public,anon;
-grant execute on function public.admin_create_shopco_refund(uuid,numeric,text,text,uuid,text) to authenticated;
+revoke all on function public.admin_create_shopco_refund(uuid,numeric,text,text,uuid,text,uuid,uuid) from public,anon;
+grant execute on function public.admin_create_shopco_refund(uuid,numeric,text,text,uuid,text,uuid,uuid) to authenticated;
 
 create or replace function public.admin_prepare_shopco_refund(p_refund_id uuid)
 returns public.refunds language plpgsql security definer set search_path=public as $$
@@ -521,6 +579,16 @@ begin
 end $body$;
 revoke all on function public.update_shopco_return_status(uuid,text,text,text,text) from public,anon;
 grant execute on function public.update_shopco_return_status(uuid,text,text,text,text) to authenticated;
+
+-- Extend the immutable audit trail to the new case-history and private-note tables.
+do $
+declare t text;
+begin
+  foreach t in array array['return_status_history','dispute_status_history','dispute_internal_notes'] loop
+    execute format('drop trigger if exists audit_%I on public.%I',t,t);
+    execute format('create trigger audit_%I after insert or update or delete on public.%I for each row execute function public.write_audit_log()',t,t);
+  end loop;
+end $;
 
 -- Preserve the legacy support RPC name while applying the full lifecycle.
 create or replace function public.support_update_return_status(p_return_id uuid,p_status text,p_note text default null)
