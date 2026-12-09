@@ -16,7 +16,8 @@ alter table public.orders
   add column if not exists shipping_service_code text,
   add column if not exists shipping_courier_id text,
   add column if not exists shipping_request_token text,
-  add column if not exists shipping_delivery_eta text;
+  add column if not exists shipping_delivery_eta text,
+  add column if not exists payment_confirmation_sent_at timestamptz;
 
 alter table public.payments
   add column if not exists failure_code text,
@@ -46,7 +47,7 @@ create policy "customers read own shipping quotes"
 create table if not exists public.order_confirmation_events (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null unique references public.orders(id) on delete cascade,
-  status text not null default 'pending' check (status in ('pending','sent','failed')),
+  status text not null default 'pending' check (status in ('pending','processing','sent','failed')),
   attempts integer not null default 0,
   sent_at timestamptz,
   last_error text,
