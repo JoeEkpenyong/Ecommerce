@@ -443,6 +443,8 @@ begin
     target_status := 'return_requested';
   elsif new.status::text in ('received','completed') and old.status::text not in ('received','completed') then
     target_status := 'returned';
+  elsif new.status::text='rejected' and old.status::text<>'rejected' then
+    target_status := 'delivered';
   else
     return new;
   end if;
@@ -451,7 +453,8 @@ begin
   update public.orders set status=target_status::public.order_status,updated_at=now()
   where id=new.order_id and status::text is distinct from target_status
     and ((target_status='return_requested' and status::text='delivered')
-      or (target_status='returned' and status::text='return_requested'));
+      or (target_status='returned' and status::text='return_requested')
+      or (target_status='delivered' and status::text='return_requested'));
   return new;
 end;
 $;
