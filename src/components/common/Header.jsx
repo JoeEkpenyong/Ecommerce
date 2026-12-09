@@ -162,6 +162,7 @@ export default function Header() {
             <button className="icon-button mobile-search-toggle" type="button" aria-label="Toggle search" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
               <SearchIcon />
             </button>
+            <Link className="icon-button wishlist-link" to="/wishlist" aria-label="View wishlist" title="Wishlist"><span aria-hidden="true">♡</span></Link>
             <Link className="icon-button cart-link" to="/cart" aria-label={`Shopping cart, ${cartCount} items`}>
               <CartIcon />
               <span className="cart-count-badge" aria-hidden="true">{cartCount > 99 ? "99+" : cartCount}</span>
