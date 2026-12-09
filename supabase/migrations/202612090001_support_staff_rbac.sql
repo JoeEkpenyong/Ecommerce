@@ -68,6 +68,59 @@ $shopco$;
 revoke all on function public.has_admin_permission(text) from public;
 grant execute on function public.has_admin_permission(text) to authenticated;
 
+-- Compatibility RPC used by trusted Edge Functions to check administrator module grants.
+create or replace function public.admin_has_permission(required_permission text)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $shopco$
+  select public.has_admin_permission(required_permission);
+$shopco$;
+revoke all on function public.admin_has_permission(text) from public;
+grant execute on function public.admin_has_permission(text) to authenticated;
+
+-- Enforce module grants inside the database functions as well as in Edge Functions.
+create or replace function public.admin_adjust_shopco_inventory(
+  p_inventory_id uuid,p_quantity_on_hand integer,p_reorder_level integer default null,p_reason text default 'Admin adjustment'
+) returns public.inventory
+language plpgsql security definer
+set search_path = public
+as $shopco$
+declare result_row public.inventory%rowtype;
+begin
+  if not public.has_admin_permission('inventory.manage') then raise exception 'Inventory management permission required.'; end if;
+  if p_quantity_on_hand < 0 then raise exception 'Stock cannot be negative.'; end if;
+  perform 1 from public.inventory where id=p_inventory_id for update;
+  update public.inventory set quantity_on_hand=p_quantity_on_hand,
+    reorder_level=coalesce(p_reorder_level,reorder_level)
+    where id=p_inventory_id and p_quantity_on_hand >= quantity_reserved
+    returning * into result_row;
+  if result_row.id is null then raise exception 'Stock cannot be lower than reserved quantity.'; end if;
+  return result_row;
+end;
+$shopco$;
+
+create or replace function public.admin_resolve_shopco_dispute(p_dispute_id uuid,p_status text,p_resolution text)
+returns public.disputes
+language plpgsql security definer
+set search_path = public
+as $shopco$
+declare result_row public.disputes%rowtype;
+begin
+  if not public.has_admin_permission('disputes.manage') then raise exception 'Dispute-management permission required.'; end if;
+  if p_status not in ('investigating','resolved','closed') then raise exception 'Invalid dispute status.'; end if;
+  update public.disputes set status=p_status,resolution=nullif(trim(p_resolution),''),
+    updated_at=now() where id=p_dispute_id returning * into result_row;
+  if result_row.id is null then raise exception 'Dispute not found.'; end if;
+  return result_row;
+end;
+$shopco$;
+
+revoke all on function public.admin_adjust_shopco_inventory(uuid,integer,integer,text) from public;
+revoke all on function public.admin_resolve_shopco_dispute(uuid,text,text) from public;
+grant execute on function public.admin_adjust_shopco_inventory(uuid,integer,integer,text) to authenticated;
+grant execute on function public.admin_resolve_shopco_dispute(uuid,text,text) to authenticated;
+
 create policy "admins and owners read admin grants"
 on public.admin_permission_grants for select to authenticated
 using (user_id = auth.uid() or public.is_admin());
