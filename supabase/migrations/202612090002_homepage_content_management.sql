@@ -94,7 +94,7 @@ create table if not exists public.newsletter_subscribers (
   id uuid primary key default gen_random_uuid(),
   email text not null unique check (
     email = lower(trim(email))
-    and email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}
+    and email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
 
   ),
   status text not null default 'subscribed' check (status in ('subscribed','unsubscribed')),
