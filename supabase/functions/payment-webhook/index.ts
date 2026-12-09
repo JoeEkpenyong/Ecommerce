@@ -147,6 +147,23 @@ Deno.serve(async (req) => {
     if (finalizeError) throw finalizeError;
 
     await sendOrderConfirmation(supabaseUrl, serviceRoleKey, payment.order_id);
+
+    // Book the already-selected courier after Paystack confirms payment.
+    // Shipment failure is logged for administrator retry and never reverses a successful payment.
+    try {
+      const shipmentResponse = await fetch(supabaseUrl + "/functions/v1/create-shipment", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + serviceRoleKey, apikey: serviceRoleKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: payment.order_id }),
+      });
+      if (!shipmentResponse.ok) console.error("Shipbubble shipment creation failed:", await shipmentResponse.text());
+      else {
+        const shipmentResult = await shipmentResponse.json();
+        if (shipmentResult?.error) console.error("Shipbubble shipment creation failed:", shipmentResult.error);
+      }
+    } catch (shipmentError) {
+      console.error("Shipbubble shipment request failed:", shipmentError);
+    }
     return reply({ received: true });
   } catch (error) {
     console.error("payment-webhook", error);
