@@ -190,21 +190,24 @@ export async function toggleCustomerWishlistBySlug(productSlug) {
 
 export async function getCustomerSupportRecords() {
   const user = await currentUser();
-  const [returns, disputes, refunds, evidenceRequests] = await Promise.all([
+  const [returns, disputes, refunds, evidenceRequests, contactMessages] = await Promise.all([
     client().from('returns').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('disputes').select('*,orders(order_number,status)').eq('user_id', user.id).order('created_at', { ascending: false }),
     client().from('refunds').select('*,orders(order_number,status)').order('created_at', { ascending: false }),
     client().from('support_evidence_requests').select('*').eq('customer_id', user.id).order('created_at', { ascending: false }),
+    client().from('contact_messages').select('*,contact_message_replies(*)').eq('user_id', user.id).order('created_at', { ascending: false }),
   ]);
   if (returns.error) throw returns.error;
   if (disputes.error) throw disputes.error;
   if (refunds.error) throw refunds.error;
   if (evidenceRequests.error) throw evidenceRequests.error;
+  if (contactMessages.error) throw contactMessages.error;
   return {
     returns: returns.data || [],
     disputes: disputes.data || [],
     refunds: refunds.data || [],
     evidenceRequests: evidenceRequests.data || [],
+    contactMessages: contactMessages.data || [],
   };
 }
 
