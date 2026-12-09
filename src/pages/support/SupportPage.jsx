@@ -154,7 +154,7 @@ export default function SupportPage() {
             }}>
               {['requested', 'under_review', 'approved', 'rejected', 'awaiting_return_shipment', 'return_in_transit', 'item_received', 'refund_processing', 'completed', 'cancelled'].map((status) => <option key={status}>{status}</option>)}
             </select></label>
-            {can('evidence.request') && <button type="button" disabled={busy} onClick={() => {
+            {can('evidence.request') && can('returns.manage') && <button type="button" disabled={busy} onClick={() => {
               const note = window.prompt('What additional evidence should the customer provide?');
               if (note?.trim()) act(() => requestCaseEvidence('return', item.id, note), 'Evidence request sent to the customer.');
             }}>Request evidence</button>}
