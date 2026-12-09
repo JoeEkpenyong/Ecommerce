@@ -5,10 +5,10 @@ export const PASSWORD_MIN_LENGTH = 8;
 export function normalizePhoneNumber(value) {
   const raw = String(value || '').trim();
   if (!raw) return '';
-  const compact = raw.replace(/[\\s()-]/g, '');
-  if (/^0[789][01]\\d{8}$/.test(compact)) return '+234' + compact.slice(1);
-  if (/^234[789][01]\\d{8}$/.test(compact)) return '+' + compact;
-  if (/^\\+[1-9]\\d{7,14}$/.test(compact)) return compact;
+  const compact = raw.replace(/[\s()-]/g, '');
+  if (/^0[789][01]\d{8}$/.test(compact)) return '+234' + compact.slice(1);
+  if (/^234[789][01]\d{8}$/.test(compact)) return '+' + compact;
+  if (/^\+[1-9]\d{7,14}$/.test(compact)) return compact;
   throw new Error('Enter a valid phone number, for example 08012345678 or +2348012345678.');
 }
 
