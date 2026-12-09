@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { money } from '../../services/storeService.js';
+import { addToCart, getProducts, getProductAvailability, readCart, saveCart } from '../../data/products.js';
+import { persistCustomerCart } from '../../services/cartService.js';
 import {
   addCustomerWishlistItem,
+  syncGuestWishlist,
   deleteCustomerAddress,
   getCustomerAccount,
   markCustomerNotificationRead,
@@ -49,6 +52,7 @@ export default function AccountPage({ section = 'overview' }) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
+      await syncGuestWishlist();
       const result = await getCustomerAccount();
       setAccount(result);
       setProfile({
@@ -236,11 +240,21 @@ export default function AccountPage({ section = 'overview' }) {
 
           {section === 'wishlist' && <>
             <h2>Saved products</h2>
-            {account.wishlist.length ? <div className="account-products">{account.wishlist.map((item) => <article key={item.id}>
-              <Link to={'/product/' + item.products?.slug}><img src={imageFor(item.products)} alt={item.products?.name || 'Saved product'} /><b>{item.products?.name}</b></Link>
-              <strong>{money(item.products?.price)}</strong>
-              <button type="button" disabled={busy} onClick={() => run(() => removeCustomerWishlistItem(item.product_id), 'Product removed from your wishlist.')}>Remove</button>
-            </article>)}</div> : <p className="account-empty">Your wishlist is empty. <Link to="/shop">Browse products</Link></p>}
+            {account.wishlist.length ? <div className="account-products">{account.wishlist.map((item) => {
+              const saved = item.products || {};
+              const localProduct = getProducts().find((product) => String(product.slug || product.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')) === String(saved.slug));
+              const availability = getProductAvailability({ ...saved, inventory: saved.inventory || [] });
+              return <article key={item.id}>
+                <Link to={'/product/' + saved.slug}><img src={imageFor(saved)} alt={saved.name || 'Saved product'} /><b>{saved.name}</b></Link>
+                <strong>{money(saved.price)}</strong>
+                <small className={availability === 'In stock' ? 'wishlist-stock-in' : 'wishlist-stock-out'}>{availability}</small>
+                <button type="button" disabled={busy || !localProduct || availability === 'Out of stock'} onClick={() => run(async () => {
+                  addToCart(localProduct, localProduct.sizes?.[0] || 'Large', localProduct.colors?.[0] || '#111111', 1);
+                  await persistCustomerCart(readCart());
+                }, 'Product moved to your cart.')}>Move to Cart</button>
+                <button type="button" disabled={busy} onClick={() => run(() => removeCustomerWishlistItem(item.product_id), 'Product removed from your wishlist.')}>Remove</button>
+              </article>;
+            })}</div> : <p className="account-empty">Your wishlist is empty. <Link to="/shop">Browse products</Link></p>}
           </>}
 
           {section === 'reviews' && <>
