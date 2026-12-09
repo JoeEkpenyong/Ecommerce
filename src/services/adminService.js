@@ -56,8 +56,8 @@ export async function getAdminSectionData(section) {
     payments: () => run(db().from('payments').select('*,orders(order_number,customer_name,email,status,total)').order('created_at', { ascending: false })),
     refunds: () => run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status)').order('created_at', { ascending: false })),
     shipping: async () => { const [shipments, orders] = await Promise.all([run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })), run(db().from('orders').select('id,order_number,customer_name,email').order('created_at', { ascending: false }))]); return { shipments, orders }; },
-    returns: () => run(db().from('returns').select('*,orders(order_number,customer_name,email),order_items(product_name,quantity)').order('created_at', { ascending: false })),
-    disputes: () => run(db().from('disputes').select('*,orders(order_number,customer_name,email),dispute_messages(*)').order('created_at', { ascending: false })),
+    returns: () => run(db().from('returns').select('*,orders(order_number,customer_name,email,created_at,shipments(delivered_at)),order_items(product_name,quantity),return_status_history(*)').order('created_at', { ascending: false })),
+    disputes: () => run(db().from('disputes').select('*,orders(order_number,customer_name,email,status,total,payments(*),shipments(*),order_items(*)),order_items(product_name,quantity),dispute_messages(*),dispute_status_history(*),dispute_internal_notes(*)').order('created_at', { ascending: false })),
     reviews: () => run(db().from('reviews').select('*,products(name,slug),profiles(full_name,email)').order('created_at', { ascending: false })),
     coupons: () => run(db().from('coupons').select('*').order('created_at', { ascending: false })),
     homepage: async () => {
@@ -168,15 +168,66 @@ export async function adminSaveShipment(shipment) {
 }
 
 export async function adminUpdateReturn(id, changes) {
-  const { error } = await db().from('returns').update(changes).eq('id', id);
+  const { data, error } = await db().rpc('update_shopco_return_status', {
+    p_return_id: id,
+    p_status: changes.status,
+    p_note: changes.admin_note || changes.resolution_explanation || null,
+    p_tracking_number: changes.return_tracking_number || null,
+    p_carrier: changes.return_carrier || null,
+  });
   if (error) throw error;
+  return data;
 }
 
-export async function adminResolveDispute({ disputeId, status, resolution }) {
-  const { data, error } = await db().rpc('admin_resolve_shopco_dispute', {
+export async function adminResolveDispute({ disputeId, status, resolution, resolutionType, financialImpact = 0 }) {
+  const { data, error } = await db().rpc('admin_update_shopco_dispute', {
     p_dispute_id: disputeId,
     p_status: status,
-    p_resolution: resolution,
+    p_resolution_type: resolutionType || null,
+    p_explanation: resolution || null,
+    p_financial_impact: Number(financialImpact || 0),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminReopenDispute(disputeId, reason) {
+  const { data, error } = await db().rpc('admin_reopen_shopco_dispute', {
+    p_dispute_id: disputeId,
+    p_reason: reason,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminAddDisputeInternalNote(disputeId, note) {
+  const { data, error } = await db().rpc('add_shopco_dispute_internal_note', {
+    p_dispute_id: disputeId,
+    p_note: note,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminCreateRefund({ orderId, amount, reason, refundType, returnId, resolutionType }) {
+  const { data, error } = await db().rpc('admin_create_shopco_refund', {
+    p_order_id: orderId,
+    p_amount: Number(amount),
+    p_reason: reason,
+    p_refund_type: refundType || 'order',
+    p_return_id: returnId || null,
+    p_resolution_type: resolutionType || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminRecordManualRefund({ refundId, method, reference, notes }) {
+  const { data, error } = await db().rpc('admin_record_manual_shopco_refund', {
+    p_refund_id: refundId,
+    p_method: method,
+    p_reference: reference,
+    p_notes: notes || '',
   });
   if (error) throw error;
   return data;
