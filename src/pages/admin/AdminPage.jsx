@@ -898,6 +898,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
           <p>{edit.description}</p>
           <p><strong>Category:</strong> {edit.category} · <strong>Requested resolution:</strong> {edit.requested_resolution}</p>
           <p><strong>Order:</strong> {edit.orders?.status} · {money(edit.orders?.total || 0)}</p>
+          {edit.orders?.shipping_address && <p><strong>Delivery address:</strong> {typeof edit.orders.shipping_address === 'string' ? edit.orders.shipping_address : JSON.stringify(edit.orders.shipping_address)}</p>}
           {(edit.orders?.payments || []).map((payment) => <p key={payment.id}>Payment: {payment.status} · {payment.reference} · {money(payment.amount)}</p>)}
           {(edit.orders?.shipments || []).map((shipment) => <p key={shipment.id}>Delivery: {shipment.status} · {shipment.tracking_number || 'No tracking'} · Delivered {date(shipment.delivered_at)}</p>)}
           <h3>Customer evidence</h3>
