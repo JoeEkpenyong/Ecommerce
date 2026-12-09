@@ -135,6 +135,11 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const name = String(form.get('name')).trim();
+    const shippingWeightKg = Number(form.get('shipping_weight_kg') || 0.5);
+    if (!Number.isFinite(shippingWeightKg) || shippingWeightKg <= 0) {
+      setNotice('Shipping weight must be greater than zero kilograms.');
+      return;
+    }
     let colorImages;
     try {
       colorImages = JSON.parse(String(form.get('color_images') || '{}'));
@@ -151,6 +156,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       category_id: String(form.get('category_id') || '') || null,
       price: Number(form.get('price')),
       compare_at_price: String(form.get('compare_at_price') || '') ? Number(form.get('compare_at_price')) : null,
+      shipping_weight_kg: shippingWeightKg,
       currency: 'NGN',
       image_url: String(form.get('image_url') || ''),
       color_images: colorImages,
@@ -261,6 +267,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       <Field label="Category"><select name="category_id" defaultValue={edit.category_id || ''}><option value="">Uncategorised</option>{(data?.categories || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
       <Field label="Price (NGN)"><input name="price" type="number" min="0" step="0.01" defaultValue={edit.price ?? ''} required /></Field>
       <Field label="Compare-at price (NGN)"><input name="compare_at_price" type="number" min="0" step="0.01" defaultValue={edit.compare_at_price ?? ''} /></Field>
+      <Field label="Shipping weight (kg)"><input name="shipping_weight_kg" type="number" min="0.001" step="0.001" defaultValue={edit.shipping_weight_kg ?? 0.5} required /><small>Used by Shipbubble to calculate delivery rates. Enter the packed weight per item.</small></Field>
       <Field label="Image URL"><input name="image_url" defaultValue={edit.image_url || ''} /></Field>
       <Field label="Colour-specific image galleries (JSON)">
         <textarea name="color_images" rows="6" defaultValue={JSON.stringify(edit.color_images || {}, null, 2)} placeholder={'{"#111111":["/images/black-front.png","/images/black-back.png"],"#ffffff":["/images/white-front.png"]}'} />
