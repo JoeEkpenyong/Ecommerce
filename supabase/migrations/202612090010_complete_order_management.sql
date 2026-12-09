@@ -89,8 +89,9 @@ for select to authenticated using (
 -- Capture immutable product data at the moment an order line is inserted.
 create or replace function public.snapshot_shopco_order_item()
 returns trigger language plpgsql security definer set search_path=public as $$
-declare product_row public.products%rowtype;
-declare variant_row public.product_variants%rowtype;
+declare
+  product_row public.products%rowtype;
+  variant_row public.product_variants%rowtype;
 begin
   if new.product_id is not null then
     select * into product_row from public.products where id=new.product_id;
@@ -128,11 +129,12 @@ execute function public.snapshot_shopco_order_item();
 -- Enforce the order lifecycle centrally. Direct table updates cannot skip stages.
 create or replace function public.validate_shopco_order_status_transition()
 returns trigger language plpgsql security definer set search_path=public as $$
-declare old_state text;
-declare new_state text;
-declare allowed boolean := false;
-declare event_source text := 'system';
-declare event_note text;
+declare
+  old_state text;
+  new_state text;
+  allowed boolean := false;
+  event_source text := 'system';
+  event_note text;
 begin
   new_state := new.status::text;
   if tg_op='INSERT' then
@@ -247,11 +249,12 @@ create or replace function public.admin_process_shopco_cancellation(
   p_admin_note text default null
 ) returns jsonb
 language plpgsql security definer set search_path=public as $$
-declare request_row public.cancellation_requests%rowtype;
-declare order_row public.orders%rowtype;
-declare payment_row public.payments%rowtype;
-declare refund_row public.refunds%rowtype;
-declare item_row public.order_items%rowtype;
+declare
+  request_row public.cancellation_requests%rowtype;
+  order_row public.orders%rowtype;
+  payment_row public.payments%rowtype;
+  refund_row public.refunds%rowtype;
+  item_row public.order_items%rowtype;
 begin
   if not public.admin_has_permission('orders.manage') then
     raise exception 'Order management permission required.' using errcode='42501';
