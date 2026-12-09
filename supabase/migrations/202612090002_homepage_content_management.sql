@@ -34,7 +34,7 @@ values (
       ]
     },
     "hero": {
-      "heading": "FIND CLOTHES THAT MATCHES YOUR STYLE",
+      "heading": "FIND CLOTHES\\nTHAT MATCHES\\nYOUR STYLE",
       "description": "Browse through our diverse range of meticulously crafted garments, designed to bring out your individuality and cater to your sense of style.",
       "button_label": "Shop Now",
       "button_url": "/shop",
