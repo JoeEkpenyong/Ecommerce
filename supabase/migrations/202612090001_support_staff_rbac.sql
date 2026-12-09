@@ -42,6 +42,28 @@ create table if not exists public.admin_permission_grants (
   primary key (user_id, permission_key)
 );
 alter table public.admin_permission_grants enable row level security;
+
+create or replace function public.has_admin_permission(required_permission text)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $shopco$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid()
+      and p.role::text = 'admin'
+      and (
+        not p.admin_permissions_configured
+        or exists (
+          select 1 from public.admin_permission_grants g
+          where g.user_id = p.id and g.permission_key = required_permission
+        )
+      )
+  );
+$shopco$;
+revoke all on function public.has_admin_permission(text) from public;
+grant execute on function public.has_admin_permission(text) to authenticated;
+
 create policy "admins and owners read admin grants"
 on public.admin_permission_grants for select to authenticated
 using (user_id = auth.uid() or public.is_admin());
@@ -57,7 +79,7 @@ set search_path = public
 as $shopco$
 declare requested_key text;
 begin
-  if not public.is_admin() then raise exception 'Administrator access required.'; end if;
+  if not public.has_admin_permission('admins.manage') then raise exception 'Administrator role-management permission required.'; end if;
   if coalesce(array_length(permission_keys,1),0) = 0 then raise exception 'Select at least one administrator permission.'; end if;
   foreach requested_key in array permission_keys loop
     if requested_key not in (
@@ -83,7 +105,7 @@ language plpgsql security definer
 set search_path = public
 as $shopco$
 begin
-  if not public.is_admin() then raise exception 'Administrator access required.'; end if;
+  if not public.has_admin_permission('admins.manage') then raise exception 'Administrator role-management permission required.'; end if;
   if target_user_id = auth.uid() then raise exception 'You cannot remove your own administrator access.'; end if;
   update public.profiles
   set role = 'customer'::public.app_role, admin_permissions_configured = false
@@ -101,7 +123,7 @@ set search_path = public
 as $shopco$
 declare requested_key text;
 begin
-  if not public.is_admin() then raise exception 'Administrator access required.'; end if;
+  if not public.has_admin_permission('admins.manage') then raise exception 'Administrator role-management permission required.'; end if;
   if not exists (select 1 from public.profiles where id = target_user_id and role::text = 'admin') then
     raise exception 'Administrator account not found.';
   end if;
@@ -461,7 +483,7 @@ set search_path = public
 as $$
 declare requested_key text;
 begin
-  if not public.is_admin() then raise exception 'Administrator access required.'; end if;
+  if not public.has_admin_permission('admins.manage') then raise exception 'Administrator role-management permission required.'; end if;
   if p_enabled and coalesce(array_length(p_permission_keys,1),0) = 0 then
     raise exception 'Select at least one support permission.';
   end if;
