@@ -135,7 +135,7 @@ begin
     'shipping_fee',round(coalesce(p_shipping_fee,0),2),
     'total',greatest(0,round(subtotal_value-discount_value+coalesce(p_shipping_fee,0),2)),
     'currency',currency_value,
-    'available',not exists(select 1 from jsonb_array_elements(lines_value) line where coalesce((line->>'available')::boolean,false)=false)
+    'available',not exists(select 1 from jsonb_array_elements(lines_value) as entry(value) where coalesce((entry.value->>'available')::boolean,false)=false)
   );
 end;
 $$;
