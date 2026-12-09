@@ -404,3 +404,18 @@ export async function adminCancelRefund(refundId, reason) {
   if (error) throw error;
   return data;
 }
+
+
+export async function adminRetryRefund(refundId, accountNumber, bankId) {
+  const { data, error } = await db().functions.invoke('retry-refund', {
+    body: {
+      refund_id: refundId,
+      account_number: accountNumber,
+      bank_id: bankId,
+      currency: 'NGN',
+    },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
