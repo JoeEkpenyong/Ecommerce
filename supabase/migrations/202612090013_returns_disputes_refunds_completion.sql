@@ -158,13 +158,14 @@ for each row execute function public.record_shopco_dispute_status();
 -- Replace the old owner triggers with validation for the complete request payload.
 create or replace function public.validate_customer_return_ownership()
 returns trigger language plpgsql set search_path=public as $$
-declare order_owner uuid; item_qty integer; delivered_at_value timestamptz; policy jsonb; product_value uuid;
+declare order_owner uuid; item_qty integer; delivered_at_value timestamptz; policy jsonb; product_value uuid; product_policy text;
 begin
   if auth.uid() is null or new.user_id<>auth.uid() then raise exception 'You can only submit a return for your own account.' using errcode='42501'; end if;
   select o.user_id, coalesce((select max(s.delivered_at) from public.shipments s where s.order_id=o.id),o.updated_at),
-         oi.quantity,oi.product_id
-    into order_owner,delivered_at_value,item_qty,product_value
+         oi.quantity,oi.product_id,p.return_policy
+    into order_owner,delivered_at_value,item_qty,product_value,product_policy
   from public.orders o join public.order_items oi on oi.id=new.order_item_id
+  join public.products p on p.id=oi.product_id
   where o.id=new.order_id and oi.order_id=o.id and o.user_id=auth.uid()
     and o.status::text in ('delivered','return_requested','returned','refund_processing','refunded')
   for update of oi;
@@ -173,7 +174,11 @@ begin
   select setting_value into policy from public.store_settings where setting_key='return_policy';
   if coalesce((policy->>'enabled')::boolean,true)=false then raise exception 'Returns are temporarily disabled.'; end if;
   if now()>delivered_at_value + make_interval(days=>coalesce((policy->>'return_window_days')::integer,14)) then raise exception 'The return window for this order has expired.'; end if;
-  if coalesce(policy->'non_returnable_product_ids','[]'::jsonb) ? product_value::text then raise exception 'This product is not eligible for return.'; end if;
+  if coalesce(policy->'non_returnable_product_ids','[]'::jsonb) ? product_value::text
+    or lower(coalesce(product_policy,'')) like '%non-refundable%'
+    or lower(coalesce(product_policy,'')) like '%not eligible for return%' then
+    raise exception 'This product is not eligible for return.';
+  end if;
   if jsonb_array_length(coalesce(policy->'eligible_product_ids','[]'::jsonb))>0 and not (policy->'eligible_product_ids' ? product_value::text) then raise exception 'This product is not included in the return policy.'; end if;
   if coalesce((policy->>'opened_or_used_eligible')::boolean,false)=false and coalesce(new.item_condition,'') in ('opened','used') then raise exception 'Opened or used products are not eligible for return.'; end if;
   if (select coalesce(sum(r.quantity),0) from public.returns r where r.order_item_id=new.order_item_id and r.status not in ('rejected','cancelled')) + new.quantity > item_qty then
@@ -329,8 +334,11 @@ begin
   if p_resolution_type is not null and p_resolution_type not in ('full_refund','partial_refund','replacement','return_and_refund','reject','other') then raise exception 'Invalid resolution type.'; end if;
   if p_financial_impact<0 then raise exception 'Financial impact cannot be negative.'; end if;
   if p_status in ('resolved','rejected') and length(trim(coalesce(p_explanation,'')))<3 then raise exception 'Provide an explanation for the dispute decision.'; end if;
-  update public.disputes set status=p_status,resolution_type=p_resolution_type,
-    resolution_explanation=nullif(trim(p_explanation),''),resolution=nullif(trim(p_explanation),''),
+  update public.disputes set status=p_status,
+    resolution_type=coalesce(nullif(trim(p_resolution_type),''),resolution_type),
+    resolution_explanation=coalesce(nullif(trim(p_explanation),''),resolution_explanation),
+    resolution=coalesce(nullif(trim(p_explanation),''),resolution),
+    reviewed_by=case when p_status in ('under_review','awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','escalated') then auth.uid() else reviewed_by end,
     financial_impact=coalesce(p_financial_impact,financial_impact),
     resolved_by=case when p_status in ('resolved','rejected','closed') then auth.uid() else resolved_by end,
     resolved_at=case when p_status in ('resolved','rejected','closed') then now() else resolved_at end
@@ -353,6 +361,8 @@ begin
     resolved_at=null,resolved_by=null where id=p_dispute_id and status in ('resolved','rejected','closed')
   returning * into result_row;
   if result_row.id is null then raise exception 'Only a closed or resolved dispute can be reopened.'; end if;
+  insert into public.notifications(user_id,title,message)
+  values(result_row.user_id,'Dispute reopened','An administrator reopened your dispute. Reason: '||trim(p_reason));
   return result_row;
 end $$;
 revoke all on function public.admin_reopen_shopco_dispute(uuid,text) from public,anon;
