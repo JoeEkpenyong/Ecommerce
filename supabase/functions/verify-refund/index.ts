@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
     const providerStatus = String(providerRefund.status || "pending").toLowerCase();
     const successful = ["processed", "successful", "success", "completed"].includes(providerStatus);
-    const failed = ["failed", "rejected", "cancelled"].includes(providerStatus);
+    const failed = ["failed", "rejected", "cancelled", "needs-attention"].includes(providerStatus);
     const nextStatus = successful ? "succeeded" : failed ? "failed" : "processing";
 
     const { error: updateError } = await admin.from("refunds").update({
