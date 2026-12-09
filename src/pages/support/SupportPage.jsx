@@ -138,7 +138,7 @@ export default function SupportPage() {
           ]} />
           <p className="support-status">Status: {item.status}</p>
           {can('returns.manage') && <div className="support-actions">
-            <label>Status<select defaultValue={item.status} onChange={(event) => act(() => updateSupportReturn(item.id, event.target.value, item.admin_note || ''), 'Return status updated.')}>
+            <label>Status<select value={item.status} onChange={(event) => act(() => updateSupportReturn(item.id, event.target.value, item.admin_note || ''), 'Return status updated.')}>
               {['requested', 'approved', 'rejected', 'received', 'completed'].map((status) => <option key={status}>{status}</option>)}
             </select></label>
             {can('evidence.request') && <button type="button" disabled={busy} onClick={() => {
