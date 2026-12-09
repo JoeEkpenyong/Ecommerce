@@ -40,7 +40,11 @@ export async function mergeGuestWishlistIntoAccount() {
     );
     if (error) throw error;
   }
-  saveGuestWishlist([]);
+  const syncedSlugs = new Set((rows || []).map((row) => row.slug));
+  const syncedIds = localProducts
+    .filter((item) => syncedSlugs.has(item.slug || slugify(item.name)))
+    .map((item) => String(item.id));
+  saveGuestWishlist(ids.filter((id) => !syncedIds.includes(String(id))));
 }
 
 export async function fetchWishlistItems(user) {
