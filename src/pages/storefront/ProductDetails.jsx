@@ -180,6 +180,10 @@ export default function ProductDetails() {
     return () => { cancelled = true; };
   }, [productSlug]);
   useEffect(() => {
+    setQuantity(1);
+  }, [size, selectedColor]);
+
+  useEffect(() => {
     if (!message) return undefined;
 
     const timeoutId = window.setTimeout(() => setMessage(''), 3000);
@@ -216,14 +220,14 @@ export default function ProductDetails() {
         ...getProducts().filter((item) => item.id !== product.id && item.category !== product.category),
       ].slice(0, 4);
 
-  const discount = product.oldPrice
-    ? Math.round((1 - product.price / product.oldPrice) * 100)
-    : null;
-
   const selectedVariant = variantInventory.variants.find((variant) =>
     (variant.size || null) === (size || null)
     && (variant.color || null) === (selectedColor || null)
   );
+  const displayedPrice = Number(selectedVariant?.price ?? product.price);
+  const discount = product.oldPrice
+    ? Math.round((1 - displayedPrice / product.oldPrice) * 100)
+    : null;
   const inventoryRow = variantInventory.variants.length
     ? variantInventory.inventory.find((row) => row.variant_id === selectedVariant?.id)
     : variantInventory.inventory.find((row) => row.variant_id == null);
@@ -335,7 +339,7 @@ export default function ProductDetails() {
           </div>
 
           <div className="pd-price-line">
-            <strong>{money(product.price)}</strong>
+            <strong>{money(displayedPrice)}</strong>
             {product.oldPrice && <del>{money(product.oldPrice)}</del>}
             {discount && <span className="pd-discount">-{discount}%</span>}
           </div>
@@ -355,7 +359,7 @@ export default function ProductDetails() {
                   aria-pressed={selectedColor === itemColor}
                   style={{ backgroundColor: itemColor }}
                 >
-                  {color === itemColor && (
+                  {selectedColor === itemColor && (
                     <span
                       aria-hidden="true"
                       style={{
