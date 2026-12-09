@@ -57,6 +57,9 @@ export default function ProductDetails() {
   const [activeImage, setActiveImage] = useState(0);
   const [databaseColorImages, setDatabaseColorImages] = useState({});
   const [databaseImageUrl, setDatabaseImageUrl] = useState('');
+  const [variantInventory, setVariantInventory] = useState({ variants: [], inventory: [] });
+  const [inventoryLoading, setInventoryLoading] = useState(Boolean(supabase));
+  const [productMetadata, setProductMetadata] = useState({});
   const color = imageColors[activeImage] ?? defaultColor;
   const setColor = (nextColor) => {
     setImageColors((currentColors) => ({
