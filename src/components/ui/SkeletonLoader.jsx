@@ -42,6 +42,9 @@ export default function SkeletonLoader({ variant = 'page', count, label = 'Loadi
   let content;
 
   switch (variant) {
+    case 'inline':
+      content = <Block className="skeleton-inline-line" />;
+      break;
     case 'products':
       content = <ProductCards count={count || 8} />;
       break;
