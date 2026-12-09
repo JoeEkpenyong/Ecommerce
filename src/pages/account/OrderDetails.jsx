@@ -105,7 +105,7 @@ export default function OrderDetails() {
         {order.shipping_delivery_eta && <p>Estimated delivery: {order.shipping_delivery_eta}</p>}
         {order.customer_note && <p>Order note: {order.customer_note}</p>}
       </section>
-      <section className="account-content no-print">
+      <section className="account-content">
         <h2>Payment information</h2>
         {(order.payments || []).length ? order.payments.map((payment) => <article className="account-record" key={payment.id}>
           <strong>{paymentLabel(payment.status)}</strong>
@@ -114,10 +114,10 @@ export default function OrderDetails() {
           <small>Paid: {dateTime(payment.paid_at)}</small>
           {payment.failure_message && <small>Reason: {payment.failure_message}</small>}
         </article>) : <p>Payment information is not available yet.</p>}
-        {order.status === 'pending_payment' && <button type="button" className="account-primary" onClick={handlePaymentAction} disabled={paymentActionLoading}>
+        {order.status === 'pending_payment' && <button type="button" className="account-primary no-print" onClick={handlePaymentAction} disabled={paymentActionLoading}>
           {paymentActionLoading ? 'Checking…' : !latestPayment || ['failed', 'cancelled'].includes(latestPayment.status) ? 'Retry payment' : 'Check payment status'}
         </button>}
-        {paymentNotice && <p className="account-notice" role="status">{paymentNotice}</p>}
+        {paymentNotice && <p className="account-notice no-print" role="status">{paymentNotice}</p>}
       </section>
     </div>
     {['pending_payment','paid','confirmed','processing'].includes(order.status) && <section className="account-content no-print"><h2>Order actions</h2><button type="button" disabled={cancellationBusy} onClick={requestCancellation}>{cancellationBusy ? 'Submitting…' : 'Request cancellation'}</button>{cancellationNotice && <p className="account-notice" role="status">{cancellationNotice}</p>}</section>}
