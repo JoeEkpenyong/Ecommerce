@@ -25,6 +25,12 @@ Deno.serve(async(req)=>{
   const result=await response.json();
   if(!response.ok||!result.status){await admin.from("refunds").update({status:"failed"}).eq("id",refund.id);return reply({error:result.message||"Paystack could not process the refund."},502);}
   await admin.from("refunds").update({status:"succeeded",provider_reference:String(result.data?.id||refund.payments.reference),processed_at:new Date().toISOString()}).eq("id",refund.id);
-  return reply({success:true,provider_reference:result.data?.id||null});
+  const {data:completedRefunds,error:refundTotalsError}=await admin.from("refunds").select("amount").eq("payment_id",refund.payment_id).eq("status","succeeded");
+  if(refundTotalsError)throw refundTotalsError;
+  const refundedTotal=(completedRefunds||[]).reduce((sum:number,row:any)=>sum+Number(row.amount),0);
+  const paymentStatus=refundedTotal>=Number(refund.payments.amount)?"refunded":"partially_refunded";
+  const {error:paymentStatusError}=await admin.from("payments").update({status:paymentStatus}).eq("id",refund.payment_id);
+  if(paymentStatusError)throw paymentStatusError;
+  return reply({success:true,provider_reference:result.data?.id||null,payment_status:paymentStatus});
  }catch(error){console.error(error);return reply({error:error instanceof Error?error.message:"Refund failed."},500);}
 });
