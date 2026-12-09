@@ -17,6 +17,8 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminPermissions, setAdminPermissions] = useState([]);
+  const [isSupportStaff, setIsSupportStaff] = useState(false);
+  const [supportPermissions, setSupportPermissions] = useState([]);
   const [loading, setLoading] = useState(Boolean(supabase));
   const roleRequest = useRef(0);
 
@@ -26,10 +28,11 @@ export function AuthProvider({ children }) {
     if (!currentUser || !supabase) {
       setIsAdmin(false);
       setAdminPermissions([]);
+      setIsSupportStaff(false);
+      setSupportPermissions([]);
       return;
     }
 
-    // The profile role is read from the database; browser metadata cannot grant admin access.
     const { data, error } = await supabase
       .from('profiles')
       .select('role,admin_permissions_configured')
@@ -38,21 +41,38 @@ export function AuthProvider({ children }) {
 
     if (requestId !== roleRequest.current) return;
     const administrator = !error && data?.role === 'admin';
+    const supportStaff = !error && data?.role === 'support_staff';
     setIsAdmin(administrator);
-    if (!administrator) {
-      setAdminPermissions([]);
+    setIsSupportStaff(supportStaff);
+
+    if (administrator) {
+      setIsSupportStaff(false);
+      setSupportPermissions([]);
+      if (!data.admin_permissions_configured) {
+        setAdminPermissions(['*']);
+        return;
+      }
+      const { data: grants, error: grantsError } = await supabase
+        .from('admin_permission_grants')
+        .select('permission_key')
+        .eq('user_id', currentUser.id);
+      if (requestId !== roleRequest.current) return;
+      setAdminPermissions(grantsError ? [] : (grants || []).map((grant) => grant.permission_key));
       return;
     }
-    if (!data.admin_permissions_configured) {
-      setAdminPermissions(['*']);
+
+    setAdminPermissions([]);
+    if (!supportStaff) {
+      setSupportPermissions([]);
       return;
     }
-    const { data: grants, error: grantsError } = await supabase
-      .from('admin_permission_grants')
+
+    const { data: supportGrants, error: supportError } = await supabase
+      .from('support_permission_grants')
       .select('permission_key')
       .eq('user_id', currentUser.id);
     if (requestId !== roleRequest.current) return;
-    setAdminPermissions(grantsError ? [] : (grants || []).map((grant) => grant.permission_key));
+    setSupportPermissions(supportError ? [] : (supportGrants || []).map((grant) => grant.permission_key));
   }, []);
 
   useEffect(() => {
@@ -83,16 +103,19 @@ export function AuthProvider({ children }) {
           setUser(null);
           setIsAdmin(false);
           setAdminPermissions([]);
+          setIsSupportStaff(false);
+          setSupportPermissions([]);
           setLoading(false);
         }
       });
 
-    // Keep the callback synchronous; Supabase recommends doing follow-up work after it returns.
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       setIsAdmin(false);
       setAdminPermissions([]);
+      setIsSupportStaff(false);
+      setSupportPermissions([]);
       setLoading(true);
       Promise.resolve().then(() => loadRole(nextSession?.user ?? null)).finally(() => {
         if (active) setLoading(false);
@@ -113,6 +136,8 @@ export function AuthProvider({ children }) {
     setUser(null);
     setIsAdmin(false);
     setAdminPermissions([]);
+    setIsSupportStaff(false);
+    setSupportPermissions([]);
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -129,11 +154,13 @@ export function AuthProvider({ children }) {
     user,
     isAdmin,
     adminPermissions,
+    isSupportStaff,
+    supportPermissions,
     loading,
     isAuthenticated: Boolean(session?.user),
     signOut,
     refreshSession,
-  }), [session, user, isAdmin, adminPermissions, loading, signOut, refreshSession]);
+  }), [session, user, isAdmin, adminPermissions, isSupportStaff, supportPermissions, loading, signOut, refreshSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
