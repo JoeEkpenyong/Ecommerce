@@ -166,7 +166,7 @@ begin
          oi.quantity,oi.product_id,p.return_policy
     into order_owner,delivered_at_value,item_qty,product_value,product_policy
   from public.orders o join public.order_items oi on oi.id=new.order_item_id
-  join public.products p on p.id=oi.product_id
+  left join public.products p on p.id=oi.product_id
   where o.id=new.order_id and oi.order_id=o.id and o.user_id=auth.uid()
     and o.status::text in ('delivered','return_requested','returned','refund_processing','refunded')
   for update of oi;
@@ -182,7 +182,7 @@ begin
     or lower(coalesce(product_policy,'')) like '%no returns%' then
     raise exception 'This product is not eligible for return.';
   end if;
-  if jsonb_array_length(coalesce(policy->'eligible_product_ids','[]'::jsonb))>0 and not (policy->'eligible_product_ids' ? product_value::text) then raise exception 'This product is not included in the return policy.'; end if;
+  if jsonb_array_length(coalesce(policy->'eligible_product_ids','[]'::jsonb))>0 and (product_value is null or not (policy->'eligible_product_ids' ? product_value::text)) then raise exception 'This product is not included in the return policy.'; end if;
   if coalesce((policy->>'opened_or_used_eligible')::boolean,false)=false and coalesce(new.item_condition,'') in ('opened','used') then raise exception 'Opened or used products are not eligible for return.'; end if;
   if (select coalesce(sum(r.quantity),0) from public.returns r where r.order_item_id=new.order_item_id and r.status not in ('rejected','cancelled')) + new.quantity > item_qty then
     raise exception 'The requested quantity has already been returned or is part of another active return.';
