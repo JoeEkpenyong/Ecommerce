@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
   getSupportWorkspace,
+  addSupportDisputeInternalNote,
   replyToEnquiry,
   replyToDispute,
   requestCaseEvidence,
@@ -131,15 +132,20 @@ export default function SupportPage() {
     <div className="support-case-list">
       {workspace.returns.length ? workspace.returns.map((item) => (
         <CaseCard key={item.id} title={`${item.orders?.order_number || 'Order'} · ${item.reason}`} meta={`${item.orders?.customer_name || 'Customer'} · ${item.orders?.email || ''} · ${date(item.created_at)}`}>
+          <p><strong>Item:</strong> {item.order_items?.product_name || '—'} · <strong>Quantity:</strong> {item.quantity || 1}</p>
+          <p><strong>Reason:</strong> {item.reason} · <strong>Requested resolution:</strong> {item.preferred_resolution || 'refund'}</p>
           <p>{item.details || 'No additional details supplied.'}</p>
+          {item.resolution_explanation && <p><strong>Decision explanation:</strong> {item.resolution_explanation}</p>}
+          <p><strong>Return tracking:</strong> {item.return_carrier || 'Not arranged'} {item.return_tracking_number || ''}</p>
           <EvidenceLinks bucket="return-attachments" paths={[
             ...(item.attachment_paths || []),
             ...((item.support_evidence_requests || []).flatMap((request) => request.attachment_paths || [])),
           ]} />
           <p className="support-status">Status: {item.status}</p>
+          {(item.return_status_history || []).map((event) => <p key={event.id}><small>{event.from_status || 'Created'} → {event.to_status} · {date(event.created_at)} {event.note || ''}</small></p>)}
           {can('returns.manage') && <div className="support-actions">
             <label>Status<select value={item.status} onChange={(event) => act(() => updateSupportReturn(item.id, event.target.value, item.admin_note || ''), 'Return status updated.')}>
-              {['requested', 'approved', 'rejected', 'received', 'completed'].map((status) => <option key={status}>{status}</option>)}
+              {['requested', 'under_review', 'approved', 'rejected', 'awaiting_return_shipment', 'return_in_transit', 'item_received', 'refund_processing', 'completed', 'cancelled'].map((status) => <option key={status}>{status}</option>)}
             </select></label>
             {can('evidence.request') && <button type="button" disabled={busy} onClick={() => {
               const note = window.prompt('What additional evidence should the customer provide?');
@@ -156,12 +162,18 @@ export default function SupportPage() {
       {workspace.disputes.length ? workspace.disputes.map((item) => (
         <CaseCard key={item.id} title={`${item.orders?.order_number || 'Order'} · ${item.subject}`} meta={`${item.orders?.customer_name || 'Customer'} · ${item.orders?.email || ''} · ${date(item.created_at)}`}>
           <p>{item.description}</p>
+          <p><strong>Category:</strong> {item.category || item.subject} · <strong>Requested resolution:</strong> {item.requested_resolution || '—'}</p>
+          <p><strong>Order:</strong> {item.orders?.order_number} · <strong>Order status:</strong> {item.orders?.status} · <strong>Order total:</strong> {Number(item.orders?.total || 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</p>
+          {(item.orders?.payments || []).map((payment) => <p key={payment.id}><strong>Payment:</strong> {payment.status} · {payment.reference} · {Number(payment.amount || 0).toLocaleString('en-NG', { style: 'currency', currency: payment.currency || 'NGN' })}</p>)}
+          {(item.orders?.shipments || []).map((shipment) => <p key={shipment.id}><strong>Delivery:</strong> {shipment.status} · {shipment.tracking_number || 'No tracking'} · Delivered {date(shipment.delivered_at)}</p>)}
           <EvidenceLinks bucket="customer-evidence" paths={[
             ...(item.evidence_paths || []),
             ...((item.dispute_messages || []).flatMap((message) => message.attachment_urls || [])),
             ...((item.support_evidence_requests || []).flatMap((request) => request.attachment_paths || [])),
           ]} />
           <p className="support-status">Status: {item.status}</p>
+          {(item.dispute_status_history || []).map((event) => <p key={event.id}><small>{event.from_status || 'Created'} → {event.to_status} · {date(event.created_at)} {event.note || ''}</small></p>)}
+          {(item.dispute_internal_notes || []).map((note) => <div className="support-reply" key={note.id}><small>Internal investigation note · {date(note.created_at)}</small><p>{note.note}</p></div>)}
           {(item.dispute_messages || []).map((message) => (
             <div className="support-reply" key={message.id}><small>{message.sender_id === item.user_id ? 'Customer' : 'Support'} · {date(message.created_at)}</small><p>{message.message}</p></div>
           ))}
@@ -175,9 +187,19 @@ export default function SupportPage() {
             <label>Reply to customer<textarea name="message" rows="3" required placeholder="Write an update or ask a question..." /></label>
             <button disabled={busy}>Send reply</button>
           </form>}
+          {can('disputes.manage') && <form className="support-form" onSubmit={(event) => {
+            event.preventDefault();
+            const note = String(new FormData(event.currentTarget).get('internal_note') || '').trim();
+            if (!note) return;
+            act(() => addSupportDisputeInternalNote(item.id, note), 'Internal investigation note saved (staff only).');
+            event.currentTarget.reset();
+          }}>
+            <label>Staff-only investigation note<textarea name="internal_note" rows="2" required placeholder="Visible only to authorized support staff..." /></label>
+            <button disabled={busy}>Save internal note</button>
+          </form>}
           <div className="support-actions">
             {can('dispute.status.update') && <label>Status<select value={item.status} onChange={(event) => act(() => updateSupportDispute(item.id, event.target.value, item.resolution || ''), 'Dispute status updated.')}>
-              {['open', 'investigating', 'resolved', 'closed'].map((status) => <option key={status}>{status}</option>)}
+              {['open', 'under_review', 'awaiting_customer_response', 'awaiting_internal_investigation', 'resolution_proposed', 'resolved', 'rejected', 'escalated', 'closed'].map((status) => <option key={status}>{status}</option>)}
             </select></label>}
             {can('evidence.request') && can('disputes.manage') && <button type="button" disabled={busy} onClick={() => {
               const note = window.prompt('What additional evidence should the customer provide?');
