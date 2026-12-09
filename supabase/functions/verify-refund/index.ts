@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
       .eq("id", refund_id).single();
     if (error || !refund) return reply({ error: "Refund request not found." }, 404);
     if (refund.provider === "manual") return reply({ error: "This refund was recorded manually and cannot be verified through Paystack." }, 409);
-    if (refund.status !== "processing") return reply({ error: "Only pending provider refunds can be verified." }, 409);
+    if (!["pending", "processing"].includes(refund.status)) return reply({ error: "Only pending provider refunds can be verified." }, 409);
     if (!refund.provider_reference) return reply({ error: "Paystack refund reference is not available yet." }, 409);
 
     const numericProviderId = /^\d+$/.test(String(refund.provider_reference));
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const providerStatus = String(providerRefund.status || "pending").toLowerCase();
     const successful = ["processed", "successful", "success", "completed"].includes(providerStatus);
     const failed = ["failed", "rejected", "cancelled", "needs-attention"].includes(providerStatus);
-    const nextStatus = successful ? "succeeded" : failed ? "failed" : "processing";
+    const nextStatus = successful ? "succeeded" : failed ? "failed" : providerStatus === "pending" ? "pending" : "processing";
 
     const { error: updateError } = await admin.from("refunds").update({
       status: nextStatus,
