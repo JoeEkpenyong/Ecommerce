@@ -1,0 +1,185 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext.jsx';
+import {
+  getSupportWorkspace,
+  replyToEnquiry,
+  replyToDispute,
+  requestCaseEvidence,
+  updateEnquiryStatus,
+  updateSupportDispute,
+  updateSupportReturn,
+} from '../../services/supportService.js';
+import '../../styles/support.css';
+
+const date = (value) => value ? new Date(value).toLocaleString() : '—';
+
+function CaseCard({ title, meta, children }) {
+  return (
+    <article className="support-case">
+      <div className="support-case-heading"><div><h2>{title}</h2><p>{meta}</p></div></div>
+      {children}
+    </article>
+  );
+}
+
+export default function SupportPage() {
+  const { user, isAdmin, supportPermissions } = useAuth();
+  const [section, setSection] = useState('enquiries');
+  const [workspace, setWorkspace] = useState({ enquiries: [], returns: [], disputes: [], orders: [] });
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const can = (permission) => isAdmin || supportPermissions.includes(permission);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      setWorkspace(await getSupportWorkspace());
+    } catch (error) {
+      setNotice(error.message || 'Support cases could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const act = async (callback, success) => {
+    setBusy(true);
+    setNotice('');
+    try {
+      await callback();
+      setNotice(success);
+      await refresh();
+    } catch (error) {
+      setNotice(error.message || 'The support action could not be completed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const renderEnquiries = () => (
+    <div className="support-case-list">
+      {workspace.enquiries.length ? workspace.enquiries.map((item) => (
+        <CaseCard key={item.id} title={item.subject} meta={`${item.name} · ${item.email} · ${date(item.created_at)}`}>
+          <p>{item.message}</p>
+          <p className="support-status">Status: {item.status}</p>
+          {(item.contact_message_replies || []).map((reply) => (
+            <div className="support-reply" key={reply.id}><small>Reply · {date(reply.created_at)}</small><p>{reply.message}</p></div>
+          ))}
+          {can('enquiries.manage') && <form className="support-form" onSubmit={(event) => {
+            event.preventDefault();
+            const message = String(new FormData(event.currentTarget).get('message') || '').trim();
+            if (!message) return;
+            act(() => replyToEnquiry(item.id, message), 'Reply sent to the enquiry thread.');
+            event.currentTarget.reset();
+          }}>
+            <label>Reply to customer<textarea name="message" rows="3" required placeholder="Write a helpful response..." /></label>
+            <button disabled={busy}>Send reply</button>
+          </form>}
+          {can('support.status.update') && <label className="support-inline-field">Enquiry status
+            <select value={item.status} onChange={(event) => act(() => updateEnquiryStatus(item.id, event.target.value), 'Enquiry status updated.')}>
+              {['new', 'in_progress', 'resolved'].map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+            </select>
+          </label>}
+        </CaseCard>
+      )) : <p>No customer enquiries are currently available to this support account.</p>}
+    </div>
+  );
+
+  const renderReturns = () => (
+    <div className="support-case-list">
+      {workspace.returns.length ? workspace.returns.map((item) => (
+        <CaseCard key={item.id} title={`${item.orders?.order_number || 'Order'} · ${item.reason}`} meta={`${item.orders?.customer_name || 'Customer'} · ${item.orders?.email || ''} · ${date(item.created_at)}`}>
+          <p>{item.details || 'No additional details supplied.'}</p>
+          <p className="support-status">Status: {item.status}</p>
+          {can('returns.manage') && <div className="support-actions">
+            <label>Status<select defaultValue={item.status} onChange={(event) => act(() => updateSupportReturn(item.id, event.target.value, item.admin_note || ''), 'Return status updated.')}>
+              {['requested', 'approved', 'rejected', 'received', 'completed'].map((status) => <option key={status}>{status}</option>)}
+            </select></label>
+            <button type="button" disabled={busy} onClick={() => {
+              const note = window.prompt('What additional evidence should the customer provide?');
+              if (note?.trim()) act(() => requestCaseEvidence('return', item.id, note), 'Evidence request sent to the customer.');
+            }} disabled={!can('evidence.request') || busy}>Request evidence</button>
+          </div>}
+        </CaseCard>
+      )) : <p>No return requests are currently available to this support account.</p>}
+    </div>
+  );
+
+  const renderDisputes = () => (
+    <div className="support-case-list">
+      {workspace.disputes.length ? workspace.disputes.map((item) => (
+        <CaseCard key={item.id} title={`${item.orders?.order_number || 'Order'} · ${item.subject}`} meta={`${item.orders?.customer_name || 'Customer'} · ${item.orders?.email || ''} · ${date(item.created_at)}`}>
+          <p>{item.description}</p>
+          <p className="support-status">Status: {item.status}</p>
+          {(item.dispute_messages || []).map((message) => (
+            <div className="support-reply" key={message.id}><small>{message.sender_id === item.user_id ? 'Customer' : 'Support'} · {date(message.created_at)}</small><p>{message.message}</p></div>
+          ))}
+          {can('disputes.manage') && <form className="support-form" onSubmit={(event) => {
+            event.preventDefault();
+            const message = String(new FormData(event.currentTarget).get('message') || '').trim();
+            if (!message) return;
+            act(() => replyToDispute(item.id, message), 'Dispute response sent.');
+            event.currentTarget.reset();
+          }}>
+            <label>Reply to customer<textarea name="message" rows="3" required placeholder="Write an update or ask a question..." /></label>
+            <button disabled={busy}>Send reply</button>
+          </form>}
+          <div className="support-actions">
+            {can('dispute.status.update') && <label>Status<select value={item.status} onChange={(event) => act(() => updateSupportDispute(item.id, event.target.value, item.resolution || ''), 'Dispute status updated.')}>
+              {['open', 'investigating', 'resolved', 'closed'].map((status) => <option key={status}>{status}</option>)}
+            </select></label>}
+            {can('evidence.request') && <button type="button" disabled={busy} onClick={() => {
+              const note = window.prompt('What additional evidence should the customer provide?');
+              if (note?.trim()) act(() => requestCaseEvidence('dispute', item.id, note), 'Evidence request sent to the customer.');
+            }}>Request evidence</button>}
+          </div>
+        </CaseCard>
+      )) : <p>No disputes are currently available to this support account.</p>}
+    </div>
+  );
+
+  const renderOrders = () => (
+    <div className="support-case-list">
+      {workspace.orders.length ? workspace.orders.map((order) => (
+        <CaseCard key={order.id} title={order.order_number} meta={`${order.customer_name} · ${order.email} · ${date(order.created_at)}`}>
+          <p>Order status: {order.status} · Total: {Number(order.total || 0).toLocaleString('en-NG', { style: 'currency', currency: order.currency || 'NGN' })}</p>
+          <ul>{(order.order_items || []).map((line, index) => <li key={index}>{line.product_name} × {line.quantity}</li>)}</ul>
+          {order.profiles?.phone && <p>Customer phone: {order.profiles.phone}</p>}
+        </CaseCard>
+      )) : <p>No orders linked to active support cases are available.</p>}
+    </div>
+  );
+
+  const tabs = [
+    ['enquiries', 'Enquiries', 'enquiries.manage'],
+    ['returns', 'Returns', 'returns.manage'],
+    ['disputes', 'Disputes', 'disputes.manage'],
+    ['orders', 'Orders', 'orders.view'],
+  ];
+
+  return (
+    <main className="support-page">
+      <header className="support-heading">
+        <span>SHOP.CO CUSTOMER CARE</span>
+        <h1>Support workspace</h1>
+        <p>Review customer cases, respond to enquiries and keep support statuses up to date.</p>
+        <small>Signed in as {user?.email || 'support staff'}</small>
+      </header>
+      {notice && <p className="support-notice" role="status">{notice}</p>}
+      <nav className="support-tabs" aria-label="Support sections">
+        {tabs.filter(([, , permission]) => can(permission)).map(([key, label]) => (
+          <button key={key} className={section === key ? 'active' : ''} onClick={() => setSection(key)}>{label}</button>
+        ))}
+      </nav>
+      {loading ? <p>Loading support cases...</p> : (
+        section === 'enquiries' ? renderEnquiries()
+          : section === 'returns' ? renderReturns()
+            : section === 'disputes' ? renderDisputes()
+              : renderOrders()
+      )}
+    </main>
+  );
+}
