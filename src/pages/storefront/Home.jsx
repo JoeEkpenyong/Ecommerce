@@ -175,7 +175,7 @@ export default function Home() {
         </div>
       </section>
 
-      {promotionalBanners.filter((banner) => banner.placement === 'promotion').map((banner) => <section className="home-promo-strip" key={banner.id}>
+      {sectionContent.special_offers?.enabled !== false && promotionalBanners.filter((banner) => banner.placement === 'promotion').map((banner) => <section className="home-promo-strip" key={banner.id}>
         {banner.image_url && <img src={banner.image_url} alt="" loading="lazy" />}
         <div><h2>{banner.title}</h2>{banner.subtitle && <p>{banner.subtitle}</p>}{banner.link_url && <a href={banner.link_url}>Shop promotion</a>}</div>
       </section>)}
