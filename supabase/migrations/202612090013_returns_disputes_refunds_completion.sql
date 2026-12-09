@@ -18,6 +18,10 @@ values
 ),'Customer dispute submission policy')
 on conflict(setting_key) do nothing;
 
+drop policy if exists "public reads published return policies" on public.store_settings;
+create policy "public reads published return policies" on public.store_settings for select
+using(setting_key in ('return_policy','dispute_policy'));
+
 -- The original enum only supported five return states. Text + a named check
 -- allows the complete return lifecycle without requiring unsafe enum surgery.
 alter table public.returns alter column status drop default;
@@ -266,12 +270,15 @@ grant execute on function public.request_shopco_dispute(uuid,uuid,text,text,text
 
 -- Communication threads: customers and support may reply only to their own case.
 drop policy if exists "support staff send dispute messages" on public.dispute_messages;
+drop policy if exists "customers create own dispute messages" on public.dispute_messages;
 create policy "case owners and support send dispute messages" on public.dispute_messages for insert to authenticated
 with check(sender_id=auth.uid() and exists(
   select 1 from public.disputes d where d.id=dispute_id
     and (d.user_id=auth.uid() or public.has_support_permission('disputes.manage'))
 ));
 drop policy if exists "customers read own dispute messages" on public.dispute_messages;
+drop policy if exists "customers read own dispute messages" on public.dispute_messages;
+drop policy if exists "support staff view dispute messages" on public.dispute_messages;
 create policy "case owners and support read dispute messages" on public.dispute_messages for select to authenticated
 using(exists(select 1 from public.disputes d where d.id=dispute_id
   and (d.user_id=auth.uid() or public.has_support_permission('disputes.manage'))));
