@@ -6,6 +6,7 @@ import { addToCart, readCart, isProductWishlisted, toggleWishlist, getProductAva
 import { fetchProducts, normalizeStoreProduct } from '../../services/databaseService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/Shop.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const sizes = ['XX-Small', 'X-Small', 'Small', 'Medium', 'Large', 'X-Large', 'XX-Large', '3X-Large', '4X-Large'];
 const colors = [
@@ -241,7 +242,7 @@ export default function Shop() {
     setPage(1);
   };
 
-  if (productsLoading) return <main className="shop-category-page"><p role="status">Loading products...</p></main>;
+  if (productsLoading) return <main className="shop-category-page"><SkeletonLoader variant="products" label="Loading products" count={8} /></main>;
   if (productsError) return <main className="shop-category-page"><p role="alert">{productsError}</p></main>;
 
   return (
