@@ -9,6 +9,7 @@ import { getPublishedProductReviews, isCustomerWishlistProductSaved, toggleCusto
 import { loadCustomerCart, persistCustomerCart } from '../../services/cartService.js';
 import { supabase } from '../../config/supabase.js';
 import '../../styles/ProductDetails.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 function Stars({ rating = 5 }) {
   const fullStars = Math.floor(rating);
@@ -46,7 +47,7 @@ export default function ProductDetails() {
     return () => { active = false; };
   }, [productId]);
 
-  if (loading) return <main className="product-detail-page"><p role="status">Loading product...</p></main>;
+  if (loading) return <main className="product-detail-page"><SkeletonLoader variant="product-detail" label="Loading product details" /></main>;
   if (loadError || !product) return <main className="product-detail-page"><p role="alert">{loadError || 'This product is not available.'}</p><Link to="/shop">Back to shop</Link></main>;
 
   return <ProductDetailsContent product={product} catalogueProducts={catalogueProducts} />;
