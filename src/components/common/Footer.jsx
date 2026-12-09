@@ -40,7 +40,7 @@ export default function Footer() {
       </div>
       <div className="footer-main">
         <div className="footer-about">
-          <Link className="brand-logo" to="/">{storeContent.logo_text || 'SHOP.CO'}</Link>
+          <Link className="brand-logo" to="/">{storeContent.logo_url ? <img src={storeContent.logo_url} alt={storeContent.logo_text || 'SHOP.CO'} /> : storeContent.logo_text || 'SHOP.CO'}</Link>
           <p>{footerContent.description || "We have clothes that suit your style and which you're proud to wear. From women to men."}</p>
           <div className="social-links" aria-label="Social media">
             <a href="https://x.com" aria-label="X">
