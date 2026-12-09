@@ -34,20 +34,26 @@ Deno.serve(async (req) => {
     if (refund.status !== "processing") return reply({ error: "Only pending provider refunds can be verified." }, 409);
     if (!refund.provider_reference) return reply({ error: "Paystack refund reference is not available yet." }, 409);
 
-    const response = await fetch("https://api.paystack.co/refund/" + encodeURIComponent(refund.provider_reference), {
-      headers: { Authorization: "Bearer " + secret },
-    });
+    const numericProviderId = /^\\d+$/.test(String(refund.provider_reference));
+    const endpoint = numericProviderId
+      ? "https://api.paystack.co/refund/" + encodeURIComponent(refund.provider_reference)
+      : "https://api.paystack.co/refund?reference=" + encodeURIComponent(refund.provider_reference);
+    const response = await fetch(endpoint, { headers: { Authorization: "Bearer " + secret } });
     const body = await response.json();
     if (!response.ok || !body.status) return reply({ error: body.message || "Paystack refund status could not be verified." }, 502);
+    const providerRefund = Array.isArray(body.data)
+      ? body.data.find((item: any) => item.reference === refund.provider_reference) || body.data[0]
+      : body.data;
+    if (!providerRefund) return reply({ error: "Paystack has not returned a refund record for this reference yet." }, 404);
 
-    const providerStatus = String(body.data?.status || "pending").toLowerCase();
+    const providerStatus = String(providerRefund.status || "pending").toLowerCase();
     const successful = ["processed", "successful", "success", "completed"].includes(providerStatus);
     const failed = ["failed", "rejected", "cancelled"].includes(providerStatus);
     const nextStatus = successful ? "succeeded" : failed ? "failed" : "processing";
 
     const { error: updateError } = await admin.from("refunds").update({
       status: nextStatus,
-      provider_response: body,
+      provider_response: providerRefund,
       processed_at: successful ? new Date().toISOString() : null,
     }).eq("id", refund.id);
     if (updateError) throw updateError;
