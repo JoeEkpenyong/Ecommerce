@@ -51,17 +51,17 @@ export async function fetchWishlistItems(user) {
     if (!supabase) return localItems.map((product) => ({ product, availability: 'Availability not listed', availableQuantity: null }));
     const slugs = localItems.map((item) => item.slug || slugify(item.name));
     const { data, error } = await supabase.from('products')
-      .select('id,slug,active,inventory(quantity_on_hand,quantity_reserved)').in('slug', slugs);
+      .select('id,slug,active,inventory(variant_id,quantity_on_hand,quantity_reserved),product_variants(id,size,color,active)').in('slug', slugs);
     if (error) throw error;
     return localItems.map((product) => {
       const row = data?.find((entry) => entry.slug === (product.slug || slugify(product.name)));
       const availableQuantity = (row?.inventory || []).reduce((sum, stock) => sum + Math.max(0, Number(stock.quantity_on_hand || 0) - Number(stock.quantity_reserved || 0)), 0);
-      return { product, databaseId: row?.id, availableQuantity, availability: !row?.active ? 'Unavailable' : availableQuantity > 0 ? 'In stock' : 'Out of stock' };
+      return { product, databaseId: row?.id, variants: row?.product_variants || [], inventory: row?.inventory || [], availableQuantity, availability: !row?.active ? 'Unavailable' : availableQuantity > 0 ? 'In stock' : 'Out of stock' };
     });
   }
   if (!supabase) throw new Error('Supabase is not configured.');
   const { data, error } = await supabase.from('wishlists')
-    .select('id,product_id,created_at,products(id,name,slug,price,currency,image_url,images,sizes,colors,active,inventory(quantity_on_hand,quantity_reserved))')
+    .select('id,product_id,created_at,products(id,name,slug,price,currency,image_url,images,sizes,colors,active,inventory(variant_id,quantity_on_hand,quantity_reserved),product_variants(id,size,color,active))')
     .eq('user_id', user.id).order('created_at', { ascending: false });
   if (error) throw error;
   return (data || []).map((entry) => {
@@ -74,6 +74,8 @@ export async function fetchWishlistItems(user) {
       product: localProduct ? { ...localProduct, ...product, id: localProduct.id, image: product.image_url || localProduct.image } : product,
       availability: !product?.active ? 'Unavailable' : availableQuantity > 0 ? 'In stock' : 'Out of stock',
       availableQuantity,
+      variants: product?.product_variants || [],
+      inventory: product?.inventory || [],
     };
   }).filter((entry) => entry.product);
 }
