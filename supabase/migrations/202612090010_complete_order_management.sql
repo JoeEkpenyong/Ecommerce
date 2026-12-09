@@ -149,7 +149,7 @@ begin
     when 'ready_for_dispatch' then new_state in ('shipped','cancelled')
     when 'shipped' then new_state in ('out_for_delivery','delivered','returned')
     when 'out_for_delivery' then new_state in ('delivered','returned')
-    when 'delivered' then new_state in ('return_requested','refund_processing')
+    when 'delivered' then new_state in ('return_requested','returned','refund_processing')
     when 'return_requested' then new_state in ('returned','refund_processing','delivered')
     when 'returned' then new_state in ('refund_processing','refunded')
     when 'refund_processing' then new_state in ('refunded')
