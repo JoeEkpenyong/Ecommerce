@@ -7,6 +7,7 @@ import {
   getCustomerSupportRecords,
   sendCustomerDisputeMessage,
   createCustomerRefundRequest,
+  fulfilSupportEvidenceRequest,
 } from '../../services/customerAccountService.js';
 import '../../styles/account.css';
 
@@ -23,6 +24,7 @@ export default function SupportRequests() {
   const [threads, setThreads] = useState({});
   const [messages, setMessages] = useState({});
   const [messageFiles, setMessageFiles] = useState({});
+  const [evidenceFiles, setEvidenceFiles] = useState({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
@@ -83,6 +85,33 @@ export default function SupportRequests() {
     }
   };
 
+  const submitEvidence = async (event, request) => {
+    event.preventDefault();
+    const selectedFiles = evidenceFiles[request.id] || [];
+    if (!selectedFiles.length) {
+      setNotice('Choose at least one file to submit.');
+      return;
+    }
+    setBusy(true);
+    setNotice('');
+    try {
+      const paths = [];
+      const type = request.case_type === 'return' ? 'returns' : 'disputes';
+      for (const file of selectedFiles) {
+        const uploaded = await uploadCustomerAttachment(file, type, request.case_id);
+        paths.push(uploaded.path);
+      }
+      await fulfilSupportEvidenceRequest(request.id, paths);
+      setEvidenceFiles((current) => ({ ...current, [request.id]: [] }));
+      await refresh();
+      setNotice('Your additional evidence was submitted securely to customer support.');
+    } catch (error) {
+      setNotice(error.message || 'Your evidence could not be submitted.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const sendMessage = async (event, disputeId) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -129,6 +158,24 @@ export default function SupportRequests() {
           <small>JPG, PNG, WebP or PDF. Maximum 15 MB per file.</small>
           <button className="account-primary" disabled={busy || !orders.length}>{busy ? 'Submitting...' : 'Submit request'}</button>
         </form>
+      </section>
+
+      <section className="account-content" style={{ marginTop: 22 }}>
+        <h2>Additional evidence requested by support</h2>
+        {records.evidenceRequests?.filter((request) => request.status === 'pending').length ? records.evidenceRequests.filter((request) => request.status === 'pending').map((request) => (
+          <article className="account-record" key={request.id}>
+            <strong>{request.case_type === 'return' ? 'Return request' : 'Dispute'} · Evidence needed</strong>
+            <p>{request.request_note}</p>
+            <small>Requested {new Date(request.created_at).toLocaleString()}</small>
+            <form className="account-form" onSubmit={(event) => submitEvidence(event, request)}>
+              <label className="field-full">Upload requested evidence
+                <input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={(event) => setEvidenceFiles((current) => ({ ...current, [request.id]: Array.from(event.target.files || []) }))} />
+              </label>
+              <button className="account-primary" disabled={busy}>Submit evidence</button>
+            </form>
+          </article>
+        )) : <p>You have no outstanding evidence requests.</p>}
       </section>
 
       <section className="account-content" style={{ marginTop: 22 }}>
