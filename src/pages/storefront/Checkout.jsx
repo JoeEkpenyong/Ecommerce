@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { readSession, writeSession } from '../../utils/storage.js';
 import { validateFields, requiredRule, phoneRule } from '../../utils/validation.js';
-import { createCheckoutOrder, beginPaystackPayment, getMyAddresses, previewCheckoutQuote, saveMyAddress } from '../../services/commerceService.js';
+import { createCheckoutOrder, beginPaystackPayment, getMyAddresses, getShippingRates, previewCheckoutQuote, saveMyAddress } from '../../services/commerceService.js';
 import { loadCustomerCart } from '../../services/cartService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/checkout.css';
@@ -42,9 +42,14 @@ export default function Checkout() {
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [saveAddressForLater, setSaveAddressForLater] = useState(false);
+  const [shippingOptions, setShippingOptions] = useState([]);
+  const [shippingQuoteId, setShippingQuoteId] = useState('');
+  const [selectedShippingRateKey, setSelectedShippingRateKey] = useState('');
+  const [shippingLoading, setShippingLoading] = useState(false);
   const { user } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
+  const selectedShippingRate = shippingOptions.find((rate) => rate.courier_id + ':' + rate.service_code === selectedShippingRateKey) || null;
 
   useEffect(() => {
     if (!user) return;
@@ -83,20 +88,65 @@ export default function Checkout() {
   }, []);
 
   useEffect(() => {
-    if (!user || !items.length) {
+    if (!user || !items.length || !selectedShippingRate || !shippingQuoteId) {
       setQuote(null);
       return;
     }
     let active = true;
     setQuoteLoading(true);
-    previewCheckoutQuote({ items: quoteItems(items), couponCode })
+    previewCheckoutQuote({ items: quoteItems(items), couponCode, shippingFee: selectedShippingRate.amount })
       .then((nextQuote) => { if (active) setQuote(nextQuote); })
       .catch((error) => { if (active) { setQuote(null); setNotice(error.message || 'Current prices and stock could not be checked.'); } })
       .finally(() => { if (active) setQuoteLoading(false); });
     return () => { active = false; };
-  }, [user?.id, items, couponCode]);
+  }, [user?.id, items, couponCode, selectedShippingRate?.amount, shippingQuoteId]);
 
-  const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  const update = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    if (['address', 'addressLine2', 'city', 'state', 'postalCode', 'country', 'phone', 'firstName', 'lastName', 'deliveryInstructions'].includes(name)) {
+      setSelectedAddressId('');
+      setShippingOptions([]);
+      setShippingQuoteId('');
+      setSelectedShippingRateKey('');
+    }
+  };
+
+  const loadShippingOptions = async () => {
+    setNotice('');
+    const recipientName = (form.firstName + ' ' + form.lastName).trim();
+    if (!recipientName || !form.phone || !form.address || !form.city || !form.state || !form.country) {
+      const message = 'Complete your name, phone number and delivery address before requesting delivery options.';
+      setNotice(message);
+      notify(message, 'warning');
+      return;
+    }
+    setShippingLoading(true);
+    setShippingOptions([]);
+    setShippingQuoteId('');
+    setSelectedShippingRateKey('');
+    setQuote(null);
+    try {
+      const result = await getShippingRates({
+        items: quoteItems(items),
+        recipient: {
+          name: recipientName, phone: form.phone, address_line1: form.address,
+          address_line2: form.addressLine2, city: form.city, state: form.state,
+          postal_code: form.postalCode, country: form.country,
+          delivery_instructions: form.deliveryInstructions,
+        },
+      });
+      setShippingOptions(result.rates);
+      setShippingQuoteId(result.shipping_quote_id);
+      if (!result.rates.length) throw new Error('No delivery services are available for this address.');
+      setNotice('Choose a courier and delivery service to continue.');
+    } catch (error) {
+      setNotice(error.message || 'Delivery options could not be loaded.');
+      notify(error.message || 'Delivery options could not be loaded.', 'error');
+    } finally {
+      setShippingLoading(false);
+    }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -123,7 +173,8 @@ export default function Checkout() {
 
     setLoading(true);
     try {
-      const latestQuote = await previewCheckoutQuote({ items: quoteItems(items), couponCode });
+      if (!selectedShippingRate || !shippingQuoteId) throw new Error('Request and select a delivery option before confirming your order.');
+      const latestQuote = await previewCheckoutQuote({ items: quoteItems(items), couponCode, shippingFee: selectedShippingRate.amount });
       if (!latestQuote.available) {
         setQuote(latestQuote);
         const message = 'One or more products no longer have enough stock. Update your cart before paying.';
@@ -171,6 +222,9 @@ export default function Checkout() {
         },
         couponCode,
         expectedQuote: latestQuote,
+        shippingQuoteId,
+        shippingServiceCode: selectedShippingRate.service_code,
+        shippingCourierId: selectedShippingRate.courier_id,
       });
       await beginPaystackPayment(order.id);
     } catch (error) {
@@ -225,11 +279,17 @@ export default function Checkout() {
                     lastName: nameParts.join(' '),
                     phone: selected.phone || '',
                     address: selected.address_line1 || '',
+                    addressLine2: selected.address_line2 || '',
+                    deliveryInstructions: selected.delivery_instructions || '',
                     city: selected.city || '',
                     state: selected.state || '',
                     postalCode: selected.postal_code || '',
                     country: selected.country || 'Nigeria',
                   }));
+                  setShippingOptions([]);
+                  setShippingQuoteId('');
+                  setSelectedShippingRateKey('');
+                  setQuote(null);
                 }}>
                   <option value="">Enter a new address</option>
                   {savedAddresses.map((address) => <option key={address.id} value={address.id}>{address.recipient_name} — {address.address_line1}, {address.city}</option>)}
@@ -245,8 +305,29 @@ export default function Checkout() {
               {!selectedAddressId && <label className="field-full checkout-save-address"><input type="checkbox" checked={saveAddressForLater} onChange={(event) => setSaveAddressForLater(event.target.checked)} /> Save this address to my account for future orders</label>}
             </div>
           </section>
+          <section className="checkout-card">
+            <div className="checkout-section-heading"><span>03</span><div><h2>Delivery options</h2><p>Compare available couriers and estimated delivery times.</p></div></div>
+            <button type="button" className="checkout-primary-button" onClick={loadShippingOptions} disabled={shippingLoading}>
+              {shippingLoading ? 'Finding delivery options…' : 'Get delivery options'}
+            </button>
+            {shippingOptions.length > 0 && <div className="checkout-delivery-options">
+              {shippingOptions.map((rate) => {
+                const key = rate.courier_id + ':' + rate.service_code;
+                return <label className="checkout-delivery-option" key={key}>
+                  <input type="radio" name="shippingRate" checked={selectedShippingRateKey === key} onChange={() => setSelectedShippingRateKey(key)} />
+                  <span><strong>{rate.courier_name}</strong><small>{rate.delivery_eta || 'Delivery estimate unavailable'}{rate.service_type ? ' · ' + rate.service_type : ''}</small></span>
+                  <b>{money(rate.amount)}</b>
+                </label>;
+              })}
+            </div>}
+            {shippingQuoteId && <p className="checkout-shipping-note">Delivery rates are reserved for a limited time. Request new rates if this quote expires.</p>}
+          </section>
+          <section className="checkout-card">
+            <div className="checkout-section-heading"><span>04</span><div><h2>Payment method</h2><p>Payments are securely processed by Paystack.</p></div></div>
+            <label className="checkout-payment-method"><input type="radio" name="paymentMethod" checked readOnly /> <span><strong>Paystack</strong><small>Card, bank transfer and other methods available through Paystack.</small></span></label>
+          </section>
           <section className="checkout-card checkout-coupon-card">
-            <div className="checkout-section-heading"><span>03</span><div><h2>Discount coupon</h2><p>Coupon eligibility and discount are verified by the store server.</p></div></div>
+            <div className="checkout-section-heading"><span>05</span><div><h2>Discount coupon</h2><p>Coupon eligibility and discount are verified by the store server.</p></div></div>
             <label className="checkout-coupon-field">Coupon code
               <input value={couponCode} onChange={(event) => setCouponCode(event.target.value)} placeholder="Enter coupon code" />
             </label>
@@ -264,7 +345,7 @@ export default function Checkout() {
                 <img src={localProduct?.image || line.image_url || ''} alt={line.product_name} />
                 <div>
                   <strong>{line.product_name}</strong>
-                  <small>{line.size || 'No size'} · Qty {line.quantity}</small>
+                  <small>{[line.size, line.color].filter(Boolean).join(' · ') || 'Standard'} · Qty {line.quantity}</small>
                   {quote && <small className={line.available ? 'checkout-stock-ok' : 'checkout-stock-warning'}>{line.available ? `In stock: ${line.available_quantity}` : `Only ${line.available_quantity || 0} available`}</small>}
                 </div>
                 <b>{quote ? money(line.line_subtotal) : '—'}</b>
@@ -274,10 +355,11 @@ export default function Checkout() {
           <div className="checkout-total-row"><span>Subtotal</span><strong>{quote ? money(quote.subtotal) : 'Checking…'}</strong></div>
           <div className="checkout-total-row"><span>Discount</span><strong>{quote ? `−${money(quote.discount)}` : '—'}</strong></div>
           <div className="checkout-total-row checkout-shipping-row"><span>Shipping</span><strong>{quote ? money(quote.shipping_fee) : 'Checking…'}</strong></div>
+          <div className="checkout-total-row"><span>Tax</span><strong>{quote ? money(quote.tax_amount || 0) : '—'}</strong></div>
           <div className="checkout-total-row checkout-grand-total"><span>Total</span><strong>{quote ? money(quote.total) : 'Checking…'}</strong></div>
           {quote?.coupon_code && <p className="checkout-shipping-note">Coupon {quote.coupon_code} applied.</p>}
           {quote && !quote.available && <p className="checkout-notice" role="alert">Some items are unavailable in the requested quantity.</p>}
-          <button className="checkout-primary-button checkout-submit" type="submit" form="checkout-form" disabled={loading || quoteLoading || !user || !quote || !quote.available}>
+          <button className="checkout-primary-button checkout-submit" type="submit" form="checkout-form" disabled={loading || quoteLoading || !user || !quote || !quote.available || !selectedShippingRate}>
             {loading ? 'Preparing secure payment...' : 'Confirm order & continue to payment →'}
           </button>
           <Link to="/cart">← Return to cart</Link>
