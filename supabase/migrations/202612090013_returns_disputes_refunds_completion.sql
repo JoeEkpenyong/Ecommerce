@@ -593,6 +593,61 @@ drop policy if exists "refund managers read linked disputes" on public.disputes;
 create policy "refund managers read linked disputes" on public.disputes for select to authenticated
 using(public.admin_has_permission('refunds.manage'));
 
+
+-- Evidence requests notify the customer and move an active dispute into the response queue.
+create or replace function public.support_request_evidence(
+  p_case_type text,p_case_id uuid,p_request_note text
+) returns public.support_evidence_requests
+language plpgsql security definer set search_path=public as $body$
+declare case_customer uuid; case_order uuid; current_case_status text; result_row public.support_evidence_requests%rowtype;
+begin
+  if not public.has_support_permission('evidence.request') then raise exception 'Evidence-request permission required.'; end if;
+  if length(trim(coalesce(p_request_note,'')))<3 then raise exception 'Explain what evidence is required.'; end if;
+  if p_case_type='return' then
+    if not public.has_support_permission('returns.manage') then raise exception 'Return permission required.'; end if;
+    select user_id,order_id into case_customer,case_order from public.returns where id=p_case_id;
+  elsif p_case_type='dispute' then
+    if not public.has_support_permission('disputes.manage') then raise exception 'Dispute permission required.'; end if;
+    select user_id,order_id,status into case_customer,case_order,current_case_status from public.disputes where id=p_case_id for update;
+    if current_case_status in ('resolved','rejected','closed') then raise exception 'Closed disputes cannot request more evidence.'; end if;
+    if current_case_status in ('open','under_review','awaiting_internal_investigation','resolution_proposed') then
+      update public.disputes set status='awaiting_customer_response' where id=p_case_id;
+    end if;
+  else
+    raise exception 'Invalid support case type.';
+  end if;
+  if case_customer is null then raise exception 'Support case not found.'; end if;
+  insert into public.support_evidence_requests(case_type,case_id,customer_id,requested_by,request_note)
+  values(p_case_type,p_case_id,case_customer,auth.uid(),trim(p_request_note))
+  returning * into result_row;
+  insert into public.notifications(user_id,title,message)
+  values(case_customer,'Additional evidence requested','SHOP.CO support requested more information: '||trim(p_request_note));
+  return result_row;
+end $body$;
+revoke all on function public.support_request_evidence(text,uuid,text) from public,anon;
+grant execute on function public.support_request_evidence(text,uuid,text) to authenticated;
+
+create or replace function public.resume_shopco_case_after_evidence()
+returns trigger language plpgsql security definer set search_path=public as $body$
+begin
+  if old.status='pending' and new.status='fulfilled' then
+    if new.case_type='dispute' then
+      update public.disputes set status='under_review'
+      where id=new.case_id and user_id=new.customer_id and status='awaiting_customer_response';
+    end if;
+    insert into public.notifications(user_id,title,message)
+    values(new.customer_id,'Evidence submitted','Your additional evidence has been attached to the support case.');
+  end if;
+  return new;
+end $body$;
+drop trigger if exists resume_shopco_case_after_evidence on public.support_evidence_requests;
+create trigger resume_shopco_case_after_evidence after update of status on public.support_evidence_requests
+for each row execute function public.resume_shopco_case_after_evidence();
+
+drop trigger if exists audit_support_evidence_requests on public.support_evidence_requests;
+create trigger audit_support_evidence_requests after insert or update or delete on public.support_evidence_requests
+for each row execute function public.write_audit_log();
+
 -- Extend the immutable audit trail to the new case-history and private-note tables.
 do $
 declare t text;
