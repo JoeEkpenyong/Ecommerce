@@ -1,6 +1,6 @@
 # SHOP.CO E-Commerce
 
-React + Vite storefront with Supabase authentication and customer/admin interface scaffolding.
+React + Vite storefront with Supabase authentication, customer accounts, commerce operations, administrator tools and a restricted customer-support workspace.
 
 ## Run locally
 
@@ -18,46 +18,63 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 
 Restart the Vite server after changing environment variables.
 
-## Current application features
+## Apply database migrations
 
-- Responsive storefront, product catalogue, filters, product details and cart.
-- Customer registration, login and password reset through Supabase Auth when configured.
-- Customer profile, order history and wishlist screens.
-- Checkout creates an unpaid local demonstration order and clears the cart.
-- Contact messages and newsletter signups are stored in the current browser.
-- Admin catalogue, order status and customer screens are browser-local demonstration tools.
-- Admin routes require the signed-in user's Supabase `app_metadata.role` to equal `admin`.
+Link the Supabase CLI to the correct project, then apply the migrations:
 
-## Important production requirements
-
-The local demonstration storage is not a production database. Browser-local orders, product changes, contact messages, newsletter subscriptions and profile details do not sync between devices and can be cleared by the user.
-
-Before accepting real orders:
-1. Add and apply Supabase database migrations for products, profiles, orders and order items.
-2. Add Row Level Security policies so customers can only read their own records and administrators have server-verified privileges.
-3. Set administrator roles using a trusted server or the Supabase SQL editor. Do not set admin roles from client-side code.
-4. Implement a server-side payment flow (for example, a Paystack Edge Function), verify payment callbacks/webhooks, and only mark orders paid after server verification.
-5. Connect transactional email, contact support and newsletter subscription delivery.
-6. Configure shipping, taxes, currency and real inventory rules.
-
-To grant an account administrator access for testing, use the Supabase SQL editor with the actual account email:
-
-```sql
-update auth.users
-set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
-where email = 'admin@example.com';
+```bash
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
 ```
 
-The administrator must sign out and sign in again for the updated app metadata to appear in the session. Use this only for a trusted account.
+Never put the Supabase service-role key in browser code or commit it to GitHub.
 
-## Project structure
+## Roles and access
 
-- `src/pages/storefront/` — public shopping pages
-- `src/pages/auth/` — login and registration
-- `src/pages/account/` — customer account pages
-- `src/pages/admin/` — administration screens
-- `src/components/` — reusable interface components
-- `src/context/` — authentication state
-- `src/services/` — browser storage and store operations
-- `src/styles/` — page and component styles
-- `supabase/` — database migrations and Edge Functions
+SHOP.CO uses database-backed roles stored in `public.profiles.role`:
+
+- **Customer** — can access their own profile, addresses, orders, returns, disputes, refund requests and support conversations.
+- **Support staff** — can be granted selected customer-service permissions. Support staff can view customer information and orders linked to active support cases, respond to enquiries, review returns, investigate disputes, request evidence and update permitted support statuses.
+- **Administrator** — has administrator access according to the assigned administrator modules. Financial operations, refunds, payment records, inventory administration, account-role management and sensitive store settings remain administrator-only.
+
+### Support staff permissions
+
+An administrator can grant or revoke support access from **Admin → Administrators**. Available support permissions are:
+
+- View relevant customer information.
+- View orders linked to support cases.
+- Respond to customer enquiries.
+- Review return requests.
+- Investigate disputes and reply to customers.
+- Request additional evidence.
+- Update enquiry statuses.
+- Update dispute statuses.
+
+Support staff use the `/support` workspace. Customers can view replies to signed-in enquiries and respond to evidence requests under **Account → Support requests**.
+
+Permissions are enforced by Supabase Row Level Security (RLS), database functions and private-storage policies. Hiding a button in React is not the security boundary. Support staff do not receive payment/refund permissions or access to sensitive administrative settings.
+
+## Main application areas
+
+- `src/pages/storefront/` — public shopping pages, product catalogue, cart and checkout.
+- `src/pages/auth/` — login, registration and password recovery.
+- `src/pages/account/` — customer profile, orders, returns, disputes and support requests.
+- `src/pages/admin/` — administrator dashboard and management screens.
+- `src/pages/support/` — restricted support workspace.
+- `src/components/` — reusable interface components.
+- `src/context/` — authentication and shared application state.
+- `src/services/` — Supabase data access and business operations.
+- `src/styles/` — page and component styles.
+- `supabase/migrations/` — database schema, RLS policies and secure database functions.
+- `supabase/functions/` — server-side checkout, payment and operational functions.
+
+## Security notes
+
+- Customer access is restricted to their own records.
+- Support staff access is limited to customer-service records and the permissions granted to their account.
+- Support staff cannot process refunds, manage payments, change administrator roles, adjust inventory or change sensitive store settings.
+- Refund and payment processing must remain in trusted server-side functions.
+- Private customer evidence is stored in private Supabase Storage buckets. Support staff can access evidence only for cases they are permitted to review.
+- Administrative and support changes are recorded in the audit log where configured.
+
+Review all Supabase migrations and RLS policies in the target project before enabling real customer traffic.
