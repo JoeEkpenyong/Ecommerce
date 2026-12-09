@@ -10,7 +10,7 @@ import {
   updateSupportDispute,
   updateSupportReturn,
 } from '../../services/supportService.js';
-import { createAttachmentSignedUrl } from '../../services/storageService.js';
+import { createAttachmentSignedUrl, uploadCustomerAttachment } from '../../services/storageService.js';
 import '../../styles/support.css';
 
 const date = (value) => value ? new Date(value).toLocaleString() : '—';
@@ -186,12 +186,21 @@ export default function SupportPage() {
           ))}
           {can('disputes.manage') && <form className="support-form" onSubmit={(event) => {
             event.preventDefault();
-            const message = String(new FormData(event.currentTarget).get('message') || '').trim();
+            const form = event.currentTarget;
+            const values = new FormData(form);
+            const message = String(values.get('message') || '').trim();
             if (!message) return;
-            act(() => replyToDispute(item.id, message), 'Dispute response sent.');
-            event.currentTarget.reset();
+            act(async () => {
+              const files = Array.from(values.getAll('evidence')).filter((file) => file instanceof File && file.size);
+              if (files.length > 5) throw new Error('You can attach up to five files.');
+              const paths = [];
+              for (const file of files) paths.push((await uploadCustomerAttachment(file, 'disputes')).path);
+              await replyToDispute(item.id, message, paths);
+              form.reset();
+            }, 'Dispute response and evidence sent to the customer.');
           }}>
             <label>Reply to customer<textarea name="message" rows="3" required placeholder="Write an update or ask a question..." /></label>
+            <label>Attach supporting evidence<input name="evidence" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
             <button disabled={busy}>Send reply</button>
           </form>}
           {can('disputes.manage') && <form className="support-form" onSubmit={(event) => {
