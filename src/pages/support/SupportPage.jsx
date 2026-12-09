@@ -71,6 +71,19 @@ export default function SupportPage() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  useEffect(() => {
+    const available = [
+      ['enquiries', 'enquiries.manage'],
+      ['returns', 'returns.manage'],
+      ['disputes', 'disputes.manage'],
+      ['orders', 'orders.view'],
+      ['customers', 'customers.view'],
+    ].filter(([, permission]) => isAdmin || supportPermissions.includes(permission));
+    if (available.length && !available.some(([key]) => key === section)) {
+      setSection(available[0][0]);
+    }
+  }, [isAdmin, supportPermissions, section]);
+
   const act = async (callback, success) => {
     setBusy(true);
     setNotice('');
