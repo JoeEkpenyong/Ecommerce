@@ -55,11 +55,13 @@ export async function getAdminSectionData(section) {
     orders: () => run(db().from('orders').select('*,order_items(*),payments(id,status,amount,currency,reference,paid_at),shipments(*,shipment_tracking_events(*)),order_status_history(*),cancellation_requests(*)').order('created_at', { ascending: false })),
     payments: () => run(db().from('payments').select('*,orders(order_number,customer_name,email,status,total)').order('created_at', { ascending: false })),
     refunds: async () => {
-      const [refunds, orders] = await Promise.all([
+      const [refunds, orders, returns, disputes] = await Promise.all([
         run(db().from('refunds').select('*,orders(order_number,customer_name,email,status),payments(reference,status,amount,currency)').order('created_at', { ascending: false })),
         run(db().from('orders').select('id,order_number,customer_name,email,status,total,currency,payments(id,status,amount,currency,reference)').order('created_at', { ascending: false })),
+        run(db().from('returns').select('id,order_id,reason,status,orders(order_number)').in('status', ['approved','item_received','refund_processing','completed'])),
+        run(db().from('disputes').select('id,order_id,subject,status,orders(order_number)').in('status', ['resolution_proposed','resolved'])),
       ]);
-      return { refunds, orders };
+      return { refunds, orders, returns, disputes };
     },
     shipping: async () => { const [shipments, orders] = await Promise.all([run(db().from('shipments').select('*,orders(order_number,customer_name,email,shipping_address)').order('created_at', { ascending: false })), run(db().from('orders').select('id,order_number,customer_name,email').order('created_at', { ascending: false }))]); return { shipments, orders }; },
     returns: () => run(db().from('returns').select('*,orders(order_number,customer_name,email,created_at,shipments(delivered_at)),order_items(product_name,quantity),return_status_history(*)').order('created_at', { ascending: false })),
@@ -215,7 +217,7 @@ export async function adminAddDisputeInternalNote(disputeId, note) {
   return data;
 }
 
-export async function adminCreateRefund({ orderId, amount, reason, refundType, returnId, resolutionType }) {
+export async function adminCreateRefund({ orderId, amount, reason, refundType, returnId, disputeId, orderItemId, resolutionType }) {
   const { data, error } = await db().rpc('admin_create_shopco_refund', {
     p_order_id: orderId,
     p_amount: Number(amount),
@@ -223,6 +225,8 @@ export async function adminCreateRefund({ orderId, amount, reason, refundType, r
     p_refund_type: refundType || 'order',
     p_return_id: returnId || null,
     p_resolution_type: resolutionType || null,
+    p_dispute_id: disputeId || null,
+    p_order_item_id: orderItemId || null,
   });
   if (error) throw error;
   return data;
