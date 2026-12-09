@@ -28,11 +28,20 @@ Deno.serve(async (req) => {
     const admin = createClient(url, serviceKey);
     const { data: quote, error } = await admin.rpc("quote_shopco_checkout", {
       p_user_id: user.id, p_items: items,
-      p_coupon_code: String(body.coupon_code || "").trim().toUpperCase() || null,
+      p_coupon_code: String(body.coupon_code ||     if (error) throw error;
+    const { data: taxSetting, error: taxError } = await admin.from("store_settings")
+      .select("setting_value").eq("setting_key", "tax").maybeSingle();
+    if (taxError) throw taxError;
+    const taxConfig = taxSetting?.setting_value || {};
+    const taxRate = taxConfig.enabled ? Number(taxConfig.rate_percent || 0) : 0;
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) throw new Error("Store tax configuration is invalid.");
+    const taxAmount = Math.round(Math.max(0, Number(quote.subtotal) - Number(quote.discount)) * taxRate) / 100;
+    quote.tax_amount = Math.round(taxAmount * 100) / 100;
+    quote.total = Math.round((Number(quote.total) + quote.tax_amount) * 100) / 100;
+    return reply({ quote });).trim().toUpperCase() || null,
       p_shipping_fee: shippingFee,
     });
-    if (error) throw error;
-    return reply({ quote });
+""
   } catch (error) {
     console.error("quote-checkout", error);
     return reply({ error: error instanceof Error ? error.message : "Unable to review your cart." }, 200);
