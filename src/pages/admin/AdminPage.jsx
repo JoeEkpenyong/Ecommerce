@@ -581,7 +581,14 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
       const status = e.target.value;
       const note = ['approved','rejected'].includes(status) ? window.prompt('Enter the decision explanation:') : '';
       if (['approved','rejected'].includes(status) && !note?.trim()) return;
-      act(() => adminUpdateReturn(r.id, { status, admin_note: note }), 'Return request updated and customer notified.');
+      const carrier = status === 'awaiting_return_shipment' ? window.prompt('Return carrier (optional):') : '';
+      const tracking = status === 'awaiting_return_shipment' ? window.prompt('Return tracking number (optional):') : '';
+      act(() => adminUpdateReturn(r.id, {
+        status,
+        admin_note: note,
+        return_carrier: carrier || null,
+        return_tracking_number: tracking || null,
+      }), 'Return request updated and customer notified.');
     }}>{['requested','under_review','approved','rejected','awaiting_return_shipment','return_in_transit','item_received','refund_processing','completed','cancelled'].map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}</select> },
   ]} />;
 
