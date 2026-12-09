@@ -12,6 +12,10 @@ import {
   adminProcessCancellation,
   adminCreateShipment,
   adminResolveDispute,
+  adminReopenDispute,
+  adminAddDisputeInternalNote,
+  adminCreateRefund,
+  adminRecordManualRefund,
   adminSaveBanner,
   adminSaveHomepageContent,
   adminSaveCategory,
@@ -469,13 +473,59 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     { label: 'Status', key: 'status' }, { label: 'Paid at', render: (p) => date(p.paid_at) },
   ]} />;
 
-  const renderRefunds = () => <Table rows={data || []} columns={[
-    { label: 'Order', render: (r) => r.orders?.order_number },
-    { label: 'Customer', render: (r) => r.orders?.email },
-    { label: 'Amount', render: (r) => money(r.amount) },
-    { label: 'Reason', key: 'reason' }, { label: 'Status', key: 'status' },
-    { label: 'Action', render: (r) => ['requested','failed'].includes(r.status) ? <button disabled={busy} onClick={() => act(() => adminProcessRefund(r.id), r.status === 'failed' ? 'Refund retry was submitted to Paystack.' : 'Refund processing was submitted to Paystack.')}>{r.status === 'failed' ? 'Retry refund' : 'Process refund'}</button> : '—' },
-  ]} />;
+  const renderRefunds = () => <>
+    <button className="admin-primary" onClick={() => setEdit({ refundCreate: true })}>Create refund request</button>
+    {edit?.refundCreate && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault(); const form = new FormData(event.currentTarget);
+      act(async () => {
+        await adminCreateRefund({
+          orderId: String(form.get('order_id')),
+          amount: Number(form.get('amount')),
+          reason: String(form.get('reason')),
+          refundType: String(form.get('refund_type')),
+          resolutionType: String(form.get('resolution_type') || ''),
+        });
+        setEdit(null);
+      }, 'Refund request created. It is ready for controlled processing.');
+    }}>
+      <h2>Create a refund</h2>
+      <Field label="Paid order"><select name="order_id" required defaultValue=""><option value="">Select an order</option>{(data?.orders || []).filter((o) => (o.payments || []).some((p) => ['success','partially_refunded'].includes(p.status))).map((o) => <option key={o.id} value={o.id}>{o.order_number} · {o.customer_name} · {money(o.total)}</option>)}</select></Field>
+      <Field label="Refund amount (NGN)"><input name="amount" type="number" min="0.01" step="0.01" required /></Field>
+      <Field label="Refund scenario"><select name="refund_type"><option value="order">Full order / order refund</option><option value="partial">Partial order refund</option><option value="product">Specific product</option><option value="return">Approved return</option><option value="dispute">Approved dispute</option><option value="cancellation">Approved cancellation</option><option value="manual">Manual alternative</option></select></Field>
+      <Field label="Resolution type"><select name="resolution_type"><option value="">Not specified</option><option value="full_refund">Full refund</option><option value="partial_refund">Partial refund</option><option value="replacement">Replacement</option><option value="return_and_refund">Return and refund</option><option value="other">Other</option></select></Field>
+      <Field label="Reason"><textarea name="reason" rows="3" required /></Field>
+      <button className="admin-primary" disabled={busy}>Create refund request</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+    {edit?.manualRefund && <form className="admin-form" onSubmit={(event) => {
+      event.preventDefault(); const form = new FormData(event.currentTarget);
+      act(() => adminRecordManualRefund({
+        refundId: edit.refund.id,
+        method: String(form.get('method')),
+        reference: String(form.get('reference')),
+        notes: String(form.get('notes') || ''),
+      }), 'Manual refund recorded with its transaction reference.');
+      setEdit(null);
+    }}>
+      <h2>Record alternative refund · {edit.refund.orders?.order_number}</h2>
+      <p>Use only after the funds have actually been returned to the customer. This records the external transaction; it does not transfer money.</p>
+      <Field label="Refund method"><input name="method" placeholder="Bank transfer, wallet..." required /></Field>
+      <Field label="Transaction reference"><input name="reference" required /></Field>
+      <Field label="Notes"><textarea name="notes" rows="3" /></Field>
+      <button className="admin-primary" disabled={busy}>Record completed manual refund</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
+    </form>}
+    <Table rows={data?.refunds || []} columns={[
+      { label: 'Order', render: (r) => r.orders?.order_number },
+      { label: 'Customer', render: (r) => r.orders?.email },
+      { label: 'Amount', render: (r) => money(r.amount) },
+      { label: 'Type / reason', render: (r) => <>{r.refund_type || 'order'}<small>{r.reason}</small></> },
+      { label: 'Provider / reference', render: (r) => <>{r.provider}<small>{r.provider_reference || r.manual_reference || r.payments?.reference || '—'}</small></> },
+      { label: 'Status', render: (r) => r.status === 'succeeded' ? 'Successful' : r.status },
+      { label: 'Actions', render: (r) => <>
+        {['requested','failed'].includes(r.status) && <button disabled={busy} onClick={() => act(() => adminProcessRefund(r.id), r.status === 'failed' ? 'Refund retry was submitted to Paystack.' : 'Refund processing was submitted to Paystack.')}>{r.status === 'failed' ? 'Retry Paystack' : 'Process with Paystack'}</button>}
+        {['requested','failed'].includes(r.status) && <button disabled={busy} onClick={() => setEdit({ manualRefund: true, refund: r })}>Record manual alternative</button>}
+      </> },
+    ]} />
+  </>;
 
   const renderShipping = () => <>
     <button className="admin-primary" onClick={() => setEdit({})}>Create shipment</button>
@@ -512,17 +562,32 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
   </>;
 
   const renderReturns = () => <Table rows={data || []} columns={[
-    { label: 'Order', render: (r) => r.orders?.order_number },
+    { label: 'Order / item', render: (r) => <><strong>{r.orders?.order_number}</strong><small>{r.order_items?.product_name} · Qty {r.quantity || 1}</small></> },
     { label: 'Customer', render: (r) => r.orders?.email },
-    { label: 'Reason', key: 'reason' }, { label: 'Details', key: 'details' }, { label: 'Status', key: 'status' },
-    { label: 'Update', render: (r) => <select value={r.status} onChange={(e) => act(() => adminUpdateReturn(r.id, { status: e.target.value }), 'Return request updated.')}>{['requested','approved','rejected','received','completed'].map((s) => <option key={s}>{s}</option>)}</select> },
+    { label: 'Reason / condition', render: (r) => <>{r.reason}<small>{r.item_condition || 'Condition not supplied'}</small></> },
+    { label: 'Preferred resolution', key: 'preferred_resolution' },
+    { label: 'Evidence', render: (r) => (r.attachment_paths || []).length + ' attachment(s)' },
+    { label: 'Status', key: 'status' },
+    { label: 'History', render: (r) => (r.return_status_history || []).map((event) => <small key={event.id}>{event.to_status} · {date(event.created_at)}</small>) },
+    { label: 'Update', render: (r) => <select value={r.status} onChange={(e) => {
+      const status = e.target.value;
+      const note = ['approved','rejected'].includes(status) ? window.prompt('Enter the decision explanation:') : '';
+      if (['approved','rejected'].includes(status) && !note?.trim()) return;
+      act(() => adminUpdateReturn(r.id, { status, admin_note: note }), 'Return request updated and customer notified.');
+    }}>{['requested','under_review','approved','rejected','awaiting_return_shipment','return_in_transit','item_received','refund_processing','completed','cancelled'].map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}</select> },
   ]} />;
 
   const renderDisputes = () => <Table rows={data || []} columns={[
-    { label: 'Order', render: (d) => d.orders?.order_number },
+    { label: 'Order / issue', render: (d) => <><strong>{d.orders?.order_number}</strong><small>{d.category || d.subject} · {d.order_items?.product_name || 'Entire order'}</small></> },
     { label: 'Customer', render: (d) => d.orders?.email },
-    { label: 'Subject', key: 'subject' }, { label: 'Description', key: 'description' }, { label: 'Status', key: 'status' },
-    { label: 'Resolve', render: (d) => <button onClick={() => setEdit(d)}>Review / resolve</button> },
+    { label: 'Description', key: 'description' },
+    { label: 'Requested resolution', key: 'requested_resolution' },
+    { label: 'Status', key: 'status' },
+    { label: 'Evidence / messages', render: (d) => (d.evidence_paths || []).length + ' files · ' + (d.dispute_messages || []).length + ' messages' },
+    { label: 'Actions', render: (d) => <><button onClick={() => setEdit(d)}>Investigate</button>{['resolved','rejected','closed'].includes(d.status) && <button onClick={() => {
+      const reason = window.prompt('Why is this dispute being reopened?');
+      if (reason?.trim()) act(() => adminReopenDispute(d.id, reason), 'Dispute reopened with an audit reason.');
+    }}>Reopen</button>}</> },
   ]} />;
 
   const renderReviews = () => <Table rows={data || []} columns={[
@@ -762,16 +827,45 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
           <h2>Edit customer</h2><Field label="Full name"><input name="full_name" defaultValue={edit.full_name || ''} required /></Field><Field label="Phone"><input name="phone" defaultValue={edit.phone || ''} /></Field>
           <button className="admin-primary" disabled={busy}>Save customer</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
         </form>}
-        {section === 'disputes' && edit && <form className="admin-form" onSubmit={(event) => {
-          event.preventDefault(); const form = new FormData(event.currentTarget);
-          act(() => adminResolveDispute({ disputeId: edit.id, status: String(form.get('status')), resolution: String(form.get('resolution')) }), 'Dispute updated.');
-          setEdit(null);
-        }}>
-          <h2>Resolve dispute: {edit.subject}</h2><p>{edit.description}</p>
-          <Field label="Resolution status"><select name="status" defaultValue={edit.status}><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></Field>
-          <Field label="Resolution note"><textarea name="resolution" rows="4" defaultValue={edit.resolution || ''} required /></Field>
-          <button className="admin-primary" disabled={busy}>Save resolution</button><button type="button" onClick={() => setEdit(null)}>Cancel</button>
-        </form>}
+        {section === 'disputes' && edit && <div className="admin-form">
+          <h2>Dispute investigation: {edit.orders?.order_number} · {edit.subject}</h2>
+          <p>{edit.description}</p>
+          <p><strong>Category:</strong> {edit.category} · <strong>Requested resolution:</strong> {edit.requested_resolution}</p>
+          <p><strong>Order:</strong> {edit.orders?.status} · {money(edit.orders?.total || 0)}</p>
+          {(edit.orders?.payments || []).map((payment) => <p key={payment.id}>Payment: {payment.status} · {payment.reference} · {money(payment.amount)}</p>)}
+          {(edit.orders?.shipments || []).map((shipment) => <p key={shipment.id}>Delivery: {shipment.status} · {shipment.tracking_number || 'No tracking'} · Delivered {date(shipment.delivered_at)}</p>)}
+          <h3>Customer conversation</h3>
+          {(edit.dispute_messages || []).map((message) => <article className="admin-record" key={message.id}><small>{date(message.created_at)} · {message.sender_id === edit.user_id ? 'Customer' : 'Support'}</small><p>{message.message}</p></article>)}
+          <h3>Case status history</h3>
+          {(edit.dispute_status_history || []).map((event) => <p key={event.id}><small>{event.from_status || 'Created'} → {event.to_status} · {date(event.created_at)} · {event.note || ''}</small></p>)}
+          <h3>Internal investigation notes (staff only)</h3>
+          {(edit.dispute_internal_notes || []).map((note) => <p key={note.id}><small>{date(note.created_at)}</small> {note.note}</p>)}
+          <button type="button" disabled={busy} onClick={() => {
+            const note = window.prompt('Add a staff-only investigation note:');
+            if (note?.trim()) act(() => adminAddDisputeInternalNote(edit.id, note), 'Internal investigation note saved.');
+          }}>Add internal note</button>
+          <form className="admin-form" onSubmit={(event) => {
+            event.preventDefault(); const form = new FormData(event.currentTarget);
+            act(() => adminResolveDispute({
+              disputeId: edit.id,
+              status: String(form.get('status')),
+              resolutionType: String(form.get('resolution_type') || ''),
+              resolution: String(form.get('resolution')),
+              financialImpact: Number(form.get('financial_impact') || 0),
+            }), 'Dispute status and resolution saved. No refund is issued automatically.');
+            setEdit(null);
+          }}>
+            <Field label="Dispute status"><select name="status" defaultValue={edit.status}>
+              {['open','under_review','awaiting_customer_response','awaiting_internal_investigation','resolution_proposed','resolved','rejected','escalated','closed'].map((status) => <option key={status} value={status}>{status.replaceAll('_',' ')}</option>)}
+            </select></Field>
+            <Field label="Resolution type"><select name="resolution_type" defaultValue={edit.resolution_type || ''}>
+              <option value="">Not yet selected</option><option value="full_refund">Full refund</option><option value="partial_refund">Partial refund</option><option value="replacement">Replacement</option><option value="return_and_refund">Return and refund</option><option value="reject">Reject dispute</option><option value="other">Other resolution</option>
+            </select></Field>
+            <Field label="Financial impact (NGN)"><input name="financial_impact" type="number" min="0" step="0.01" defaultValue={edit.financial_impact || 0} /></Field>
+            <Field label="Explanation / decision"><textarea name="resolution" rows="4" defaultValue={edit.resolution_explanation || edit.resolution || ''} required /></Field>
+            <button className="admin-primary" disabled={busy}>Save dispute decision</button><button type="button" onClick={() => setEdit(null)}>Close</button>
+          </form>
+        </div>}
       </section>
     </div>
     <p className="admin-note">Administrator actions are protected by Supabase authentication, row-level security and database permission checks. Important actions are recorded in the audit log.</p>
