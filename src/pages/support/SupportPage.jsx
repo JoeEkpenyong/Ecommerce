@@ -9,9 +9,35 @@ import {
   updateSupportDispute,
   updateSupportReturn,
 } from '../../services/supportService.js';
+import { createAttachmentSignedUrl } from '../../services/storageService.js';
 import '../../styles/support.css';
 
 const date = (value) => value ? new Date(value).toLocaleString() : '—';
+
+function EvidenceLinks({ paths = [], bucket }) {
+  const [links, setLinks] = useState([]);
+  const serializedPaths = JSON.stringify(paths || []);
+  useEffect(() => {
+    let active = true;
+    const selectedPaths = JSON.parse(serializedPaths);
+    Promise.all(selectedPaths.map(async (path) => {
+      try {
+        const url = await createAttachmentSignedUrl(bucket, path);
+        return { path, url };
+      } catch {
+        return { path, url: null };
+      }
+    })).then((results) => { if (active) setLinks(results); });
+    return () => { active = false; };
+  }, [serializedPaths, bucket]);
+
+  if (!paths.length) return null;
+  return <div className="support-evidence"><strong>Customer evidence</strong>{links.map((item) => (
+    <p key={item.path}>{item.url
+      ? <a href={item.url} target="_blank" rel="noreferrer">Open attachment</a>
+      : 'Attachment is not available to this support account.'}</p>
+  ))}</div>;
+}
 
 function CaseCard({ title, meta, children }) {
   return (
@@ -93,6 +119,10 @@ export default function SupportPage() {
       {workspace.returns.length ? workspace.returns.map((item) => (
         <CaseCard key={item.id} title={`${item.orders?.order_number || 'Order'} · ${item.reason}`} meta={`${item.orders?.customer_name || 'Customer'} · ${item.orders?.email || ''} · ${date(item.created_at)}`}>
           <p>{item.details || 'No additional details supplied.'}</p>
+          <EvidenceLinks bucket="return-attachments" paths={[
+            ...(item.attachment_paths || []),
+            ...((item.support_evidence_requests || []).flatMap((request) => request.attachment_paths || [])),
+          ]} />
           <p className="support-status">Status: {item.status}</p>
           {can('returns.manage') && <div className="support-actions">
             <label>Status<select defaultValue={item.status} onChange={(event) => act(() => updateSupportReturn(item.id, event.target.value, item.admin_note || ''), 'Return status updated.')}>
@@ -113,6 +143,11 @@ export default function SupportPage() {
       {workspace.disputes.length ? workspace.disputes.map((item) => (
         <CaseCard key={item.id} title={`${item.orders?.order_number || 'Order'} · ${item.subject}`} meta={`${item.orders?.customer_name || 'Customer'} · ${item.orders?.email || ''} · ${date(item.created_at)}`}>
           <p>{item.description}</p>
+          <EvidenceLinks bucket="customer-evidence" paths={[
+            ...(item.evidence_paths || []),
+            ...((item.dispute_messages || []).flatMap((message) => message.attachment_urls || [])),
+            ...((item.support_evidence_requests || []).flatMap((request) => request.attachment_paths || [])),
+          ]} />
           <p className="support-status">Status: {item.status}</p>
           {(item.dispute_messages || []).map((message) => (
             <div className="support-reply" key={message.id}><small>{message.sender_id === item.user_id ? 'Customer' : 'Support'} · {date(message.created_at)}</small><p>{message.message}</p></div>
