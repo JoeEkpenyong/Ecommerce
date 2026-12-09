@@ -12,6 +12,20 @@ const reply = (body: unknown, status = 200) =>
     headers: { ...cors, "Content-Type": "application/json" },
   });
 
+
+async function sendOrderConfirmation(supabaseUrl: string, serviceRoleKey: string, orderId: string) {
+  try {
+    const response = await fetch(supabaseUrl + "/functions/v1/send-order-confirmation", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + serviceRoleKey, apikey: serviceRoleKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: orderId }),
+    });
+    if (!response.ok) console.error("Order confirmation email was not sent:", await response.text());
+  } catch (error) {
+    console.error("Order confirmation email request failed:", error);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Method not allowed." }, 405);
@@ -69,6 +83,7 @@ Deno.serve(async (req) => {
 
     // A previously verified payment can safely return its confirmed result.
     if (payment.status === "success" && payment.orders.status === "paid") {
+      await sendOrderConfirmation(supabaseUrl, serviceRoleKey, payment.order_id);
       return reply({ paid: true, order_number: payment.orders.order_number });
     }
     if (payment.orders.status !== "pending_payment") {
@@ -89,11 +104,15 @@ Deno.serve(async (req) => {
     ) {
       // A pending provider transaction is not marked as failed.
       if (result?.data?.status === "failed" || result?.data?.status === "abandoned") {
-        const { error } = await admin
-          .from("payments")
-          .update({ status: "failed", provider_response: result.data })
-          .eq("id", payment.id)
-          .neq("status", "success");
+        const abandoned = result.data.status === "abandoned";
+        const { error } = await admin.from("payments").update({
+          status: abandoned ? "cancelled" : "failed",
+          failure_message: String(result.data.gateway_response || result.message || (abandoned ? "Payment was abandoned." : "Payment failed.")),
+          failure_code: result.data.gateway_response_code || null,
+          abandoned_at: abandoned ? new Date().toISOString() : null,
+          cancelled_at: abandoned ? new Date().toISOString() : null,
+          provider_response: result.data,
+        }).eq("id", payment.id).neq("status", "success");
         if (error) throw error;
       }
 
@@ -127,7 +146,7 @@ Deno.serve(async (req) => {
         provider_response: result.data,
       })
       .eq("id", payment.id)
-      .in("status", ["pending", "failed"])
+      .in("status", ["pending", "processing", "failed", "cancelled"])
       .select("id");
 
     if (paymentUpdateError) throw paymentUpdateError;
@@ -138,15 +157,7 @@ Deno.serve(async (req) => {
     });
     if (finalizeError) throw finalizeError;
 
-    if (changedPayments?.length) {
-      const { error: notificationError } = await admin.from("notifications").insert({
-        user_id: user.id,
-        title: "Payment received",
-        message: "Payment for " + payment.orders.order_number + " was confirmed.",
-      });
-      if (notificationError) throw notificationError;
-    }
-
+    await sendOrderConfirmation(supabaseUrl, serviceRoleKey, payment.order_id);
     return reply({ paid: true, order_number: payment.orders.order_number });
   } catch (error) {
     console.error("verify-payment", error);
