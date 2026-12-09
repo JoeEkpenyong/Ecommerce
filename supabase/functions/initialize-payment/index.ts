@@ -25,6 +25,15 @@ Deno.serve(async (req) => {
     const { data: order, error } = await admin.from("orders").select("*").eq("id", orderId).eq("user_id", user.id).single();
     if (error || !order) return reply({ error: "Order not found." }, 404);
     if (order.status !== "pending_payment") return reply({ error: "This order is not awaiting payment." }, 409);
+    const { data: activeAttempt, error: activeAttemptError } = await admin.from("payments")
+      .select("id,status,reference").eq("order_id", order.id)
+      .in("status", ["pending", "processing"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (activeAttemptError) throw activeAttemptError;
+    if (activeAttempt) return reply({
+      error: "A payment attempt is still awaiting confirmation. Check its status before starting another payment.",
+      payment_reference: activeAttempt.reference,
+      payment_status: activeAttempt.status,
+    }, 409);
     if (String(order.currency || "").trim().toUpperCase() !== "NGN") return reply({ error: "This order is not denominated in NGN." }, 409);
     const amount = Math.round(Number(order.total) * 100);
     if (!Number.isSafeInteger(amount) || amount <= 0) return reply({ error: "The order amount is invalid." }, 400);
