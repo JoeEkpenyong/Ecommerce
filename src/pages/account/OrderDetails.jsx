@@ -4,6 +4,7 @@ import { getCustomerOrderById, requestCustomerOrderCancellation } from '../../se
 import { beginPaystackPayment, verifyPaystackPayment } from '../../services/commerceService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/account.css';
+import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const dateTime = (value) => value ? new Date(value).toLocaleString() : '—';
 const orderStatusLabel = (status) => status === 'paid' ? 'Confirmed' : String(status || '').replaceAll('_', ' ');
@@ -29,7 +30,7 @@ export default function OrderDetails() {
     return () => { active = false; };
   }, [orderId]);
 
-  if (loading) return <main className="account-page"><p>Loading order details...</p></main>;
+  if (loading) return <main className="account-page"><SkeletonLoader variant="order" label="Loading order details" /></main>;
   if (error || !order) return <main className="account-page"><p className="account-notice" role="alert">{error || 'Order not found.'}</p><Link to="/account/orders">Back to orders</Link></main>;
 
   const address = order.shipping_address || {};
