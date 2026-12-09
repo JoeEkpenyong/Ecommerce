@@ -43,7 +43,8 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("create-order", error);
     const message = error instanceof Error ? error.message : "Unable to create your order.";
-    const status = message.includes("PRICE_OR_AVAILABILITY_CHANGED") || message.includes("STOCK_UNAVAILABLE") ? 409 : 400;
-    return reply({ error: message }, status);
+    // Keep application validation messages in the JSON body so the storefront can
+    // display the exact reason and request customer confirmation when needed.
+    return reply({ error: message }, 200);
   }
 });
