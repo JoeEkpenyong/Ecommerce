@@ -238,10 +238,11 @@ returns boolean
 language sql stable security definer
 set search_path = public
 as $shopco$
-  select
+  select public.has_support_permission('customers.view') and (
     exists (select 1 from public.returns r where r.user_id = target_customer_id and r.status not in ('completed','rejected'))
     or exists (select 1 from public.disputes d where d.user_id = target_customer_id and d.status not in ('resolved','closed'))
-    or exists (select 1 from public.contact_messages cm where cm.user_id = target_customer_id and cm.status <> 'resolved');
+    or exists (select 1 from public.contact_messages cm where cm.user_id = target_customer_id and cm.status <> 'resolved')
+  );
 $shopco$;
 
 create or replace function public.order_has_open_support_case(target_order_id uuid)
@@ -249,14 +250,15 @@ returns boolean
 language sql stable security definer
 set search_path = public
 as $shopco$
-  select
+  select public.has_support_permission('orders.view') and (
     exists (select 1 from public.returns r where r.order_id = target_order_id and r.status not in ('completed','rejected'))
     or exists (select 1 from public.disputes d where d.order_id = target_order_id and d.status not in ('resolved','closed'))
     or exists (
       select 1 from public.orders o
       join public.contact_messages cm on cm.user_id = o.user_id
       where o.id = target_order_id and cm.status <> 'resolved'
-    );
+    )
+  );
 $shopco$;
 
 revoke all on function public.customer_has_open_support_case(uuid) from public;
