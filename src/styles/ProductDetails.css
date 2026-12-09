@@ -583,3 +583,30 @@
 }
 
 .pd-wishlist-button{display:block;margin:18px 0 0;padding:10px 16px;border:1px solid #ddd;border-radius:24px;background:#fff;font-size:12px;font-weight:700;cursor:pointer}.pd-wishlist-button.is-saved{border-color:#111;background:#111;color:#fff}
+
+
+/* Stock, specifications, delivery and returns information */
+.pd-stock-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(0,0,0,.1);
+  border-radius: 12px;
+  background: #fafafa;
+  font-size: 13px;
+}
+.pd-stock-panel strong { color: #111; }
+.pd-stock-panel .is-available { color: #16833b; font-weight: 700; }
+.pd-stock-panel .is-unavailable { color: #b42318; font-weight: 700; }
+.pd-quantity button:disabled { opacity: .35; cursor: not-allowed; }
+.pd-add-cart:disabled { opacity: .5; cursor: not-allowed; }
+.pd-specification-list { display: grid; gap: 0; margin: 14px 0 24px; }
+.pd-specification-list > div { display: grid; grid-template-columns: minmax(110px, .7fr) 1.3fr; gap: 18px; padding: 11px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
+.pd-specification-list dt { color: #555; font-weight: 600; }
+.pd-specification-list dd { margin: 0; color: #111; }
+.pd-policy-section { margin-top: 22px; padding: 18px; border: 1px solid rgba(0,0,0,.1); border-radius: 14px; background: #fafafa; }
+.pd-policy-section h3 { margin: 0 0 8px; color: #111; font-size: 16px; }
+.pd-policy-section p { margin: 0; }
