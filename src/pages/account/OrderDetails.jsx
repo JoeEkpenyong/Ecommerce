@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getCustomerOrderById } from '../../services/customerAccountService.js';
+import { beginPaystackPayment, verifyPaystackPayment } from '../../services/commerceService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/account.css';
 
@@ -12,6 +13,8 @@ export default function OrderDetails() {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [paymentActionLoading, setPaymentActionLoading] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -27,6 +30,31 @@ export default function OrderDetails() {
   if (error || !order) return <main className="account-page"><p className="account-notice" role="alert">{error || 'Order not found.'}</p><Link to="/account/orders">Back to orders</Link></main>;
 
   const address = order.shipping_address || {};
+  const latestPayment = [...(order.payments || [])].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0] || null;
+  const handlePaymentAction = async () => {
+    setPaymentActionLoading(true);
+    setPaymentNotice('');
+    try {
+      if (!latestPayment || ['failed', 'cancelled'].includes(latestPayment.status)) {
+        await beginPaystackPayment(order.id);
+        return;
+      }
+      const result = await verifyPaystackPayment(latestPayment.reference);
+      if (result.paid) {
+        setPaymentNotice('Payment confirmed. Refreshing your order details…');
+        const refreshed = await getCustomerOrderById(orderId);
+        setOrder(refreshed);
+      } else {
+        setPaymentNotice(result.message || 'Paystack has not confirmed this payment yet. You can check again shortly.');
+        const refreshed = await getCustomerOrderById(orderId);
+        setOrder(refreshed);
+      }
+    } catch (reason) {
+      setPaymentNotice(reason.message || 'The payment action could not be completed.');
+    } finally {
+      setPaymentActionLoading(false);
+    }
+  };
   return <main className="account-page">
     <nav className="breadcrumbs"><Link to="/account">My account</Link><span> / </span><Link to="/account/orders">Orders</Link><span> / </span><span>{order.order_number}</span></nav>
     <header className="account-heading">
@@ -68,7 +96,12 @@ export default function OrderDetails() {
           <p>{payment.provider || 'Payment provider'} · {payment.reference}</p>
           <p>{money(payment.amount)} {payment.currency}</p>
           <small>Paid: {dateTime(payment.paid_at)}</small>
+          {payment.failure_message && <small>Reason: {payment.failure_message}</small>}
         </article>) : <p>Payment information is not available yet.</p>}
+        {order.status === 'pending_payment' && <button type="button" className="account-primary" onClick={handlePaymentAction} disabled={paymentActionLoading}>
+          {paymentActionLoading ? 'Checking…' : !latestPayment || ['failed', 'cancelled'].includes(latestPayment.status) ? 'Retry payment' : 'Check payment status'}
+        </button>}
+        {paymentNotice && <p className="account-notice" role="status">{paymentNotice}</p>}
       </section>
     </div>
     <section className="account-content order-shipment-section">
