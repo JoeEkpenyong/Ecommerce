@@ -356,3 +356,97 @@ export async function getCustomerOrderById(orderId) {
   if (!data) throw new Error('This order could not be found in your account.');
   return data;
 }
+
+
+export async function getStoreReturnPolicy() {
+  const { data, error } = await client().from('store_settings')
+    .select('setting_value').eq('setting_key', 'return_policy').maybeSingle();
+  if (error) throw error;
+  return data?.setting_value || {
+    enabled: true, return_window_days: 14, opened_or_used_eligible: false,
+    return_shipping_paid_by: 'customer', refund_processing_days: 7,
+    conditions: 'Items must be returned in their original condition.',
+  };
+}
+
+export async function submitCustomerReturn({
+  orderId, orderItemId, quantity, reason, details, itemCondition,
+  preferredResolution, attachmentPaths = [],
+}) {
+  const { data, error } = await client().rpc('request_shopco_return', {
+    p_order_id: orderId,
+    p_order_item_id: orderItemId,
+    p_quantity: Number(quantity),
+    p_reason: reason,
+    p_details: details || '',
+    p_item_condition: itemCondition || 'unopened',
+    p_preferred_resolution: preferredResolution || 'refund',
+    p_attachment_paths: attachmentPaths,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function submitCustomerDispute({
+  orderId, orderItemId, category, description, requestedResolution,
+  evidencePaths = [],
+}) {
+  const { data, error } = await client().rpc('request_shopco_dispute', {
+    p_order_id: orderId,
+    p_order_item_id: orderItemId || null,
+    p_category: category,
+    p_description: description,
+    p_requested_resolution: requestedResolution,
+    p_evidence_paths: evidencePaths,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function getCustomerSupportCases() {
+  const user = await currentUser();
+  const [returns, disputes, evidenceRequests, policy, disputePolicy] = await Promise.all([
+    client().from('returns')
+      .select('*,orders(order_number,status),order_items(product_name,quantity),return_status_history(*)')
+      .eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('disputes')
+      .select('*,orders(order_number,status,created_at),order_items(product_name,quantity),dispute_messages(*),dispute_status_history(*)')
+      .eq('user_id', user.id).order('created_at', { ascending: false }),
+    client().from('support_evidence_requests').select('*')
+      .eq('customer_id', user.id).order('created_at', { ascending: false }),
+    client().from('store_settings').select('setting_value').eq('setting_key', 'return_policy').maybeSingle(),
+    client().from('store_settings').select('setting_value').eq('setting_key', 'dispute_policy').maybeSingle(),
+  ]);
+  for (const result of [returns, disputes, evidenceRequests, policy, disputePolicy]) {
+    if (result.error) throw result.error;
+  }
+  return {
+    returns: returns.data || [],
+    disputes: disputes.data || [],
+    evidenceRequests: evidenceRequests.data || [],
+    returnPolicy: policy.data?.setting_value || {},
+    disputePolicy: disputePolicy.data?.setting_value || {},
+  };
+}
+
+export async function fulfilCustomerEvidenceRequest(requestId, attachmentPaths) {
+  const user = await currentUser();
+  if (!attachmentPaths?.length) throw new Error('Attach at least one evidence file.');
+  const { error } = await client().from('support_evidence_requests').update({
+    status: 'fulfilled',
+    fulfilled_at: new Date().toISOString(),
+    attachment_paths: attachmentPaths,
+  }).eq('id', requestId).eq('customer_id', user.id).eq('status', 'pending');
+  if (error) throw error;
+}
+
+export async function sendCustomerDisputeMessage(disputeId, message, attachmentPaths = []) {
+  const user = await currentUser();
+  const { error } = await client().from('dispute_messages').insert({
+    dispute_id: disputeId,
+    sender_id: user.id,
+    message: String(message || '').trim(),
+    attachment_urls: attachmentPaths,
+  });
+  if (error) throw error;
+}
