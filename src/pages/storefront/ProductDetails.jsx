@@ -437,7 +437,7 @@ function ProductDetailsContent({ product, catalogueProducts }) {
 
           <div className="pd-stock-panel" aria-live="polite">
             <strong>Availability:</strong>
-            {inventoryLoading ? <span>Checking stock...</span>
+            {inventoryLoading ? <SkeletonLoader variant="inline" label="Checking stock availability" />
               : !variationsSelected ? <span>Select your size and colour to check availability.</span>
                 : !inventoryRow ? <span className="is-unavailable">Stock not configured for this variation.</span>
                   : availableStock > 0 ? <span className="is-available">In stock · {availableStock} available</span>
