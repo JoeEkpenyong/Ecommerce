@@ -35,7 +35,7 @@ import {
   getAdminSectionData,
 } from '../../services/adminService.js';
 import { money } from '../../services/storeService.js';
-import { uploadStoreImage } from '../../services/storageService.js';
+import { createAttachmentSignedUrl, uploadStoreImage } from '../../services/storageService.js';
 import '../../styles/admin.css';
 
 const SUPPORT_MODULES = [
@@ -73,6 +73,22 @@ const titleFor = (section) => SECTIONS.find(([key]) => key === section)?.[1] || 
 const date = (value) => value ? new Date(value).toLocaleString() : '—';
 const valueOrDash = (value) => value === null || value === undefined || value === '' ? '—' : String(value);
 const orderStatusLabel = (status) => status === 'paid' ? 'Confirmed' : String(status || '').replaceAll('_', ' ');
+
+function AdminEvidenceLinks({ bucket, paths = [] }) {
+  const [links, setLinks] = useState([]);
+  const key = paths.join('|');
+  useEffect(() => {
+    let active = true;
+    Promise.all(paths.map(async (path) => {
+      try { return { path, url: await createAttachmentSignedUrl(bucket, path) }; }
+      catch { return null; }
+    })).then((rows) => { if (active) setLinks(rows.filter(Boolean)); });
+    return () => { active = false; };
+  }, [bucket, key]);
+  return <div>{links.map((item) => <a key={item.path} href={item.url} target="_blank" rel="noreferrer">View {item.path.split('/').pop()}</a>)}</div>;
+}
+
+
 const ORDER_NEXT_STATUSES = {
   paid: ['confirmed', 'processing', 'ready_for_dispatch'],
   confirmed: ['processing'],
@@ -574,7 +590,7 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
     { label: 'Customer', render: (r) => r.orders?.email },
     { label: 'Reason / condition', render: (r) => <>{r.reason}<small>{r.item_condition || 'Condition not supplied'}</small></> },
     { label: 'Preferred resolution', key: 'preferred_resolution' },
-    { label: 'Evidence', render: (r) => (r.attachment_paths || []).length + ' attachment(s)' },
+    { label: 'Evidence', render: (r) => <AdminEvidenceLinks bucket="return-attachments" paths={r.attachment_paths || []} /> },
     { label: 'Status', key: 'status' },
     { label: 'History', render: (r) => (r.return_status_history || []).map((event) => <small key={event.id}>{event.to_status} · {date(event.created_at)}</small>) },
     { label: 'Update', render: (r) => <select value={r.status} onChange={(e) => {
@@ -849,6 +865,11 @@ export default function AdminPage({ section: initialSection = 'dashboard' }) {
           <p><strong>Order:</strong> {edit.orders?.status} · {money(edit.orders?.total || 0)}</p>
           {(edit.orders?.payments || []).map((payment) => <p key={payment.id}>Payment: {payment.status} · {payment.reference} · {money(payment.amount)}</p>)}
           {(edit.orders?.shipments || []).map((shipment) => <p key={shipment.id}>Delivery: {shipment.status} · {shipment.tracking_number || 'No tracking'} · Delivered {date(shipment.delivered_at)}</p>)}
+          <h3>Customer evidence</h3>
+          <AdminEvidenceLinks bucket="customer-evidence" paths={[
+            ...(edit.evidence_paths || []),
+            ...((edit.dispute_messages || []).flatMap((message) => message.attachment_urls || [])),
+          ]} />
           <h3>Customer conversation</h3>
           {(edit.dispute_messages || []).map((message) => <article className="admin-record" key={message.id}><small>{date(message.created_at)} · {message.sender_id === edit.user_id ? 'Customer' : 'Support'}</small><p>{message.message}</p></article>)}
           <h3>Case status history</h3>
