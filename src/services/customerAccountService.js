@@ -293,7 +293,7 @@ export async function syncGuestWishlist() {
 export async function getCustomerOrderById(orderId) {
   const user = await currentUser();
   const { data, error } = await client().from('orders')
-    .select('*,order_items(*),payments(id,provider,reference,status,amount,currency,paid_at,created_at),shipments(*)')
+    .select('*,order_items(*),payments(id,provider,reference,status,amount,currency,paid_at,created_at,failure_code,failure_message,abandoned_at,cancelled_at),shipments(*)')
     .eq('id', orderId)
     .eq('user_id', user.id)
     .maybeSingle();
