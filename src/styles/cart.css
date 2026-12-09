@@ -420,3 +420,13 @@
   outline: 2px solid #111;
   outline-offset: 3px;
 }
+
+
+/* Server-validated cart line subtotals. */
+.cart-line-subtotal {
+  margin: 5px 0 0;
+  color: #777;
+  font-size: 12px;
+}
+.cart-line-subtotal strong { color: #111; }
+.quantity-control button:disabled { opacity: .35; cursor: not-allowed; }
