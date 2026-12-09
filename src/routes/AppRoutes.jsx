@@ -14,6 +14,7 @@ import ForgotPassword from '../pages/auth/ForgotPassword.jsx';
 import ResetPassword from '../pages/auth/ResetPassword.jsx';
 import AuthCallback from '../pages/auth/AuthCallback.jsx';
 import AccountPage from '../pages/account/AccountPage.jsx';
+import WishlistPage from '../pages/storefront/WishlistPage.jsx';
 import AdminPage from '../pages/admin/AdminPage.jsx';
 import MediaManager from '../pages/admin/MediaManager.jsx';
 import SupportRequests from '../pages/account/SupportRequests.jsx';
@@ -28,6 +29,7 @@ export default function AppRoutes() {
         <Route path="/shop" element={<Shop />} />
         <Route path="/product/:productId" element={<ProductDetails />} />
         <Route path="/cart" element={<Cart />} />
+        <Route path="/wishlist" element={<WishlistPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/account" element={<AccountPage />} />
@@ -39,7 +41,7 @@ export default function AppRoutes() {
           <Route path="/account/reviews" element={<AccountPage section="reviews" />} />
           <Route path="/account/notifications" element={<AccountPage section="notifications" />} />
           <Route path="/account/support-requests" element={<SupportRequests />} />
-          <Route path="/wishlist" element={<Navigate to="/account/wishlist" replace />} />
+
         </Route>
         <Route element={<RequireSupportStaff />}>
           <Route path="/support" element={<SupportPage />} />
