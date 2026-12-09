@@ -166,8 +166,8 @@ begin
     into order_owner,delivered_at_value,item_qty,product_value
   from public.orders o join public.order_items oi on oi.id=new.order_item_id
   where o.id=new.order_id and oi.order_id=o.id and o.user_id=auth.uid()
-  for update of oi
-    and o.status::text in ('delivered','return_requested','returned','refund_processing','refunded');
+    and o.status::text in ('delivered','return_requested','returned','refund_processing','refunded')
+  for update of oi;
   if order_owner is null then raise exception 'Returns can only be requested for items in your delivered order.'; end if;
   if new.quantity<1 or new.quantity>item_qty then raise exception 'Return quantity exceeds the purchased quantity.'; end if;
   select setting_value into policy from public.store_settings where setting_key='return_policy';
@@ -329,7 +329,6 @@ begin
   if p_resolution_type is not null and p_resolution_type not in ('full_refund','partial_refund','replacement','return_and_refund','reject','other') then raise exception 'Invalid resolution type.'; end if;
   if p_financial_impact<0 then raise exception 'Financial impact cannot be negative.'; end if;
   if p_status in ('resolved','rejected') and length(trim(coalesce(p_explanation,'')))<3 then raise exception 'Provide an explanation for the dispute decision.'; end if;
-  if p_status='open' and not public.has_admin_permission('disputes.manage') then raise exception 'Only administrators can reopen a dispute.'; end if;
   update public.disputes set status=p_status,resolution_type=p_resolution_type,
     resolution_explanation=nullif(trim(p_explanation),''),resolution=nullif(trim(p_explanation),''),
     financial_impact=coalesce(p_financial_impact,financial_impact),
