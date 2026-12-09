@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { readCart } from '../../data/products.js';
+import { fetchPublishedHomepageContent } from '../../services/databaseService.js';
 
 function SearchIcon() {
   return (
@@ -59,6 +60,7 @@ function ChevronDownIcon() {
 }
 
 export default function Header() {
+  const [homepageContent, setHomepageContent] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -82,8 +84,27 @@ export default function Header() {
       window.removeEventListener('storage', updateCartCount);
     };
   }, []);
+  useEffect(() => {
+    fetchPublishedHomepageContent().then(setHomepageContent).catch(() => setHomepageContent(null));
+  }, []);
+
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
+  const storeContent = homepageContent?.store || {};
+  const navigationItems = Array.isArray(storeContent.navigation) && storeContent.navigation.length
+    ? storeContent.navigation
+    : [
+      { label: 'Shop', url: '/shop' },
+      { label: 'On Sale', url: '/shop?sort=discount' },
+      { label: 'New Arrivals', url: '/#new-arrivals' },
+      { label: 'Brands', url: '/#brands' },
+    ];
+  const categoryItems = Array.isArray(storeContent.categories) ? storeContent.categories : [
+    { label: 'Casual', url: '/shop?category=casual' },
+    { label: 'Formal', url: '/shop?category=formal' },
+    { label: 'Party', url: '/shop?category=party' },
+    { label: 'Gym', url: '/shop?category=gym' },
+  ];
 
   const closeMenu = () => {
     setMenuOpen(false);
@@ -104,8 +125,8 @@ export default function Header() {
     <>
       {announcementVisible && (
         <div className="announcement-bar">
-          <p>Sign up and get 20% off to your first order.</p>
-          <Link to="/register">Sign Up Now</Link>
+          <p>{storeContent.announcement_text || 'Sign up and get 20% off to your first order.'}</p>
+          <Link to={storeContent.announcement_link_url || '/register'}>{storeContent.announcement_link_label || 'Sign Up Now'}</Link>
           <button className="announcement-close" aria-label="Dismiss announcement" onClick={() => setAnnouncementVisible(false)}>×</button>
         </div>
       )}
@@ -116,29 +137,25 @@ export default function Header() {
             <span></span><span></span><span></span>
           </button>
 
-          <Link className="brand-logo" to="/" onClick={closeMenu}>SHOP.CO</Link>
+          <Link className="brand-logo" to="/" onClick={closeMenu}>{storeContent.logo_text || 'SHOP.CO'}</Link>
 
           <nav className={`main-navigation ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
-            <div className={`shop-navigation-item ${shopOpen ? 'shop-open' : ''}`}>
-              <button className="shop-dropdown-trigger" type="button" aria-expanded={shopOpen} onClick={() => setShopOpen(!shopOpen)}>
-                Shop <ChevronDownIcon />
-              </button>
-              <div className={`shop-dropdown-menu ${shopOpen ? 'is-open' : ''}`}>
-                <Link to="/shop" onClick={closeMenu}>All Products</Link>
-                <Link to="/shop?category=casual" onClick={closeMenu}>Casual</Link>
-                <Link to="/shop?category=formal" onClick={closeMenu}>Formal</Link>
-                <Link to="/shop?category=party" onClick={closeMenu}>Party</Link>
-                <Link to="/shop?category=gym" onClick={closeMenu}>Gym</Link>
+            {navigationItems.map((item) => item.label?.toLowerCase() === 'shop' ? (
+              <div className={`shop-navigation-item ${shopOpen ? 'shop-open' : ''}`} key={item.label}>
+                <button className="shop-dropdown-trigger" type="button" aria-expanded={shopOpen} onClick={() => setShopOpen(!shopOpen)}>
+                  {item.label} <ChevronDownIcon />
+                </button>
+                <div className={`shop-dropdown-menu ${shopOpen ? 'is-open' : ''}`}>
+                  <Link to={item.url || '/shop'} onClick={closeMenu}>All Products</Link>
+                  {categoryItems.map((category) => <Link key={category.label} to={category.url || '/shop'} onClick={closeMenu}>{category.label}</Link>)}
+                </div>
               </div>
-            </div>
-            <NavLink to="/shop?sort=discount" onClick={closeMenu}>On Sale</NavLink>
-            <Link to="/#new-arrivals" onClick={closeMenu}>New Arrivals</Link>
-            <Link to="/#brands" onClick={closeMenu}>Brands</Link>
+            ) : <Link key={item.label} to={item.url || '/shop'} onClick={closeMenu}>{item.label}</Link>)}
           </nav>
 
           <form className={`header-search ${searchOpen ? 'search-open' : ''}`} onSubmit={submitSearch}>
             <button className="search-submit-icon" type="submit" aria-label="Search products"><SearchIcon /></button>
-            <input name="search" type="search" placeholder="Search for products..." aria-label="Search products" />
+            <input name="search" type="search" placeholder={storeContent.search_placeholder || "Search for products..."} aria-label="Search products" />
           </form>
 
           <div className="header-actions">
