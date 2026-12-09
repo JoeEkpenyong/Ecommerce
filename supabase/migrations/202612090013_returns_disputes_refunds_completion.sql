@@ -636,6 +636,34 @@ revoke all on function public.update_shopco_return_status(uuid,text,text,text,te
 grant execute on function public.update_shopco_return_status(uuid,text,text,text,text) to authenticated;
 
 
+
+drop policy if exists "case managers read linked payments" on public.payments;
+create policy "case managers read linked payments" on public.payments for select to authenticated
+using (
+  public.admin_has_permission('refunds.manage')
+  or public.admin_has_permission('disputes.manage')
+  or public.has_support_permission('disputes.manage')
+);
+
+drop policy if exists "case managers read linked shipments" on public.shipments;
+create policy "case managers read linked shipments" on public.shipments for select to authenticated
+using (
+  public.admin_has_permission('returns.manage')
+  or public.admin_has_permission('disputes.manage')
+  or public.has_support_permission('returns.manage')
+  or public.has_support_permission('disputes.manage')
+);
+
+drop policy if exists "case managers read linked order items" on public.order_items;
+create policy "case managers read linked order items" on public.order_items for select to authenticated
+using (
+  public.admin_has_permission('returns.manage')
+  or public.admin_has_permission('disputes.manage')
+  or public.admin_has_permission('refunds.manage')
+  or public.has_support_permission('returns.manage')
+  or public.has_support_permission('disputes.manage')
+);
+
 -- Refund operators can inspect only the order, return and dispute records needed
 -- to verify the linked financial case; this does not grant case-management writes.
 drop policy if exists "refund managers read linked order items" on public.order_items;
