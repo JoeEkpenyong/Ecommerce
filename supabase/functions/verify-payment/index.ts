@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     // A previously verified payment can safely return its confirmed result.
     if (payment.status === "success" && payment.orders.status === "paid") {
       await sendOrderConfirmation(supabaseUrl, serviceRoleKey, payment.order_id);
-      return reply({ paid: true, order_number: payment.orders.order_number });
+      return reply({ paid: true, order_id: payment.order_id, order_number: payment.orders.order_number });
     }
     if (payment.orders.status !== "pending_payment") {
       return reply({ error: "This order is no longer awaiting payment." }, 409);
