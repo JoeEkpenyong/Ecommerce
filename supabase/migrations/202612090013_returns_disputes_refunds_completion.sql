@@ -448,8 +448,8 @@ begin
     select status,refund_id into linked_dispute_status,existing_dispute_refund
     from public.disputes where id=p_dispute_id and order_id=p_order_id for update;
     if linked_dispute_status is null then raise exception 'The linked dispute does not belong to this order.'; end if;
-    if linked_dispute_status not in ('resolution_proposed','resolved') then
-      raise exception 'The linked dispute must belong to this order and have a proposed or approved resolution.';
+    if linked_dispute_status<>'resolved' then
+      raise exception 'The linked dispute must be resolved before a dispute refund can be created.';
     end if;
     if existing_dispute_refund is not null or exists(select 1 from public.refunds where dispute_id=p_dispute_id and status<>'cancelled') then
       raise exception 'A refund request already exists for this dispute. Review or retry the existing refund instead.';
