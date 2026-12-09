@@ -25,6 +25,10 @@ using(setting_key in ('return_policy','dispute_policy'));
 
 -- The original enum only supported five return states. Text + a named check
 -- allows the complete return lifecycle without requiring unsafe enum surgery.
+-- PostgreSQL cannot change a column type while an UPDATE OF column trigger depends on it.
+-- Preserve customer notifications by recreating the trigger immediately after the type change.
+drop trigger if exists notify_customer_return_event on public.returns;
+
 alter table public.returns alter column status drop default;
 alter table public.returns alter column status type text using status::text;
 alter table public.returns alter column status set default 'requested';
@@ -35,6 +39,10 @@ alter table public.returns add constraint returns_status_check check(status in (
   'received'
 )); 
 update public.returns set status='item_received' where status='received';
+
+create trigger notify_customer_return_event
+after insert or update of status on public.returns
+for each row execute function public.notify_customer_account_event();
 alter table public.returns
   add column if not exists quantity integer not null default 1 check(quantity > 0),
   add column if not exists item_condition text,
