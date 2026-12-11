@@ -171,7 +171,7 @@ export default function AccountPage({ section = 'overview' }) {
           <strong>{profile.full_name || 'SHOP.CO customer'}</strong>
           <small>{user.email}</small>
           <nav>{navigation.map(([to, label]) => (
-            <NavLink end={to === '/account'} to={to} key={to}>{label} →</NavLink>
+            <NavLink end={to === '/account'} to={to} key={to}>{label}</NavLink>
           ))}</nav>
         </aside>
 
