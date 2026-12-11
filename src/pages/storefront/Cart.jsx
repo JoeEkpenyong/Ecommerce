@@ -44,9 +44,7 @@ export default function Cart() {
     loadCustomerCart().then((rows) => { if (active) setItems(rows); })
       .catch((error) => { if (active) setNotice(error.message || 'Your saved cart could not be loaded.'); })
       .finally(() => { if (active) setCartLoading(false); });
-    if (authLoading || cartLoading) return <main className="section-container cart-page"><SkeletonLoader variant="cart" label="Loading your shopping cart" /></main>;
-
-  return () => { active = false; };
+    return () => { active = false; };
   }, [user?.id]);
 
   const subtotal = useMemo(
@@ -104,6 +102,10 @@ export default function Cart() {
       setCouponLoading(false);
     }
   };
+
+  if (authLoading || cartLoading) {
+    return <main className="section-container cart-page"><SkeletonLoader variant="cart" label="Loading your shopping cart" /></main>;
+  }
 
   return (
     <main className="section-container cart-page">
