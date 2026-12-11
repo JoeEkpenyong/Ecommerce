@@ -189,7 +189,7 @@ export default function Header() {
               <CartIcon />
               <span className="cart-count-badge" aria-hidden="true">{cartCount > 99 ? "99+" : cartCount}</span>
             </Link>
-            <Link className="icon-button account-link" to={user ? (isAdmin ? "/admin" : "/account") : "/login"} aria-label={user ? "Your account" : "Log in"}>
+            <Link className="icon-button account-link" to={user ? (isAdmin ? "/admin" : "/account/profile") : "/login"} aria-label={user ? "Your account" : "Log in"}>
               <AccountIcon />
             </Link>
           </div>
