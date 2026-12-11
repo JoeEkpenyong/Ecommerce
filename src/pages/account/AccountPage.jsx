@@ -22,14 +22,10 @@ import '../../styles/account.css';
 import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const navigation = [
+  ['/account', 'Account'],
   ['/account/orders', 'My Orders'],
-  ['/account/reviews', 'Pending Reviews'],
-  ['/account/vouchers', 'Vouchers'],
-  ['/account/wishlist', 'Saved Items'],
   ['/account/disputes', 'Disputes'],
   ['/wishlist', 'Wishlist'],
-  ['/account/profile', 'Account Settings'],
-  ['/account/support-requests', 'Help and Support'],
 ];
 
 const blankAddress = {
@@ -151,7 +147,6 @@ export default function AccountPage({ section = 'overview' }) {
 
   const title = {
     overview: 'My account',
-    vouchers: 'Vouchers',
     disputes: 'Disputes',
     profile: 'Account Settings',
     addresses: 'Delivery addresses',
@@ -182,11 +177,6 @@ export default function AccountPage({ section = 'overview' }) {
 
         <section className="account-content">
           {notice && <p className="account-notice" role="status">{notice}</p>}
-
-          {section === 'vouchers' && <>
-            <h2>My vouchers</h2>
-            <p className="account-empty">Voucher management is not connected to the SHOP.CO database yet. When discount vouchers are enabled, your available codes and their terms will appear here.</p>
-          </>}
 
           {section === 'disputes' && <>
             <h2>Order disputes</h2>
