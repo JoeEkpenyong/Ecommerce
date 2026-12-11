@@ -38,7 +38,6 @@ export default function AppRoutes() {
           <Route path="/account/profile" element={<AccountPage section="profile" />} />
           <Route path="/account/addresses" element={<AccountPage section="addresses" />} />
           <Route path="/account/orders" element={<AccountPage section="orders" />} />
-          <Route path="/account/vouchers" element={<AccountPage section="vouchers" />} />
           <Route path="/account/disputes" element={<AccountPage section="disputes" />} />
           <Route path="/account/orders/:orderId" element={<OrderDetails />} />
           <Route path="/account/security" element={<AccountSecurity />} />
