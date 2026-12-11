@@ -22,7 +22,7 @@ import '../../styles/account.css';
 import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const navigation = [
-  ['/account', 'Account'],
+  ['/account/profile', 'My Profile'],
   ['/account/orders', 'My Orders'],
   ['/account/disputes', 'Disputes'],
   ['/wishlist', 'Wishlist'],
@@ -148,7 +148,7 @@ export default function AccountPage({ section = 'overview' }) {
   const title = {
     overview: 'My account',
     disputes: 'Disputes',
-    profile: 'Account Settings',
+    profile: 'My Profile',
     addresses: 'Delivery addresses',
     orders: 'Order history',
     tracking: 'Track your orders',
@@ -209,7 +209,13 @@ export default function AccountPage({ section = 'overview' }) {
           </>}
 
           {section === 'profile' && <>
-            <h2>Personal information</h2>
+            <div className="account-overview-intro">
+              <div>
+                <span className="account-eyebrow">PROFILE DETAILS</span>
+                <h2>Personal information</h2>
+                <p>Manage the details associated with your SHOP.CO account.</p>
+              </div>
+            </div>
             <form className="account-form" onSubmit={saveProfile}>
               <label>Full name<input value={profile.full_name} onChange={(event) => setProfile({ ...profile, full_name: event.target.value })} required maxLength={120} /></label>
               <label>Email address<input value={user.email || ''} disabled /></label>
@@ -217,7 +223,21 @@ export default function AccountPage({ section = 'overview' }) {
               <button className="account-primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button>
             </form>
             <p>Your email address is managed through your sign-in settings.</p>
-            <h3>Change password</h3>
+            <div className="account-section-heading">
+              <div><span className="account-eyebrow">DELIVERY DETAILS</span><h3>Address book</h3></div>
+              <Link to="/account/addresses">Manage addresses →</Link>
+            </div>
+            {account.addresses.length ? account.addresses.map((item) => (
+              <article className="account-record" key={item.id}>
+                <strong>{item.recipient_name || 'Delivery address'} {item.is_default && <small>Default address</small>}</strong>
+                <p>{[item.address_line1, item.address_line2, item.city, item.state, item.postal_code, item.country].filter(Boolean).join(', ')}</p>
+                <p>{item.phone}</p>
+              </article>
+            )) : <p className="account-empty">You have not added a delivery address yet. <Link to="/account/addresses">Add an address</Link></p>}
+            <div className="account-section-heading">
+              <div><span className="account-eyebrow">SIGN-IN & SECURITY</span><h3>Change password</h3></div>
+              <Link to="/account/security">Security settings →</Link>
+            </div>
             <form className="account-form" onSubmit={async (event) => {
               event.preventDefault();
               const passwordError = validatePassword(passwordForm.next);
