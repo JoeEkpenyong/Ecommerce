@@ -184,15 +184,28 @@ export default function AccountPage({ section = 'overview' }) {
           {notice && <p className="account-notice" role="status">{notice}</p>}
 
           {section === 'overview' && <>
-            <h2>Welcome back{profile.full_name ? ', ' + profile.full_name.split(' ')[0] : ''}</h2>
-            <div className="account-stats">
-              <article>Orders<strong>{account.orders.length}</strong></article>
-              <article>Saved items<strong>{account.wishlist.length}</strong></article>
-              <article>Unread notifications<strong>{account.notifications.filter((item) => !item.read_at).length}</strong></article>
+            <div className="account-overview-intro">
+              <div>
+                <span className="account-eyebrow">ACCOUNT OVERVIEW</span>
+                <h2>Welcome back{profile.full_name ? ', ' + profile.full_name.split(' ')[0] : ''}</h2>
+                <p>Here's what's happening with your SHOP.CO account.</p>
+              </div>
+              <Link className="account-shop-link" to="/shop">Continue shopping <span aria-hidden="true">→</span></Link>
             </div>
-            <h3>Recent orders</h3>
+            <div className="account-stats">
+              <article><span>Total orders</span><strong>{account.orders.length}</strong><small>Your purchase history</small></article>
+              <article><span>Saved items</span><strong>{account.wishlist.length}</strong><small>Products on your wishlist</small></article>
+              <article><span>To review</span><strong>{eligibleReviewItems.length}</strong><small>Purchased items eligible for review</small></article>
+              <article><span>Unread updates</span><strong>{account.notifications.filter((item) => !item.read_at).length}</strong><small>New account notifications</small></article>
+            </div>
+            <div className="account-shortcuts">
+              <Link to="/account/orders"><span className="account-shortcut-icon">▤</span><span><strong>My orders</strong><small>View purchases and order details</small></span><b aria-hidden="true">→</b></Link>
+              <Link to="/account/tracking"><span className="account-shortcut-icon">⌁</span><span><strong>Track an order</strong><small>Follow your delivery progress</small></span><b aria-hidden="true">→</b></Link>
+              <Link to="/account/addresses"><span className="account-shortcut-icon">⌖</span><span><strong>Delivery addresses</strong><small>Manage where we deliver</small></span><b aria-hidden="true">→</b></Link>
+              <Link to="/account/support-requests"><span className="account-shortcut-icon">?</span><span><strong>Returns & support</strong><small>Get help with an order</small></span><b aria-hidden="true">→</b></Link>
+            </div>
+            <div className="account-section-heading"><div><span className="account-eyebrow">YOUR PURCHASES</span><h3>Recent orders</h3></div><Link to="/account/orders">View all orders <span aria-hidden="true">→</span></Link></div>
             <OrderTable orders={account.orders.slice(0, 5)} onCancel={cancelOrder} busy={busy} />
-            <p><Link to="/account/orders">View all orders</Link></p>
           </>}
 
           {section === 'profile' && <>
