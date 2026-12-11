@@ -22,16 +22,14 @@ import '../../styles/account.css';
 import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const navigation = [
-  ['/account', 'Overview'],
-  ['/account/profile', 'Personal information'],
-  ['/account/security', 'Account security'],
-  ['/account/addresses', 'Delivery addresses'],
-  ['/account/orders', 'Orders'],
-  ['/account/tracking', 'Track orders'],
-  ['/account/wishlist', 'Wishlist'],
-  ['/account/reviews', 'Product reviews'],
-  ['/account/notifications', 'Notifications'],
-  ['/account/support-requests', 'Returns & support'],
+  ['/account/orders', 'My Orders'],
+  ['/account/reviews', 'Pending Reviews'],
+  ['/account/vouchers', 'Vouchers'],
+  ['/account/wishlist', 'Saved Items'],
+  ['/account/disputes', 'Disputes'],
+  ['/wishlist', 'Wishlist'],
+  ['/account/profile', 'Account Settings'],
+  ['/account/support-requests', 'Help and Support'],
 ];
 
 const blankAddress = {
@@ -153,7 +151,9 @@ export default function AccountPage({ section = 'overview' }) {
 
   const title = {
     overview: 'My account',
-    profile: 'Personal information',
+    vouchers: 'Vouchers',
+    disputes: 'Disputes',
+    profile: 'Account Settings',
     addresses: 'Delivery addresses',
     orders: 'Order history',
     tracking: 'Track your orders',
@@ -182,6 +182,16 @@ export default function AccountPage({ section = 'overview' }) {
 
         <section className="account-content">
           {notice && <p className="account-notice" role="status">{notice}</p>}
+
+          {section === 'vouchers' && <>
+            <h2>My vouchers</h2>
+            <p className="account-empty">Voucher management is not connected to the SHOP.CO database yet. When discount vouchers are enabled, your available codes and their terms will appear here.</p>
+          </>}
+
+          {section === 'disputes' && <>
+            <h2>Order disputes</h2>
+            <CustomerSupportCases />
+          </>}
 
           {section === 'overview' && <>
             <div className="account-overview-intro">
