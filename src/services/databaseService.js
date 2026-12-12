@@ -281,3 +281,19 @@ export async function fetchStoreShippingFee() {
   const fee = Number(data?.setting_value?.default_fee ?? 22500);
   return Number.isFinite(fee) && fee >= 0 ? fee : 22500;
 }
+
+
+/**
+ * Listen for catalogue changes made by the admin dashboard.
+ * The database migration enables products on Supabase Realtime.
+ */
+export function subscribeToCatalogueChanges(onChange) {
+  const client = db();
+  const channel = client
+    .channel('shopco-storefront-catalogue')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, onChange)
+    .subscribe();
+  return () => {
+    client.removeChannel(channel);
+  };
+}
