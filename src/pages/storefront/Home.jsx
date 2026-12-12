@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
 import { addToCart, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
 import { money } from '../../services/storeService.js';
-import { fetchActivePromotionalBanners, fetchPublishedHomepageContent, fetchProducts, normalizeStoreProduct } from '../../services/databaseService.js';
+import { fetchActivePromotionalBanners, fetchPublishedHomepageContent, fetchProducts, normalizeStoreProduct, subscribeToCatalogueChanges } from '../../services/databaseService.js';
 import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
 
 const styles = [
@@ -196,6 +196,29 @@ export default function Home() {
       }));
     }).finally(() => { if (active) setHomeLoading(false); });
     return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshCatalogue = () => {
+      fetchProducts()
+        .then((rows) => {
+          if (!active) return;
+          setHomepageProducts(rows.map((row) => {
+            const product = normalizeStoreProduct(row);
+            return {
+              ...product,
+              displayName: product.name,
+              displayPrice: product.price,
+              oldPrice: product.oldPrice,
+              rating: product.rating ? String(product.rating) + '/5' : 'No reviews yet',
+            };
+          }));
+        })
+        .catch((error) => console.error('Could not refresh the live product catalogue:', error));
+    };
+    const unsubscribe = subscribeToCatalogueChanges(refreshCatalogue);
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   const heroContent = homepageContent?.hero || {};
