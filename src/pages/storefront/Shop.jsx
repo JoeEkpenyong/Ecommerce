@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { isCustomerWishlistProductSaved, toggleCustomerWishlistBySlug } from '../../services/customerAccountService.js';
 import { addToCart, readCart, isProductWishlisted, toggleWishlist, getProductAvailability } from '../../data/products.js';
-import { fetchProducts, normalizeStoreProduct } from '../../services/databaseService.js';
+import { fetchProducts, normalizeStoreProduct, subscribeToCatalogueChanges } from '../../services/databaseService.js';
 import { money } from '../../services/storeService.js';
 import '../../styles/Shop.css';
 import SkeletonLoader from '../../components/ui/SkeletonLoader.jsx';
@@ -162,11 +162,20 @@ export default function Shop() {
 
   useEffect(() => {
     let active = true;
-    fetchProducts()
-      .then((rows) => { if (active) setProducts(rows.map(normalizeStoreProduct)); })
-      .catch((error) => { if (active) setProductsError(error.message || 'Products could not be loaded. Please try again later.'); })
+    const loadProducts = () => fetchProducts()
+      .then((rows) => {
+        if (active) {
+          setProducts(rows.map(normalizeStoreProduct));
+          setProductsError('');
+        }
+      })
+      .catch((error) => {
+        if (active) setProductsError(error.message || 'Products could not be loaded. Please try again later.');
+      })
       .finally(() => { if (active) setProductsLoading(false); });
-    return () => { active = false; };
+    loadProducts();
+    const unsubscribe = subscribeToCatalogueChanges(loadProducts);
+    return () => { active = false; unsubscribe(); };
   }, []);
   const [category, setCategory] = useState(categories.find((item) => item.toLowerCase() === requestedCategory.toLowerCase()) || '');
   const [style, setStyle] = useState(params.get('style') || dressStyles.find((item) => item.toLowerCase() === requestedCategory.toLowerCase()) || '');
