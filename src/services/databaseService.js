@@ -288,6 +288,7 @@ export async function fetchStoreShippingFee() {
  * The database migration enables products on Supabase Realtime.
  */
 export function subscribeToCatalogueChanges(onChange) {
+  if (!supabase) return () => {};
   const client = db();
   const channel = client
     .channel('shopco-storefront-catalogue')
