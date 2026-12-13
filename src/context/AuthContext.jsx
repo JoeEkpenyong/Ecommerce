@@ -97,7 +97,7 @@ export function AuthProvider({ children }) {
       setUser(nextSession?.user ?? null);
       setLoading(true);
       const roleCheck = await loadRole(nextSession?.user ?? null);
-      if (active && nextSession?.user && roleCheck !== false) {
+      if (active && nextSession?.user && (roleCheck === true || roleCheck === null)) {
         // The storefront is customer-only. Remove administrator or unverifiable sessions.
         await supabase.auth.signOut({ scope: 'local' });
         setSession(null);
