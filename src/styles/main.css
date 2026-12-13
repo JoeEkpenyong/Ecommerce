@@ -100,3 +100,9 @@ main {
   color: #fff;
   background: #000;
 }
+
+/* Consistent breathing room between native dropdown text and its arrow. */
+select {
+  padding-right: 2.75rem;
+  background-position: right 0.875rem center;
+}
