@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
       setAdminPermissions([]);
       setIsSupportStaff(false);
       setSupportPermissions([]);
-      return;
+      return false;
     }
 
     const { data, error } = await supabase
@@ -40,8 +40,15 @@ export function AuthProvider({ children }) {
       .maybeSingle();
 
     if (requestId !== roleRequest.current) return;
-    const administrator = !error && data?.role === 'admin';
-    const supportStaff = !error && data?.role === 'support_staff';
+    if (error) {
+      setIsAdmin(false);
+      setAdminPermissions([]);
+      setIsSupportStaff(false);
+      setSupportPermissions([]);
+      return null;
+    }
+    const administrator = data?.role === 'admin';
+    const supportStaff = data?.role === 'support_staff';
     setIsAdmin(administrator);
     setIsSupportStaff(supportStaff);
 
@@ -50,7 +57,7 @@ export function AuthProvider({ children }) {
       setSupportPermissions([]);
       if (!data.admin_permissions_configured) {
         setAdminPermissions(['*']);
-        return;
+        return true;
       }
       const { data: grants, error: grantsError } = await supabase
         .from('admin_permission_grants')
@@ -58,7 +65,7 @@ export function AuthProvider({ children }) {
         .eq('user_id', currentUser.id);
       if (requestId !== roleRequest.current) return;
       setAdminPermissions(grantsError ? [] : (grants || []).map((grant) => grant.permission_key));
-      return;
+      return true;
     }
 
     setAdminPermissions([]);
@@ -73,6 +80,7 @@ export function AuthProvider({ children }) {
       .eq('user_id', currentUser.id);
     if (requestId !== roleRequest.current) return;
     setSupportPermissions(supportError ? [] : (supportGrants || []).map((grant) => grant.permission_key));
+    return false;
   }, []);
 
   useEffect(() => {
@@ -88,7 +96,17 @@ export function AuthProvider({ children }) {
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       setLoading(true);
-      await loadRole(nextSession?.user ?? null);
+      const roleCheck = await loadRole(nextSession?.user ?? null);
+      if (active && nextSession?.user && roleCheck !== false) {
+        // The storefront is customer-only. Remove administrator or unverifiable sessions.
+        await supabase.auth.signOut({ scope: 'local' });
+        setSession(null);
+        setUser(null);
+        setIsAdmin(false);
+        setAdminPermissions([]);
+        setIsSupportStaff(false);
+        setSupportPermissions([]);
+      }
       if (active) setLoading(false);
     };
 
@@ -110,16 +128,8 @@ export function AuthProvider({ children }) {
       });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-      setIsAdmin(false);
-      setAdminPermissions([]);
-      setIsSupportStaff(false);
-      setSupportPermissions([]);
-      setLoading(true);
-      Promise.resolve().then(() => loadRole(nextSession?.user ?? null)).finally(() => {
-        if (active) setLoading(false);
-      });
+      // Defer Supabase calls until after its auth callback has completed.
+      Promise.resolve().then(() => applySession(nextSession));
     });
 
     return () => {
