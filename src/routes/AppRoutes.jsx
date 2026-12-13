@@ -15,13 +15,11 @@ import ResetPassword from '../pages/auth/ResetPassword.jsx';
 import AuthCallback from '../pages/auth/AuthCallback.jsx';
 import AccountPage from '../pages/account/AccountPage.jsx';
 import WishlistPage from '../pages/storefront/WishlistPage.jsx';
-import AdminPage from '../pages/admin/AdminPage.jsx';
-import MediaManager from '../pages/admin/MediaManager.jsx';
 import SupportRequests from '../pages/account/SupportRequests.jsx';
 import OrderDetails from '../pages/account/OrderDetails.jsx';
 import AccountSecurity from '../pages/account/AccountSecurity.jsx';
 import SupportPage from '../pages/support/SupportPage.jsx';
-import { RequireAdmin, RequireAuth, RequireSupportStaff } from '../components/auth/RouteGuards.jsx';
+import { RequireAuth, RequireSupportStaff } from '../components/auth/RouteGuards.jsx';
 
 export default function AppRoutes() {
   return (
@@ -46,7 +44,6 @@ export default function AppRoutes() {
           <Route path="/account/reviews" element={<AccountPage section="reviews" />} />
           <Route path="/account/notifications" element={<AccountPage section="notifications" />} />
           <Route path="/account/support-requests" element={<SupportRequests />} />
-
         </Route>
         <Route element={<RequireSupportStaff />}>
           <Route path="/support" element={<SupportPage />} />
@@ -54,15 +51,11 @@ export default function AppRoutes() {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/payment/callback" element={<PaymentCallback />} />
-        <Route element={<RequireAdmin />}>
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/products" element={<AdminPage section="products" />} />
-          <Route path="/admin/orders" element={<AdminPage section="orders" />} />
-          <Route path="/admin/customers" element={<AdminPage section="customers" />} />
-          <Route path="/admin/media" element={<MediaManager />} />
-          <Route path="/admin/:section" element={<AdminPage />} />
-        </Route>
       </Route>
+
+      {/* The standalone SHOP.CO Admin application owns all /admin routes. */}
+      <Route path="/admin/*" element={<Navigate to="/" replace />} />
+
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
