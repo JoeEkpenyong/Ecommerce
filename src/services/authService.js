@@ -49,7 +49,29 @@ export async function registerCustomer({ fullName, email, phone, password }) {
 }
 
 export async function loginCustomer({ email, password }) {
-  return requireSupabase().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  const client = requireSupabase();
+  const result = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  if (result.error) return result;
+
+  const userId = result.data?.user?.id;
+  const { data: profile, error: profileError } = await client
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
+    .maybeSingle();
+
+  // Do not allow access when the account type cannot be verified.
+  if (profileError || profile?.role === 'admin') {
+    await client.auth.signOut({ scope: 'local' });
+    return {
+      data: { user: null, session: null },
+      error: new Error(profile?.role === 'admin'
+        ? 'Administrator accounts cannot sign in to the customer storefront. Please use the SHOP.CO Admin dashboard.'
+        : 'We could not verify your account type. Please try again or contact support.'),
+    };
+  }
+
+  return result;
 }
 export async function logoutCustomer() { return requireSupabase().auth.signOut({ scope: 'local' }); }
 export async function sendPasswordReset(email) {
