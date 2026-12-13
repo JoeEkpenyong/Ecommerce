@@ -71,7 +71,7 @@ export function AuthProvider({ children }) {
     setAdminPermissions([]);
     if (!supportStaff) {
       setSupportPermissions([]);
-      return;
+      return false;
     }
 
     const { data: supportGrants, error: supportError } = await supabase
