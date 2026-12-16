@@ -85,8 +85,9 @@ function ProductDetailsContent({ product, catalogueProducts }) {
       ? product.images
       : [product.image];
   const [size, setSize] = useState(null);
+  const [selectedColor, setSelectedColor] = useState(null);
   const defaultColor = product.colors.find((itemColor) => ['#111111', '#000000', 'black'].includes(String(itemColor).toLowerCase())) || product.colors[0];
-  const [selectedColor, setSelectedColor] = useState(defaultColor);
+  const [imageColors, setImageColors] = useState({});
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [databaseColorImages, setDatabaseColorImages] = useState({});
@@ -95,10 +96,16 @@ function ProductDetailsContent({ product, catalogueProducts }) {
   const [inventoryLoading, setInventoryLoading] = useState(Boolean(supabase));
   const [productMetadata, setProductMetadata] = useState({});
   const [returnPolicyConfig, setReturnPolicyConfig] = useState(null);
-  const color = selectedColor ?? defaultColor;
-  const setColor = (nextColor) => setSelectedColor(nextColor);
+  const color = imageColors[activeImage] ?? selectedColor ?? defaultColor;
+  const setColor = (nextColor) => {
+    setSelectedColor(nextColor);
+    setImageColors((currentColors) => ({
+      ...currentColors,
+      [activeImage]: nextColor,
+    }));
+  };
   const productImages = baseProductImages.map((baseImage, imageIndex) => {
-    const imageColor = selectedColor ?? defaultColor;
+    const imageColor = imageColors[imageIndex] ?? defaultColor;
     const databaseColorKey = Object.keys(databaseColorImages).find(
       (key) => key.toLowerCase() === String(imageColor).toLowerCase()
     );
@@ -227,7 +234,7 @@ function ProductDetailsContent({ product, catalogueProducts }) {
   useEffect(() => {
     setSize(null);
     setSelectedColor(null);
-    setSelectedColor(defaultColor);
+    setImageColors({});
     setQuantity(1);
     setActiveImage(0);
     setActiveTab('details');
